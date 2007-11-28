@@ -1,0 +1,49 @@
+# -*- coding: UTF8 -*-
+
+#  Bluemindo
+#  handlers.py
+
+#    Bluemindo: A really simple and powerfull audio player in GTK.
+#    Copyright (C) 2007  Erwan Briand
+
+#    This program is free software: you can redistribute it and/or modify
+#    it under the terms of the GNU General Public License as published by
+#    the Free Software Foundation version 3 of the License.
+
+#    This program is distributed in the hope that it will be useful,
+#    but WITHOUT ANY WARRANTY; without even the implied warranty of
+#    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+#    GNU General Public License for more details.
+
+#    You should have received a copy of the GNU General Public License
+#    along with this program.  If not, see <http://www.gnu.org/licenses/>.
+
+from gtk import main_quit as gtk_main_quit
+from gui.aboutdialog import AboutDialog
+
+class MainHandlers:
+    def __init__(self, plugin, config, widgets):
+        self.plugin = plugin
+        self.config = config
+        self.widgets = widgets
+
+    def on_window_close(self, widget):
+        gtk_main_quit()
+
+    def on_tool_previous(self, widget):
+        print 'ok'
+
+    def on_tool_stop(self, widget):
+        print 'ok'
+
+    def on_tool_play(self, widget):
+        print 'ok'
+
+    def on_tool_next(self, widget):
+        print 'ok'
+
+    def on_menu_prefs(self, widget):
+        self.plugin.configure()
+
+    def on_menu_about(self, widget):
+        AboutDialog()

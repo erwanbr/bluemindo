@@ -1,0 +1,36 @@
+Bluemindo 0.1
+A simply and powerful GTK audio player.
+
+Project site:
+ * http://bluemindo.codingteam.net
+
+SVN Browse:
+ * http://svn.codingteam.net/code/bluemindo
+ * http://www.codingteam.net/websvn/listing.php?repname=bluemindo
+
+Depends:
+ * python                           http://www.python.org
+ * python-gtk2                      http://www.pygtk.org
+ * python-glade2                    
+
+ ************
+   INSTALLATION
+ ************
+ 
+ - For install, please see INSTALL file.
+
+ ************
+   TRANSLATION
+ ************
+
+ - Create the pot model:
+    xgettext -o bluemindo.pot *.py data/glade.glade
+    
+ - Create your localisation po:
+    msginit -i bluemindo.pot -o locale/fr/LC_MESSAGES/bluemindo.po
+    
+ - Update your localisation po:
+    msgmerge -U locale/fr/LC_MESSAGES/bluemindo.po bluemindo.pot
+    
+ - Compile your mo:
+    msgfmt bluemindo.po -o bluemindo.mo

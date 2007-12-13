@@ -34,7 +34,7 @@ class PluginsLoader:
                             'OnNextSong':               list(), # Args: 
                             'OnPreviousSong':           list()  # Args: 
                         }
-        self.modules =  []
+        self.plugins =  []
         self.load()
 
     def load(self):
@@ -45,7 +45,7 @@ class PluginsLoader:
                     plugin = __import__(''.join(['modules.', name]))
                     cls = getattr(getattr(plugin, name), name.capitalize())
                     obj = cls(self)
-                    self.modules.append(obj.plugin)
+                    self.plugins.append(obj.plugin)
                     print 'Plugin `%s` started.' % file_
                 except:
                     print 'Plugin `%s` could not start.' % file_
@@ -81,5 +81,5 @@ class PluginsLoader:
         treeview.set_rules_hint(True)
         treeview.set_headers_clickable(True)
 
-        for modules in self.modules:
+        for modules in self.plugins:
             treestore.append(None, [modules['name']])

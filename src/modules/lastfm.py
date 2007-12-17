@@ -2,7 +2,7 @@
 # -*- coding: UTF8 -*-
 
 #  Bluemindo (Base plugins)
-#  explorer.py
+#  lastfm.py
 
 #    Bluemindo: A really simple and powerfull audio player in GTK.
 #    Copyright (C) 2007  Erwan Briand
@@ -19,30 +19,36 @@
 #    You should have received a copy of the GNU General Public License
 #    along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
-from os.path import join, isdir, isfile
+from os.path import join, isdir, isfile, expanduser
 from os import makedirs
+import ConfigParser
 
 from common.config import ConfigLoader
 
-class Explorer:
+class Lastfm:
     def __init__(self, plugin):   
-        self.plugin = dict( {   'name': 'Explorer',
-                                'description': 'This plugin allows you to explore your songs.',
-                                'base': True
+        self.plugin = dict( {   'name': 'Last.fm',
+                                'description': _('Send the songs you are playing to your profile.'),
+                                'logo': '../data/image/lastfm_small.png',
+                                'configurable': True
                           } )
 
         plugin.connect('OnBluemindoStarted', self.loadplugin)
+        plugin.connect('OnModuleConfiguration', self.loadconfig)
         
         config = ConfigLoader()
-        self.plugin_conf = join(config.confdir, 'plugins', 'explorer')
+        self.plugin_conf = join(config.confdir, 'plugins', 'lastfm')
         if not isdir(self.plugin_conf):
             makedirs(self.plugin_conf)
 
+        self.configfile = ConfigParser.ConfigParser()
+        self.configfile_ = self.plugin['name'] + '.cfg'
+
     def loadplugin(self, glade):
-        if isfile(join(self.plugin_conf, 'config.xml')):
-            print 'ok'
-        else:
-            glade.get_widget('hpaned1').hide()
-            glade.get_widget('statusbar1').hide()
-            glade.get_widget('menu-refresh').set_sensitive(False)
-            glade.get_widget('label4').set_text(_('You should configure the Explorer module.'))
+        pass
+
+    def loadconfig(self, module):
+        pass
+
+    def writeconfig(self, widget, window, fcbutton, chkbox):
+        pass

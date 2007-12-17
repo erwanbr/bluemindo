@@ -27,8 +27,12 @@ class MainHandlers:
         self.config = config
         self.widgets = widgets
 
-    def on_window_close(self, widget):
-        gtk_main_quit()
+    def on_menu_refresh(self, widget):
+        self.plugin.load_event('OnMenuRefreshPressed', self.widgets)
+
+    def on_window_close(self, widget, event):
+        self.plugin.load_event('OnBluemindoWindowClosed')
+        return True
 
     def on_tool_previous(self, widget):
         print 'ok'
@@ -37,7 +41,7 @@ class MainHandlers:
         print 'ok'
 
     def on_tool_play(self, widget):
-        print 'ok'
+        self.plugin.load_event('OnPlayPressed')
 
     def on_tool_next(self, widget):
         print 'ok'

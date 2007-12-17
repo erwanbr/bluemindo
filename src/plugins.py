@@ -19,67 +19,104 @@
 #    You should have received a copy of the GNU General Public License
 #    along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
-from gtk import TreeStore, CellRendererText, TreeViewColumn
+from gtk import ListStore, CellRendererText, TreeViewColumn, CellRendererPixbuf, ICON_SIZE_LARGE_TOOLBAR
 from gtk.glade import XML as glade_XML
-from os.path import join, isdir
+from gtk.gdk import Pixbuf as gPixbuf, pixbuf_new_from_file
+from gobject import TYPE_STRING as gString
+from os.path import join, isdir, isfile
 from os import listdir
 
 class PluginsLoader:
     def __init__(self):
-        self.signals =  {
-                            'OnBluemindoStarted':       list(), # Args: 'glade'
-                            'OnStartPlaying':           list(), # Args:
-                            'OnStopPlaying':            list(), # Args: 
-                            'OnPausePlaying':           list(), # Args: 
-                            'OnNextSong':               list(), # Args: 
-                            'OnPreviousSong':           list()  # Args: 
-                        }
-        self.plugins =  []
+        self.signals = {
+                           'OnBluemindoStarted':        list(), # Args: 'glade'
+                           'OnBluemindoWindowClosed':   list(), # Args:
+                           'OnMenuRefreshPressed':      list(), # Args: 'glade'
+                           'OnModuleConfiguration':     list(), # Args: 'module'
+                           'OnSongSelected':            list(), # Args: 'title', 'album', 'artist', 'track', 'length', 'file'
+                           'OnAlbumSelected':           list(), # Args: 'album', 'artist'
+                           'OnArtistSelected':          list(), # Args: 'artist'
+                           'OnPlayPressed':             list(), # Args:
+                           'OnPlayPressedWithoutQueue': list(), # Args:
+                           'OnPlayNewSong':             list()  # Args: ('title', 'album', 'artist', 'track', 'length', 'file')
+                       }
+        self.plugins = []
+        self.conflist = {}
         self.load()
 
     def load(self):
         for file_ in listdir('modules'):
             if file_[-3:] == '.py' and file_ != '__init__.py':
                 name = file_[:-3].lower()
-                try:
-                    plugin = __import__(''.join(['modules.', name]))
-                    cls = getattr(getattr(plugin, name), name.capitalize())
-                    obj = cls(self)
-                    self.plugins.append(obj.plugin)
-                    print 'Plugin `%s` started.' % file_
-                except:
-                    print 'Plugin `%s` could not start.' % file_
+                #try:
+                plugin = __import__(''.join(['modules.', name]))
+                cls = getattr(getattr(plugin, name), name.capitalize())
+                obj = cls(self)
+                self.plugins.append(obj.plugin)
+                print 'Plugin `%s` started.' % file_
+                #except:
+                #    print 'Plugin `%s` could not start.' % file_
 
     def connect(self, signal, function):
         if self.signals.has_key(signal):
             self.signals[signal].append(function)
         else:
-            print '`%s` don\'t exist.' % signal
+            print "`%s` don't exist." % signal
 
     def load_event(self, signal, *args):
-        dct = self.signals[signal]
-        for dct_ in dct:
-            if len(args) == 1:
-                dct_(args[0])
-            elif len(args) > 1:
-                dct_(args)
-            else:
-                dct_()
+        if self.signals.has_key(signal):
+            dct = self.signals[signal]
+            for dct_ in dct:
+                if len(args) == 1:
+                    dct_(args[0])
+                elif len(args) > 1:
+                    dct_(args)
+                else:
+                    dct_()
+        else:
+            print "`%s` don't exist." % signal
 
     def configure(self):
         widgets = glade_XML('../data/glade/prefswindow.glade', 'window1', domain='bluemindo')
-        widgets.get_widget('button-properties').set_sensitive(False)
-        treestore = TreeStore(str)
-        treeview = widgets.get_widget('treeview1')
-        treeview.set_model(treestore)
-        
-        cell_renderer = CellRendererText()
-        column = TreeViewColumn('', cell_renderer, markup=0, text=0)
-        column.set_min_width(300)
-        treeview.append_column(column)
+        window = widgets.get_widget('window1')
+        window.set_title(_('Preferences'))
+        widgets.get_widget('button-validate').connect('clicked', self.close, window)
 
+        liststore = ListStore(gPixbuf, gString)
+        treeview = widgets.get_widget('treeview1')
+        treeview.set_model(liststore)
+
+        column = TreeViewColumn()
+
+        render_pixbuf = CellRendererPixbuf()
+        column.pack_start(render_pixbuf, expand=False)
+        column.add_attribute(render_pixbuf, 'pixbuf', 0)
+
+        render_text = CellRendererText()
+        column.pack_start(render_text, expand=True)
+        column.add_attribute(render_text, 'markup', 1)
+
+        treeview.append_column(column)
         treeview.set_rules_hint(True)
-        treeview.set_headers_clickable(True)
+        treeview.connect('row-activated', self.openconf)
 
         for modules in self.plugins:
-            treestore.append(None, [modules['name']])
+            if modules['configurable']:
+                if isfile(modules['logo']):
+                    icon = pixbuf_new_from_file(modules['logo'])
+                else:
+                    icon = treeview.render_icon(stock_id=modules['logo'], size=ICON_SIZE_LARGE_TOOLBAR, detail=None)
+                
+                title = '<b>' + modules['name'] + '</b>\n<i>' + modules['description'] + '</i>'
+                self.conflist[title] = modules
+                liststore.append((icon, title))
+
+    def close(self, widget, window):
+        window.hide()
+
+    def openconf(self, treeview, path, column):
+        (mod, iter_) = treeview.get_selection().get_selected()
+        name = mod.get_value(iter_, 1)
+        module = self.conflist[name]['name']
+        
+        self.load_event('OnModuleConfiguration', module)

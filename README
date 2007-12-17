@@ -1,5 +1,5 @@
 Bluemindo 0.1
-A simply and powerful GTK audio player.
+A really simple and powerfull audio player in GTK.
 
 Project site:
  * http://bluemindo.codingteam.net
@@ -12,6 +12,10 @@ Depends:
  * python                           http://www.python.org
  * python-gtk2                      http://www.pygtk.org
  * python-glade2                    
+ * python-gst0.10                   http://gstreamer.freedesktop.org/modules/gst-python.html
+ * python-tagpy                     http://news.tiker.net/software/tagpy
+ * python-notify                    http://www.galago-project.org
+ * python-dbus                      http://www.freedesktop.org/wiki/Software/DBusBindings
 
  ************
    INSTALLATION

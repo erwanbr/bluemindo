@@ -1,0 +1,67 @@
+#!/usr/bin/env python
+# -*- coding: UTF8 -*-
+
+#  Bluemindo (Base plugins)
+#  trayicon.py
+
+#    Bluemindo: A really simple and powerfull audio player in GTK.
+#    Copyright (C) 2007  Erwan Briand
+
+#    This program is free software: you can redistribute it and/or modify
+#    it under the terms of the GNU General Public License as published by
+#    the Free Software Foundation version 3 of the License.
+
+#    This program is distributed in the hope that it will be useful,
+#    but WITHOUT ANY WARRANTY; without even the implied warranty of
+#    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+#    GNU General Public License for more details.
+
+#    You should have received a copy of the GNU General Public License
+#    along with this program.  If not, see <http://www.gnu.org/licenses/>.
+
+from gtk import main_quit as gtk_main_quit
+from gtk.glade import XML as glade_XML
+from gtk import status_icon_new_from_file
+
+class Trayicon:
+    def __init__(self, plugin):   
+        self.plugin = dict( {   'name': 'Trayicon',
+                                'description': None,
+                                'logo': None,
+                                'configurable': False
+                          } )
+
+        plugin.connect('OnBluemindoStarted', self.loadplugin)
+        plugin.connect('OnBluemindoWindowClosed', self.on_window_close)
+
+    def loadplugin(self, glade):
+        self.window_state = 0
+        self.window = glade.get_widget('window1')
+    
+        gti = status_icon_new_from_file('../data/image/logo_head_small.png')
+        gti.set_tooltip(_('Bluemindo music player'))
+        gti.connect('popup-menu', self.tray_icon_menu)
+        gti.connect('activate', self.tray_icon_click)
+
+    def hideshow(self):
+        if self.window_state == 0:
+            self.window.hide()
+            self.window_state = 1
+        elif self.window_state == 1:
+            self.window.show()
+            self.window_state = 0
+
+    def tray_icon_click(self, status_icon):
+        self.hideshow()
+
+    def on_window_close(self):
+        self.hideshow()
+
+    def on_quit_activate(self, widget):
+        gtk_main_quit()
+        
+    def tray_icon_menu(self, status_icon, button, activate_time):
+        widget = glade_XML('modules/trayicon.glade', 'menu1', domain='bluemindo')
+        widget.get_widget('menu1').popup(None, None, None, button, activate_time)
+        widget.get_widget('tray-bluemindo').connect('activate', self.tray_icon_click)
+        widget.get_widget('tray-quit').connect('activate', self.on_quit_activate)

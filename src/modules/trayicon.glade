@@ -8,6 +8,32 @@
   <property name="events">GDK_POINTER_MOTION_MASK | GDK_POINTER_MOTION_HINT_MASK | GDK_BUTTON_PRESS_MASK | GDK_BUTTON_RELEASE_MASK</property>
 
   <child>
+    <widget class="GtkImageMenuItem" id="tray-bluemindo">
+      <property name="visible">True</property>
+      <property name="label" translatable="yes">Bluemindo</property>
+      <property name="use_underline">True</property>
+
+      <child internal-child="image">
+	<widget class="GtkImage" id="image1">
+	  <property name="visible">True</property>
+	  <property name="stock">gtk-home</property>
+	  <property name="icon_size">1</property>
+	  <property name="xalign">0.5</property>
+	  <property name="yalign">0.5</property>
+	  <property name="xpad">0</property>
+	  <property name="ypad">0</property>
+	</widget>
+      </child>
+    </widget>
+  </child>
+
+  <child>
+    <widget class="GtkSeparatorMenuItem" id="menuitem2">
+      <property name="visible">True</property>
+    </widget>
+  </child>
+
+  <child>
     <widget class="GtkImageMenuItem" id="menu-play">
       <property name="visible">True</property>
       <property name="label">gtk-media-play</property>
@@ -38,7 +64,7 @@
   </child>
 
   <child>
-    <widget class="GtkImageMenuItem" id="menu-quit">
+    <widget class="GtkImageMenuItem" id="tray-quit">
       <property name="visible">True</property>
       <property name="label">gtk-quit</property>
       <property name="use_stock">True</property>

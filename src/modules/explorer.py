@@ -123,7 +123,7 @@ class Explorer:
 
                 for as in songs:
                     if artist_ == as:
-                        self.instance_plugin.load_event('OnArtistSelected', artist_)
+                        self.instance_plugin.load_event('OnArtistSelected', artist_, songs)
                 
             elif iter_has_depth == 1:
                 artist = tview.get_model().iter_parent(iter_)
@@ -133,7 +133,7 @@ class Explorer:
                 
                 for au in songs[artist_]:
                     if album_ == au:
-                        self.instance_plugin.load_event('OnAlbumSelected', album_, artist_)
+                        self.instance_plugin.load_event('OnAlbumSelected', album_, artist_, songs)
                 
             elif iter_has_depth == 2:
                 album = tview.get_model().iter_parent(iter_)

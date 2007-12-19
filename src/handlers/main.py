@@ -30,6 +30,10 @@ class MainHandlers:
     def on_menu_refresh(self, widget):
         self.plugin.load_event('OnMenuRefreshPressed', self.widgets)
 
+    def on_menu_quit(self, widget):
+        self.plugin.load_event('OnBluemindoQuitted')
+        gtk_main_quit()
+
     def on_window_close(self, widget, event):
         self.plugin.load_event('OnBluemindoWindowClosed')
         return True

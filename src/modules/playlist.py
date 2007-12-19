@@ -20,11 +20,13 @@
 #    along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 from os.path import join, isdir, isfile, expanduser
-from os import makedirs
+from os import makedirs, remove
 from gtk import (STOCK_INDEX, ListStore, CellRendererText, TreeViewColumn,
                  CellRendererPixbuf, ICON_SIZE_LARGE_TOOLBAR,
                  TREE_VIEW_COLUMN_AUTOSIZE)
-from gobject import TYPE_STRING as gString
+from gtk.glade import XML as glade_XML
+from gobject import TYPE_STRING as gString, TYPE_INT as gInt
+from pickle import load as pickle_load, dump as pickle_dump
 import ConfigParser
 
 from common.config import ConfigLoader
@@ -43,6 +45,7 @@ class Playlist:
         plugin.connect('OnAlbumSelected', self.handler_album)
         plugin.connect('OnArtistSelected', self.handler_artist)
         plugin.connect('OnPlayPressedWithoutQueue', self.play_item)
+        plugin.connect('OnBluemindoQuitted', self.dump_playlist)
         
         self.instance_plugin = plugin
         
@@ -53,43 +56,90 @@ class Playlist:
 
         self.configfile = ConfigParser.ConfigParser()
         self.configfile_ = self.plugin['name'] + '.cfg'
+        
+        if not isfile(join(self.plugin_conf, self.configfile_)):
+            self.write_default_config()
+
+        conf_ = self.configfile.read(join(self.plugin_conf, self.configfile_))
+
+        self.plugin_data = join(config.datadir, 'plugins', 'playlist')
+        if not isdir(self.plugin_data):
+            makedirs(self.plugin_data)
 
     def loadplugin(self, glade):
         self.glade = glade
         self.playlist = []
+
+        self.is_track = self.configfile.get(self.plugin['name'], 'columntrack')
+        self.is_length = self.configfile.get(self.plugin['name'], 'columnlength')
+        self.is_backup = self.configfile.get(self.plugin['name'], 'backup')
         
         def width_calculator(percent, total):
             return int(total / 100. * percent)
         
-        liststore = ListStore(gString, gString, gString, gString, gString)
+        liststore = ListStore(gInt, gString, gString, gString, gString)
+
         treeview = glade.get_widget('treeview2')
         treeview.set_model(liststore)
         treeview.set_rules_hint(True)
         treeview.set_headers_clickable(True)
         tvwidth = treeview.get_allocation().width
 
-        def add_columns(title, width, mom, i):
+        def add_columns(title, width, mom, i, show=True):
             column = TreeViewColumn()
+            column.set_title(title)
             
-            if mom == 'min':
+            if mom:
                 column.set_min_width(width)
                 column.set_expand(True)
-            elif mom == 'max':
+            else:
                 column.set_max_width(width)
 
             render_text = CellRendererText()
             column.pack_start(render_text, expand=True)
             column.add_attribute(render_text, 'markup', i)
             
-            column.set_title(title)
+            if not show:
+                column.set_visible(False)
+            
             column.set_sizing(TREE_VIEW_COLUMN_AUTOSIZE)
             treeview.append_column(column)
     
-        add_columns('#', width_calculator(6., tvwidth), 'max', 0)
-        add_columns(_('Song'), width_calculator(31., tvwidth), 'min', 1)
-        add_columns(_('Artist'), width_calculator(27., tvwidth), 'min', 2)
-        add_columns(_('Album'), width_calculator(27., tvwidth), 'min', 3)
-        add_columns(_('Length'), width_calculator(9., tvwidth), 'min', 4)
+        if self.is_track == 'True':
+            showt = True
+        else:
+            showt = False
+
+        if self.is_length == 'True':
+            showl = True
+        else:
+            showl = False
+        
+        add_columns(_('#'), width_calculator(6., tvwidth), False, 0, showt)
+        add_columns(_('Song'), width_calculator(31., tvwidth), True, 1)
+        add_columns(_('Artist'), width_calculator(27., tvwidth), True, 2)
+        add_columns(_('Album'), width_calculator(27., tvwidth), True, 3)
+        add_columns(_('Length'), width_calculator(9., tvwidth), True, 4, showl)
+
+        if isfile(join(self.plugin_data, 'playlist')):
+
+            if self.is_backup == 'False':
+                remove(join(self.plugin_data, 'playlist'))
+            else:
+                file_ = open(join(self.plugin_data, 'playlist'), 'rb')
+                self.playlist = pickle_load(file_)
+                file_.close()
+            
+                n = 0
+                for sg in self.playlist:
+                    tview = glade.get_widget('treeview2')
+                    tstore = tview.get_model()
+                
+                    tstore.append( ( sg[3], sg[0], sg[1], sg[2], sg[4] ) )
+                    
+                    n = n + 1
+                
+                glade.get_widget('statusbar1').push(0, _('Playlist restored (%s songs).' % ( n ) ))
 
     def play_item(self):
         treeview = self.glade.get_widget('treeview2')
@@ -112,20 +162,126 @@ class Playlist:
         
         tview = self.glade.get_widget('treeview2')
         tstore = tview.get_model()
+
         tstore.append( ( track, title, artist, album, length ) )
         
         self.playlist.append( (title, album, artist, track, length, file_) )
+        
+        self.glade.get_widget('statusbar1').push(0, _('Added song %s from %s to playlist.' % ( title, artist ) ))
 
     def handler_album(self, album_tag):
         album = album_tag[0]
-        artist = album_tag[1] 
-        print album
+        artist = album_tag[1]
+        songs = album_tag[2]
+        n = 0
+        
+        for sg in songs[artist][album]:
+            title = sg['title']
+            album = sg['album']
+            artist = sg['artist']
+            track = sg['track']
+            length = sg['length']
+            file_ = sg['file']
 
-    def handler_artist(self, artist):
-        print artist
+            tview = self.glade.get_widget('treeview2')
+            tstore = tview.get_model()
+
+            tstore.append( ( track, title, artist, album, length ) )
+        
+            self.playlist.append( (title, album, artist, track, length, file_) )
+            n = n + 1
+            
+        self.glade.get_widget('statusbar1').push(0, _('Added album %s from %s to playlist (%s songs).' % ( album, artist, n ) ))
+
+    def handler_artist(self, artist_tag):
+        artist = artist_tag[0]
+        songs = artist_tag[1]        
+        n = 0
+        
+        for alb in songs[artist]:
+            for sg in songs[artist][alb]:
+                title = sg['title']
+                album = sg['album']
+                artist = sg['artist']
+                track = sg['track']
+                length = sg['length']
+                file_ = sg['file']
+
+                tview = self.glade.get_widget('treeview2')
+                tstore = tview.get_model()
+                
+                tstore.append( ( track, title, artist, album, length ) )
+            
+                self.playlist.append( (title, album, artist, track, length, file_) )
+                n = n + 1
+
+        self.glade.get_widget('statusbar1').push(0, _('Added all albums from %s to playlist (%s songs).' % ( artist, n ) ))
+
+    def dump_playlist(self):
+        file_ = join(self.plugin_data, 'playlist')
+        _conf = self.configfile.read(join(self.plugin_conf, self.configfile_))
+        _is_backup = self.configfile.get(self.plugin['name'], 'backup')
+
+        if _is_backup == 'True':
+            file_ = open(file_, 'wb')
+            pickle_dump(self.playlist, file_, -1)
+            file_.close()
 
     def loadconfig(self, module):
-        pass
+        if module == self.plugin['name']:
+            try:
+                self.configfile.read(join(self.plugin_conf, self.configfile_))
+                form0 = self.configfile.get(self.plugin['name'], 'columntrack')
+                form1 = self.configfile.get(self.plugin['name'], 'columnlength')
+                form2 = self.configfile.get(self.plugin['name'], 'backup')
+                file_exist = True
+            except:
+                file_exist = False
 
-    def writeconfig(self, widget, window, fcbutton, chkbox):
-        pass
+            widgets = glade_XML('modules/playlist.glade', 'window1', domain='bluemindo')
+            
+            window = widgets.get_widget('window1')
+            window.set_title(_('Playlist preferences'))
+            
+            widgets.get_widget('label2').set_alignment(0, 0.5)
+            widgets.get_widget('label4').set_alignment(0, 0.5)
+            
+            chkbox0 = widgets.get_widget('checkbutton2')
+            chkbox1 = widgets.get_widget('checkbutton3')
+            chkbox2 = widgets.get_widget('checkbutton1')
+            
+            if file_exist:
+                if form0 == 'True':
+                    chkbox0.activate()
+
+                if form1 == 'True':
+                    chkbox1.activate()
+
+                if form2 == 'True':
+                    chkbox2.activate()
+
+            widgets.get_widget('button-validate').connect('clicked', self.writeconfig, window, chkbox0, chkbox1, chkbox2)
+
+    def writeconfig(self, widget, window, chkbox0, chkbox1, chkbox2):
+        window.hide()
+        form0 = chkbox0.get_active()
+        form1 = chkbox1.get_active()
+        form2 = chkbox2.get_active()
+
+        try:
+            self.configfile.add_section(self.plugin['name'])
+        except:
+            pass
+        self.configfile.set(self.plugin['name'], 'columntrack', form0)
+        self.configfile.set(self.plugin['name'], 'columnlength', form1)
+        self.configfile.set(self.plugin['name'], 'backup', form2)
+
+        self.configfile.write(open(join(self.plugin_conf, self.configfile_), 'w'))
+
+    def write_default_config(self):
+        self.configfile.add_section(self.plugin['name'])
+        self.configfile.set(self.plugin['name'], 'columntrack', 'True')
+        self.configfile.set(self.plugin['name'], 'columnlength', 'True')
+        self.configfile.set(self.plugin['name'], 'backup', 'True')
+
+        self.configfile.write(open(join(self.plugin_conf, self.configfile_), 'w'))

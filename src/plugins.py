@@ -31,11 +31,12 @@ class PluginsLoader:
         self.signals = {
                            'OnBluemindoStarted':        list(), # Args: 'glade'
                            'OnBluemindoWindowClosed':   list(), # Args:
+                           'OnBluemindoQuitted':        list(), # Args:
                            'OnMenuRefreshPressed':      list(), # Args: 'glade'
                            'OnModuleConfiguration':     list(), # Args: 'module'
                            'OnSongSelected':            list(), # Args: 'title', 'album', 'artist', 'track', 'length', 'file'
-                           'OnAlbumSelected':           list(), # Args: 'album', 'artist'
-                           'OnArtistSelected':          list(), # Args: 'artist'
+                           'OnAlbumSelected':           list(), # Args: 'album', 'artist', 'songs_list'
+                           'OnArtistSelected':          list(), # Args: 'artist', 'songs_list'
                            'OnPlayPressed':             list(), # Args:
                            'OnPlayPressedWithoutQueue': list(), # Args:
                            'OnPlayNewSong':             list()  # Args: ('title', 'album', 'artist', 'track', 'length', 'file')

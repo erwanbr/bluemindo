@@ -30,6 +30,8 @@ class Trayicon:
                                 'logo': None,
                                 'configurable': False
                           } )
+                          
+        self.instance_plugin = plugin
 
         plugin.connect('OnBluemindoStarted', self.loadplugin)
         plugin.connect('OnBluemindoWindowClosed', self.on_window_close)
@@ -58,6 +60,7 @@ class Trayicon:
         self.hideshow()
 
     def on_quit_activate(self, widget):
+        self.instance_plugin.load_event('OnBluemindoQuitted')
         gtk_main_quit()
         
     def tray_icon_menu(self, status_icon, button, activate_time):

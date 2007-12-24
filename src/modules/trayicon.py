@@ -69,3 +69,16 @@ class Trayicon:
         widget.get_widget('menu1').popup(None, None, None, button, activate_time)
         widget.get_widget('tray-bluemindo').connect('activate', self.tray_icon_click)
         widget.get_widget('tray-quit').connect('activate', self.on_quit_activate)
+        
+        widget.get_widget('menu-play').connect('activate', self.on_play)
+        widget.get_widget('menu-previous').connect('activate', self.on_previous)
+        widget.get_widget('menu-next').connect('activate', self.on_next)
+
+    def on_play(self, wdg):
+        self.instance_plugin.load_event('OnPlayPressed')
+
+    def on_previous(self, wdg):
+        self.instance_plugin.load_event('OnPreviousPressed')
+
+    def on_next(self, wdg):
+        self.instance_plugin.load_event('OnNextPressed')

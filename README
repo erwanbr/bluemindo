@@ -23,19 +23,14 @@ Optional depends:
 
 Use these libs:
  * PyAmazon                         http://www.josephson.org/projects/pyamazon/
-   Author: Mark Pilgrim
+   From:
+   Author: Mark Pilgrim <f8dy@diveintomark.org>
    License: Python
  
  * PyScrobbler                      http://svn.berlios.de/wsvn/sonata/trunk/audioscrobbler.py
    From: Sonata
    Author: Andy Theyers <andy@isotoma.com>
    License: GPLv3
-
- ************
-   INSTALLATION
- ************
- 
- - For install, please see INSTALL file.
 
  ************
    TRANSLATION

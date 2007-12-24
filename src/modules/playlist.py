@@ -26,8 +26,10 @@ from gtk import (STOCK_INDEX, ListStore, CellRendererText, TreeViewColumn,
 from gtk.glade import XML as glade_XML
 from gobject import TYPE_STRING as gString, TYPE_INT as gInt
 from pickle import load as pickle_load, dump as pickle_dump
-from random import shuffle as random_shuffle
+from random import shuffle as random_shuffle, randrange as random_randrange
+from pickle import load as pickle_load
 import ConfigParser
+import tagpy
 
 from common.config import ConfigLoader
 
@@ -69,12 +71,14 @@ class Playlist:
             self.repeat_mode = False
 
         self.plugin_data = join(config.datadir, 'modules', 'playlist')
+        self.plugin_data_ = join(config.datadir, 'modules')
         if not isdir(self.plugin_data):
             makedirs(self.plugin_data)
 
     def loadplugin(self, glade):
         self.glade = glade
         self.playlist = []
+        self.instance_plugin.load_event('OnPlaylistContentAnswer', self.playlist)
 
         self.is_track = self.configfile.get(self.plugin['name'], 'columntrack')
         self.is_length = self.configfile.get(self.plugin['name'], 'columnlength')
@@ -104,6 +108,7 @@ class Playlist:
         treeview.set_rules_hint(True)
         treeview.set_headers_clickable(True)
         tvwidth = treeview.get_allocation().width
+        treeview.connect('row-activated', self.select_song_in_playlist)
 
         def add_columns(title, width, mom, i, show=True):
             column = TreeViewColumn()
@@ -163,6 +168,7 @@ class Playlist:
 
     def clear_playlist(self, widget):
         self.glade.get_widget('treeview2').get_model().clear()
+        self.playlist[:] = []
 
     def shuffle_playlist(self, widget):
         index = range(0, len(self.playlist))
@@ -182,18 +188,43 @@ class Playlist:
         elif _repeat == 'False':
             self.repeat_mode = False
 
+    def select_song_in_playlist(self, widget, a, b):
+        self.play_item()
+
     def play_item(self):
         treeview = self.glade.get_widget('treeview2')
         (mod, iter_) = treeview.get_selection().get_selected()
-        track = mod.get_value(iter_, 0)
-        name = mod.get_value(iter_, 1)
-        artist = mod.get_value(iter_, 2)
-        album = mod.get_value(iter_, 3)
-        length = mod.get_value(iter_, 4)
 
-        for n in self.playlist:
-            if n[0] == unicode(name) and n[1] == unicode(album) and n[2] == unicode(artist):
-                self.instance_plugin.load_event('OnPlayNewSong', n)
+        if not treeview.get_selection().get_selected()[1] == None:
+            track = mod.get_value(iter_, 0)
+            name = mod.get_value(iter_, 1)
+            artist = mod.get_value(iter_, 2)
+            album = mod.get_value(iter_, 3)
+            length = mod.get_value(iter_, 4)
+
+            for n in self.playlist:
+                if n[0] == unicode(name) and n[1] == unicode(album) and n[2] == unicode(artist):
+                    self.instance_plugin.load_event('OnPlayNewSong', n)
+        else:
+            file_ = open(join(self.plugin_data_, 'explorer', 'songs'), 'rb')
+            list_songs = pickle_load(file_)
+            file_.close()
+            
+            index = random_randrange(len(list_songs) - 1)
+            song = list_songs[index]
+
+            try:
+                filetag = tagpy.FileRef(song)
+                tag_retrieve = True
+            except:
+                tag_retrieve = False
+            
+            if tag_retrieve:
+                tags = filetag.tag()
+                audi = filetag.audioProperties()
+                
+                _song = [tags.title, tags.album, tags.artist, tags.track, audi.length, song]
+                self.instance_plugin.load_event('OnPlayNewSong', _song)
 
     def handler_song(self, song_tag):
         title = song_tag[0]
@@ -206,8 +237,9 @@ class Playlist:
         tview = self.glade.get_widget('treeview2')
         tstore = tview.get_model()
 
-        tstore.append( ( track, title, artist, album, length ) )
-        
+        iter_ = tstore.append( ( track, title, artist, album, length ) )
+        tview.get_selection().select_iter(iter_)
+                
         self.playlist.append( (title, album, artist, track, length, file_) )
         
         self.glade.get_widget('statusbar1').push(0, _('Added song %s from %s to playlist.' % ( title, artist ) ))
@@ -229,7 +261,9 @@ class Playlist:
             tview = self.glade.get_widget('treeview2')
             tstore = tview.get_model()
 
-            tstore.append( ( track, title, artist, album, length ) )
+            iter_ = tstore.append( ( track, title, artist, album, length ) )
+            if n == 0:
+                tview.get_selection().select_iter(iter_)
         
             self.playlist.append( (title, album, artist, track, length, file_) )
             n = n + 1
@@ -253,7 +287,9 @@ class Playlist:
                 tview = self.glade.get_widget('treeview2')
                 tstore = tview.get_model()
                 
-                tstore.append( ( track, title, artist, album, length ) )
+                iter_ = tstore.append( ( track, title, artist, album, length ) )
+                if n == 0:
+                    tview.get_selection().select_iter(iter_)
             
                 self.playlist.append( (title, album, artist, track, length, file_) )
                 n = n + 1

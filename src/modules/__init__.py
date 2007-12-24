@@ -37,6 +37,7 @@ class PluginsLoader:
                            'OnToolSaveLyricsPressed':   list(), # Args:
                            'OnModuleConfiguration':     list(), # Args: 'module'
                            'OnStatusIconAnswer':        list(), # Args: 'status_icon_id'
+                           'OnPlaylistContentAnswer':   list(), # Args: 'playlist'
                            'OnSongSelected':            list(), # Args: 'title', 'album', 'artist', 'track', 'length', 'file'
                            'OnAlbumSelected':           list(), # Args: 'album', 'artist', 'songs_list'
                            'OnArtistSelected':          list(), # Args: 'artist', 'songs_list'
@@ -61,7 +62,7 @@ class PluginsLoader:
                     obj = cls(self)
                     self.plugins.append(obj.plugin)
                 except Exception, error:
-                    print 'Plugin `%s` could not start.' % file_
+                    print 'Module `%s` could not start.' % file_
                     print '---------'
                     print error
 

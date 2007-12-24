@@ -23,10 +23,11 @@ from gui.aboutdialog import AboutDialog
 from gui.editsong import EditSong
 
 class MainHandlers:
-    def __init__(self, plugin, config, widgets):
+    def __init__(self, plugin, config, widgets, gst):
         self.plugin = plugin
         self.config = config
         self.widgets = widgets
+        self.gst = gst
 
     def on_menu_refresh(self, widget):
         self.plugin.load_event('OnMenuRefreshPressed', self.widgets)
@@ -52,7 +53,7 @@ class MainHandlers:
         self.plugin.load_event('OnNextPressed')
 
     def on_tool_edit(self, widget):
-        EditSong(self.widgets)
+        EditSong(self.widgets, self.gst)
 
     def on_tool_lyrics(self, widget):
         self.plugin.load_event('OnToolLyricsPressed')

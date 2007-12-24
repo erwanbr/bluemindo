@@ -1,0 +1,94 @@
+# -*- coding: utf-8 -*-
+
+#  Bluemindo
+#  gstreamer.py
+
+#    Bluemindo: A really simple and powerfull audio player in GTK.
+#    Copyright (C) 2007  Erwan Briand
+
+#    This program is free software: you can redistribute it and/or modify
+#    it under the terms of the GNU General Public License as published by
+#    the Free Software Foundation version 3 of the License.
+
+#    This program is distributed in the hope that it will be useful,
+#    but WITHOUT ANY WARRANTY; without even the implied warranty of
+#    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+#    GNU General Public License for more details.
+
+#    You should have received a copy of the GNU General Public License
+#    along with this program.  If not, see <http://www.gnu.org/licenses/>.
+
+from os.path import exists
+import gst
+
+class GStreamer(object):
+    ref = None 
+    ref2 = None 
+	 	 
+    def __new__(cls, *args, **kws): 
+        if cls.ref is None: 
+            cls.ref = super(GStreamer, cls).__new__(cls, args, kws) 
+        return cls.ref 
+	 	     
+    def __init__(self): 
+        if GStreamer.ref2 is None: 
+            GStreamer.ref2 = 42 
+            self.nowplaying = None
+            self.status = 'NULL'
+        
+            self.player = gst.element_factory_make('playbin', 'bluemindo')
+            bus = self.player.get_bus()
+            bus.add_signal_watch()
+            bus.connect('message', self.on_message)
+
+    def playpause(self, song):
+        if song == None and self.status == 'PLAYING':
+            self.player.set_state(gst.STATE_PAUSED)
+            self.status = 'PAUSED'        
+        elif song == None and self.status == 'PAUSED':
+            self.player.set_state(gst.STATE_PLAYING)
+            self.status = 'PLAYING'        
+        elif song == None and self.status == 'NULL':
+            return 42
+        else:
+            if self.nowplaying == None:
+                if exists(unicode(song)):
+                    self.launch(song)
+            else:
+                if song == self.nowplaying and self.status == 'PLAYING':
+                    self.player.set_state(gst.STATE_PAUSED)
+                    self.status = 'PAUSED'
+                elif song == self.nowplaying and self.status == 'PAUSED':
+                    self.player.set_state(gst.STATE_PLAYING)
+                    self.status = 'PLAYING'
+                else:
+                    self.stop()
+                    self.launch(song)
+    
+    def stop(self):
+        self.player.set_state(gst.STATE_NULL)
+        self.nowplaying = None
+        self.status = 'NULL'
+
+    def launch(self, song):
+        self.player.set_property('uri', "file://" + song)
+        self.player.set_state(gst.STATE_PLAYING)
+        self.nowplaying = song
+        self.status = 'PLAYING'
+
+    def getnow(self):
+        return self.nowplaying
+
+    def on_message(self, bus, message):
+        _type = message.type
+        if _type == gst.MESSAGE_EOS:
+            self.player.set_state(gst.STATE_NULL)
+            self.nowplaying = None
+            self.status = 'NULL'
+            
+        elif _type == gst.MESSAGE_ERROR:
+            self.player.set_state(gst.STATE_NULL)
+            self.nowplaying = None
+            self.status = 'NULL'
+            err, debug = message.parse_error()
+            print "Error: %s" % err, debug

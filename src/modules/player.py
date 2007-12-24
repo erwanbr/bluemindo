@@ -20,7 +20,7 @@
 
 from threading import Thread as pythread
 from gobject import idle_add
-from os.path import join, isdir, isfile, expanduser
+from os.path import join, isdir, isfile, expanduser, exists
 from os import makedirs, remove
 from gtk import (STOCK_MEDIA_PLAY, JUSTIFY_LEFT, FileChooserDialog,
                  FILE_CHOOSER_ACTION_OPEN, STOCK_CANCEL, RESPONSE_CANCEL,
@@ -35,6 +35,7 @@ import gst
 
 from libs.amazon import setLicense as amazonkey, searchByKeyword as amazonsearch
 from common.config import ConfigLoader
+from media.gstreamer import GStreamer
 amazonkey('0T1CC8DE1HQGRWEMBG82')
 
 class Player:
@@ -47,6 +48,7 @@ class Player:
 
         plugin.connect('OnBluemindoStarted', self.loadplugin)
         plugin.connect('OnModuleConfiguration', self.loadconfig)
+        plugin.connect('OnPlaylistContentAnswer', self.get_playlist)
         plugin.connect('OnPreviousPressed', self.handler_previous)
         plugin.connect('OnStopPressed', self.handler_stop)
         plugin.connect('OnPlayPressed', self.handler_play)
@@ -73,18 +75,16 @@ class Player:
         if not isdir(self.plugin_data):
             makedirs(self.plugin_data)
 
-        self.player = gst.element_factory_make('playbin', 'player')
-        fakesink = gst.element_factory_make('fakesink', 'my-fakesink')
-        self.player.set_property('video-sink', fakesink)
-        self.current = None
+        self.gst = GStreamer()
+        self._plist = None
 
     def loadplugin(self, glade):
         self.glade = glade
+        
+        self.repeat = glade.get_widget('tool-repeat')
     
         album_cover = glade.get_widget('image1')
-        pixbuf = pixbuf_new_from_file('../data/image/logo_head_big.png')
-        pixbuf = pixbuf.scale_simple(85, 85, INTERP_BILINEAR)
-        album_cover.set_from_pixbuf(pixbuf)
+        self.image_set(album_cover, '../data/image/logo_head_big.png', 85)
 
         alb_btn = glade.get_widget('button1')
         alb_btn.connect('clicked', self.on_album_clicked)
@@ -120,9 +120,9 @@ class Player:
                         remove(_file)
 
                     copyfile(file_, _file)
+                    self.image_set(self.glade.get_widget('image1'), _file, 90)
 
             file_selector.destroy()
-            self.image_set(self.glade.get_widget('image1'), _file)
 
     def get_hash(self, str1, str2):
         md5 = md5_new()
@@ -132,34 +132,72 @@ class Player:
         return str(md5.hexdigest())
 
     def handler_previous(self):
-        pass
+        cur =  self.gst.getnow()
+        self.gst.stop()
 
-    def handler_next(self):
-        pass
+        if len(self._plist) > 0:
+            n = 0
+            id_in_playlist = 0
+            for song in self._plist:
+                if song[5] == cur:
+                    id_in_playlist = n
+                n = n + 1
 
-    def handler_stop(self):
-        pass
+            _p = 0
+            _n = id_in_playlist - 1
 
-    def handler_play(self):
-        if not self.current == None:
-            print 'mise en pause'
+            if _n < _p and self.repeat.get_active():
+                self.handler_play_new_song(self._plist[len(self._plist) - 1])
+            elif _n < _p and not self.repeat.get_active():
+                pass
+            else:
+                self.handler_play_new_song(self._plist[id_in_playlist - 1])
         else:
             self.instance_plugin.load_event('OnPlayPressedWithoutQueue')
 
-    def handler_play_new_song(self, song):
-        if not type(song) == tuple:
-            pass #pytags, toussa...
-        else:
-            self.glade.get_widget('label1').set_markup('<b>%s</b>' % song[0])
-            self.glade.get_widget('label2').set_markup('<i>%s</i>' % song[2])
-            self.glade.get_widget('label3').set_text(song[1])
-            
-            pythread(None, self.download_cover, None, (song[1], song[0], song[2]), {}).start()
+    def handler_next(self):
+        cur =  self.gst.getnow()
+        self.gst.stop()
 
-            #self.player.set_property('uri', "file://" + song[5])
-            #self.player.set_state(gst.STATE_PLAYING)
+        if len(self._plist) > 0:
+            n = 0
+            id_in_playlist = 0
+            for song in self._plist:
+                if song[5] == cur:
+                    id_in_playlist = n
+                n = n + 1
+
+            _p = len(self._plist) - 1
+            _n = id_in_playlist + 1
+
+            if _n > _p and self.repeat.get_active():
+                self.handler_play_new_song(self._plist[0])
+            elif _n > _p and not self.repeat.get_active():
+                pass
+            else:
+                self.handler_play_new_song(self._plist[id_in_playlist + 1])
+        else:
+            self.instance_plugin.load_event('OnPlayPressedWithoutQueue')
+
+    def handler_stop(self):
+        self.gst.stop()
+
+    def handler_play(self):
+         rtn = self.gst.playpause(None)
+         if rtn == 42:
+            self.instance_plugin.load_event('OnPlayPressedWithoutQueue')
+
+    def handler_play_new_song(self, song):
+        self.glade.get_widget('label1').set_markup('<b>%s</b>' % song[0])
+        self.glade.get_widget('label2').set_markup('<i>%s</i>' % song[2])
+        self.glade.get_widget('label3').set_text(song[1])
             
-            self.current = True
+        pythread(None, self.download_cover, None, (song[1], song[0], song[2]), {}).start()
+
+        self.gst.playpause(song[5])
+
+    def get_playlist(self, playlist):
+        self._plist = playlist
 
     def download_cover(self, album, title, artist):
         _file = join(self.plugin_data, self.get_hash(album, artist) + '.covers')
@@ -177,21 +215,26 @@ class Player:
             idle_add(pbar.show)
             idle_add(pbar.set_text, _('Downloading artwork'))
         
-            amazonresult = amazonsearch(album + ' ' + artist, product_line='music')
+            amazonresult = amazonsearch(album.encode('latin1') + ' ' + artist.encode('latin1'), product_line='music')
             if not amazonresult == 'noresult':
                 url = amazonresult[0].URL
                 urlretrieve(amazonresult[0].ImageUrlLarge, _file)
 
-                self.image_set(pimg, _file)
+                if exists(_file):
+                    self.image_set(pimg, _file, 90)
+                else:
+                    self.image_set(pimg, '../data/image/logo_head_big.png', 85)
+            else:
+                self.image_set(pimg, '../data/image/logo_head_big.png', 85)
 
             idle_add(pbar.hide)
 
         elif _artwork == self.default_artwork and isfile(_file):
-            self.image_set(pimg, _file)
+            self.image_set(pimg, _file, 90)
 
-    def image_set(self, pimg, pfile):
+    def image_set(self, pimg, pfile, pscale):
         pixbuf = pixbuf_new_from_file(pfile)
-        pixbuf = pixbuf.scale_simple(90, 90, INTERP_BILINEAR)
+        pixbuf = pixbuf.scale_simple(pscale, pscale, INTERP_BILINEAR)
         idle_add(pimg.set_from_pixbuf, pixbuf)
 
     def loadconfig(self, module):

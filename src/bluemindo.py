@@ -45,9 +45,11 @@ from gtk.gdk import pixbuf_new_from_file
 
 from handlers import main as hmain
 from common.config import ConfigLoader
+from media.gstreamer import GStreamer
 from modules import PluginsLoader
-plugin = PluginsLoader()
 config = ConfigLoader()
+gst = GStreamer()
+plugin = PluginsLoader()
 
 class Bluemindo:
     def __init__(self):
@@ -86,7 +88,7 @@ class Bluemindo:
         threads_init()
         widgets = glade_XML('../data/glade/mainwindow.glade', 'window1', domain='bluemindo')
 
-        handler = hmain.MainHandlers(plugin, config, widgets)
+        handler = hmain.MainHandlers(plugin, config, widgets, gst)
         window = widgets.get_widget('window1')
         window.connect('delete_event', handler.on_window_close)
 

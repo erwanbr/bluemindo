@@ -30,6 +30,7 @@ class AboutDialog:
         aboutdialog = xml.get_widget('aboutdialog1')
         bluemindologo = pixbuf_new_from_file('../data/image/bluemindo.png')
         aboutdialog.set_logo(bluemindologo)
+        aboutdialog.set_version('0.1')
         aboutdialog.run()
         aboutdialog.destroy()
 

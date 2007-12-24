@@ -19,7 +19,7 @@
 #    along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 from threading import Thread as pythread
-from gobject import idle_add
+from gobject import idle_add, timeout_add
 from os.path import join, isdir, isfile, expanduser, exists
 from os import makedirs, remove
 from gtk import (STOCK_MEDIA_PLAY, JUSTIFY_LEFT, FileChooserDialog,
@@ -91,6 +91,12 @@ class Player:
 
         glade.get_widget('label2').set_alignment(0, 0.5)
         glade.get_widget('label3').set_alignment(0, 0.5)
+        
+        glade.get_widget('hscale1').connect('change-value', self.on_change_value)
+
+    def on_change_value(self, widget, scroll, value):
+        seconds = int(value)
+        self.gst.seek(seconds)
 
     def on_album_clicked(self, widget):
         album = unicode(self.glade.get_widget('label3').get_text())
@@ -180,6 +186,11 @@ class Player:
             self.instance_plugin.load_event('OnPlayPressedWithoutQueue')
 
     def handler_stop(self):
+        self.glade.get_widget('hscale1').set_value(0)
+        self.image_set(self.glade.get_widget('image1'), '../data/image/logo_head_big.png', 85)
+        self.glade.get_widget('label1').set_text('')
+        self.glade.get_widget('label2').set_text('')
+        self.glade.get_widget('label3').set_text('')
         self.gst.stop()
 
     def handler_play(self):
@@ -192,9 +203,18 @@ class Player:
         self.glade.get_widget('label2').set_markup('<i>%s</i>' % song[2])
         self.glade.get_widget('label3').set_text(song[1])
             
+        timeout_add(500, self.scale_timer)
+
         pythread(None, self.download_cover, None, (song[1], song[0], song[2]), {}).start()
 
         self.gst.playpause(song[5])
+
+    def scale_timer(self):
+        try:
+            self.glade.get_widget('hscale1').set_value(int(self.gst.getposition() / 1000000000))
+            return True
+        except gst.QueryError:
+            pass
 
     def get_playlist(self, playlist):
         self._plist = playlist

@@ -18,6 +18,8 @@
 #    You should have received a copy of the GNU General Public License
 #    along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
+# This class needs some work...
+
 from os.path import exists
 import gst
 
@@ -78,6 +80,12 @@ class GStreamer(object):
 
     def getnow(self):
         return self.nowplaying
+
+    def getposition(self):
+        return self.player.query_position(gst.FORMAT_TIME)[0]
+
+    def seek(self, seconds):
+        self.player.seek_simple(gst.FORMAT_TIME, gst.SEEK_FLAG_FLUSH, seconds*1000000000)
 
     def on_message(self, bus, message):
         _type = message.type

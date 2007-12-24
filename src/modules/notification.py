@@ -67,13 +67,31 @@ class Notification:
         album = song[1]
         track = song[3]
         length = song[4]
-        
+
+
+        def great_length(length):
+            lg0 = length / 60
+            lg1 = length % 60
+
+            if lg0 > 0 and lg0 < 10:
+                lg0 = '0' + str(lg0)
+            elif lg0 == 0:
+                lg0 == '0'
+
+            if lg1 > 0 and lg1 < 10:
+                lg1 = '0' + str(lg1)
+            elif lg1 == 0:
+                lg1 == '0'
+
+            lg = str(lg0) + ':' + str(lg1)
+            return lg
+
         def parse(str_):
             str_ = str_replace(str_, '{title}', title)
             str_ = str_replace(str_, '{artist}', artist)
             str_ = str_replace(str_, '{album}', album)
             str_ = str_replace(str_, '{track}', str(track))
-            str_ = str_replace(str_, '{length}', str(length))
+            str_ = str_replace(str_, '{length}', str(great_length(length)))
 
             return str_
         

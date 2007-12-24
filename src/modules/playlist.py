@@ -204,6 +204,8 @@ class Playlist:
 
             for n in self.playlist:
                 if n[0] == unicode(name) and n[1] == unicode(album) and n[2] == unicode(artist):
+                    self.glade.get_widget('hscale1').set_value(0)
+                    self.glade.get_widget('hscale1').set_range(0, float(n[4]))
                     self.instance_plugin.load_event('OnPlayNewSong', n)
         else:
             file_ = open(join(self.plugin_data_, 'explorer', 'songs'), 'rb')
@@ -224,6 +226,8 @@ class Playlist:
                 audi = filetag.audioProperties()
                 
                 _song = [tags.title, tags.album, tags.artist, tags.track, audi.length, song]
+                self.glade.get_widget('hscale1').set_value(0)
+                self.glade.get_widget('hscale1').set_range(0, float(audi.length))
                 self.instance_plugin.load_event('OnPlayNewSong', _song)
 
     def handler_song(self, song_tag):
@@ -237,7 +241,7 @@ class Playlist:
         tview = self.glade.get_widget('treeview2')
         tstore = tview.get_model()
 
-        iter_ = tstore.append( ( track, title, artist, album, length ) )
+        iter_ = tstore.append( ( track, title, artist, album, self.great_length(length) ) )
         tview.get_selection().select_iter(iter_)
                 
         self.playlist.append( (title, album, artist, track, length, file_) )
@@ -261,7 +265,7 @@ class Playlist:
             tview = self.glade.get_widget('treeview2')
             tstore = tview.get_model()
 
-            iter_ = tstore.append( ( track, title, artist, album, length ) )
+            iter_ = tstore.append( ( track, title, artist, album, self.great_length(length) ) )
             if n == 0:
                 tview.get_selection().select_iter(iter_)
         
@@ -287,7 +291,7 @@ class Playlist:
                 tview = self.glade.get_widget('treeview2')
                 tstore = tview.get_model()
                 
-                iter_ = tstore.append( ( track, title, artist, album, length ) )
+                iter_ = tstore.append( ( track, title, artist, album, self.great_length(length) ) )
                 if n == 0:
                     tview.get_selection().select_iter(iter_)
             
@@ -295,6 +299,23 @@ class Playlist:
                 n = n + 1
 
         self.glade.get_widget('statusbar1').push(0, _('Added all albums from %s to playlist (%s songs).' % ( artist, n ) ))
+
+    def great_length(self, length):
+        lg0 = length / 60
+        lg1 = length % 60
+
+        if lg0 > 0 and lg0 < 10:
+            lg0 = '0' + str(lg0)
+        elif lg0 == 0:
+            lg0 == '0'
+
+        if lg1 > 0 and lg1 < 10:
+            lg1 = '0' + str(lg1)
+        elif lg1 == 0:
+            lg1 == '0'
+
+        lg = str(lg0) + ':' + str(lg1)
+        return lg
 
     def dump_playlist(self):
         file_ = join(self.plugin_data, 'playlist')

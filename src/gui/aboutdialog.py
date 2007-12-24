@@ -1,4 +1,4 @@
-# -*- coding: UTF8 -*-
+# -*- coding: utf-8 -*-
 
 #  Bluemindo
 #  aboutdialog.py
@@ -18,7 +18,7 @@
 #    You should have received a copy of the GNU General Public License
 #    along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
-from webbrowser import open
+from webbrowser import open as open_
 from gtk.glade import XML as glade_XML
 from gtk import about_dialog_set_url_hook
 from gtk.gdk import pixbuf_new_from_file
@@ -34,4 +34,4 @@ class AboutDialog:
         aboutdialog.destroy()
 
     def on_aboutdialog_link(self, widget, link, _):
-        open(link)
+        open_(link)

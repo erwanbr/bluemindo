@@ -1,4 +1,4 @@
-# -*- coding: UTF8 -*-
+# -*- coding: utf-8 -*-
 
 #  Bluemindo
 #  handlers.py
@@ -20,6 +20,7 @@
 
 from gtk import main_quit as gtk_main_quit
 from gui.aboutdialog import AboutDialog
+from gui.editsong import EditSong
 
 class MainHandlers:
     def __init__(self, plugin, config, widgets):
@@ -39,16 +40,28 @@ class MainHandlers:
         return True
 
     def on_tool_previous(self, widget):
-        print 'ok'
+        self.plugin.load_event('OnPreviousPressed')
 
     def on_tool_stop(self, widget):
-        print 'ok'
+        self.plugin.load_event('OnStopPressed')
 
     def on_tool_play(self, widget):
         self.plugin.load_event('OnPlayPressed')
 
     def on_tool_next(self, widget):
-        print 'ok'
+        self.plugin.load_event('OnNextPressed')
+
+    def on_tool_edit(self, widget):
+        EditSong(self.widgets)
+
+    def on_tool_lyrics(self, widget):
+        self.plugin.load_event('OnToolLyricsPressed')
+
+    def on_tool_reloadlyrics(self, widget):
+        self.plugin.load_event('OnToolReloadLyricsPressed')
+
+    def on_tool_savelyrics(self, widget):
+        self.plugin.load_event('OnToolSaveLyricsPressed')
 
     def on_menu_prefs(self, widget):
         self.plugin.configure()

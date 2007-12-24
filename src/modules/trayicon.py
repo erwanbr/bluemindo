@@ -1,5 +1,4 @@
-#!/usr/bin/env python
-# -*- coding: UTF8 -*-
+# -*- coding: utf-8 -*-
 
 #  Bluemindo (Base plugins)
 #  trayicon.py
@@ -44,6 +43,8 @@ class Trayicon:
         gti.set_tooltip(_('Bluemindo music player'))
         gti.connect('popup-menu', self.tray_icon_menu)
         gti.connect('activate', self.tray_icon_click)
+        
+        self.instance_plugin.load_event('OnStatusIconAnswer', gti)
 
     def hideshow(self):
         if self.window_state == 0:

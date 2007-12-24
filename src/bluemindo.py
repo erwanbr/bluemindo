@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-# -*- coding: UTF8 -*-
+# -*- coding: utf-8 -*-
 
 #  Bluemindo
 #  bluemindo.py
@@ -23,7 +23,7 @@ from gettext import install as gettext_install
 gettext_install('bluemindo', unicode=True)
 
 try:
-    import dbus, totocacaprout
+    import dbus
     dbus_imported = True
 except ImportError:
     dbus_imported = False
@@ -32,26 +32,36 @@ if dbus_imported:
     from dbus.mainloop.glib import DBusGMainLoop
     my_native_main_loop = DBusGMainLoop(set_as_default=True)
 
-import pygtk
-pygtk.require('2.0')
-
 from gtk import (main as gtk_main, window_set_default_icon_list, pygtk_version,
                  gtk_version)
 
-if pygtk_version < (2, 6) or gtk_version < (2, 6):
-    raise ImportError, 'Bluemindo need GTK > 2.6.0'
+if pygtk_version < (2, 10) or gtk_version < (2, 10):
+    raise ImportError, 'Bluemindo need GTK > 2.10'
 
 from gobject import threads_init
 from gtk.glade import XML as glade_XML
 from gtk.gdk import pixbuf_new_from_file
+#from sys import argv, exit
+
 from handlers import main as hmain
 from common.config import ConfigLoader
-from plugins import PluginsLoader
+from modules import PluginsLoader
 plugin = PluginsLoader()
 config = ConfigLoader()
 
 class Bluemindo:
     def __init__(self):
+        #if len(argv) > 1:
+        #    if argv[1] == '--playpause':
+        #        plugin.load_event('OnPlayPressed')
+        #    elif argv[1] == '--stop':
+        #        plugin.load_event('OnStopPressed')
+        #    elif argv[1] == '--next':
+        #        plugin.load_event('OnNextPressed')
+        #    elif argv[1] == '--previous':
+        #        plugin.load_event('OnPreviousPressed')
+        #    exit(0)
+
         if dbus_imported:
             bus = dbus.SessionBus()
             application = 'bluemindo'
@@ -62,11 +72,11 @@ class Bluemindo:
                     elif key == 'PlayPause':
                         plugin.load_event('OnPlayPressed')
                     elif key == 'Next':
-                        pass
+                        plugin.load_event('OnNextPressed')
                     elif key == 'Previous':
-                        pass
+                        plugin.load_event('OnPreviousPressed')
                     elif key == 'Stop':
-                        pass
+                        plugin.load_event('OnStopPressed')
     
             obj = bus.get_object('org.gnome.SettingsDaemon', '/org/gnome/SettingsDaemon')
             dbi = dbus.Interface(obj, 'org.gnome.SettingsDaemon')
@@ -90,12 +100,15 @@ class Bluemindo:
         widgets.get_widget('tool-play').connect('clicked', handler.on_tool_play)
         widgets.get_widget('tool-next').connect('clicked', handler.on_tool_next)
 
+        widgets.get_widget('tool-edit').connect('clicked', handler.on_tool_edit)
+        widgets.get_widget('tool-lyrics').connect('clicked', handler.on_tool_lyrics)
+        widgets.get_widget('tool-reloadlyrics').connect('clicked', handler.on_tool_reloadlyrics)
+        widgets.get_widget('tool-savelyrics').connect('clicked', handler.on_tool_savelyrics)
+
         widgets.get_widget('menu-refresh').connect('activate', handler.on_menu_refresh)
         widgets.get_widget('menu-quit').connect('activate', handler.on_menu_quit)
         widgets.get_widget('menu-prefs').connect('activate', handler.on_menu_prefs)
         widgets.get_widget('menu-about').connect('activate', handler.on_menu_about)
-
-
 
         plugin.load_event('OnBluemindoStarted', widgets)
         gtk_main()

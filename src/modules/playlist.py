@@ -1,5 +1,4 @@
-#!/usr/bin/env python
-# -*- coding: UTF8 -*-
+# -*- coding: utf-8 -*-
 
 #  Bluemindo (Base plugins)
 #  playlist.py
@@ -23,10 +22,11 @@ from os.path import join, isdir, isfile, expanduser
 from os import makedirs, remove
 from gtk import (STOCK_INDEX, ListStore, CellRendererText, TreeViewColumn,
                  CellRendererPixbuf, ICON_SIZE_LARGE_TOOLBAR,
-                 TREE_VIEW_COLUMN_AUTOSIZE)
+                 TREE_VIEW_COLUMN_FIXED)
 from gtk.glade import XML as glade_XML
 from gobject import TYPE_STRING as gString, TYPE_INT as gInt
 from pickle import load as pickle_load, dump as pickle_dump
+from random import shuffle as random_shuffle
 import ConfigParser
 
 from common.config import ConfigLoader
@@ -50,7 +50,7 @@ class Playlist:
         self.instance_plugin = plugin
         
         config = ConfigLoader()
-        self.plugin_conf = join(config.confdir, 'plugins', 'playlist')
+        self.plugin_conf = join(config.confdir, 'modules', 'playlist')
         if not isdir(self.plugin_conf):
             makedirs(self.plugin_conf)
 
@@ -61,8 +61,14 @@ class Playlist:
             self.write_default_config()
 
         conf_ = self.configfile.read(join(self.plugin_conf, self.configfile_))
+        
+        _rpt_ = self.configfile.get(self.plugin['name'], 'repeat')
+        if _rpt_ == 'True':
+            self.repeat_mode = True
+        elif _rpt_ == 'False':
+            self.repeat_mode = False
 
-        self.plugin_data = join(config.datadir, 'plugins', 'playlist')
+        self.plugin_data = join(config.datadir, 'modules', 'playlist')
         if not isdir(self.plugin_data):
             makedirs(self.plugin_data)
 
@@ -73,10 +79,24 @@ class Playlist:
         self.is_track = self.configfile.get(self.plugin['name'], 'columntrack')
         self.is_length = self.configfile.get(self.plugin['name'], 'columnlength')
         self.is_backup = self.configfile.get(self.plugin['name'], 'backup')
+        is_repeat = self.configfile.get(self.plugin['name'], 'repeat')
         
         def width_calculator(percent, total):
             return int(total / 100. * percent)
         
+        btn_clear = glade.get_widget('tool-clear')
+        btn_shuffle = glade.get_widget('tool-shuffle')
+        btn_repeat = glade.get_widget('tool-repeat')
+
+        if is_repeat == 'True':
+            glade.get_widget('tool-repeat').set_active(True)
+        elif is_repeat == 'False':
+            glade.get_widget('tool-repeat').set_active(False)
+        
+        btn_clear.connect('clicked', self.clear_playlist)
+        btn_shuffle.connect('clicked', self.shuffle_playlist)
+        btn_repeat.connect('clicked', self.repeat)
+
         liststore = ListStore(gInt, gString, gString, gString, gString)
 
         treeview = glade.get_widget('treeview2')
@@ -92,6 +112,7 @@ class Playlist:
             if mom:
                 column.set_min_width(width)
                 column.set_expand(True)
+                column.set_sizing(TREE_VIEW_COLUMN_FIXED)
             else:
                 column.set_max_width(width)
 
@@ -102,7 +123,6 @@ class Playlist:
             if not show:
                 column.set_visible(False)
             
-            column.set_sizing(TREE_VIEW_COLUMN_AUTOSIZE)
             treeview.append_column(column)
     
         if self.is_track == 'True':
@@ -119,7 +139,7 @@ class Playlist:
         add_columns(_('Song'), width_calculator(31., tvwidth), True, 1)
         add_columns(_('Artist'), width_calculator(27., tvwidth), True, 2)
         add_columns(_('Album'), width_calculator(27., tvwidth), True, 3)
-        add_columns(_('Length'), width_calculator(9., tvwidth), True, 4, showl)
+        add_columns(_('Length'), width_calculator(9., tvwidth), False, 4, showl)
 
         if isfile(join(self.plugin_data, 'playlist')):
 
@@ -141,14 +161,37 @@ class Playlist:
                 
                 glade.get_widget('statusbar1').push(0, _('Playlist restored (%s songs).' % ( n ) ))
 
+    def clear_playlist(self, widget):
+        self.glade.get_widget('treeview2').get_model().clear()
+
+    def shuffle_playlist(self, widget):
+        index = range(0, len(self.playlist))
+        random_shuffle(index)
+        
+        if len(index) > 1:
+            self.glade.get_widget('treeview2').get_model().reorder(index)
+
+    def repeat(self, widget):
+        _repeat = widget.get_active()
+        
+        self.configfile.set(self.plugin['name'], 'repeat', _repeat)
+        self.configfile.write(open(join(self.plugin_conf, self.configfile_), 'w'))
+        
+        if _repeat == 'True':
+            self.repeat_mode = True
+        elif _repeat == 'False':
+            self.repeat_mode = False
+
     def play_item(self):
         treeview = self.glade.get_widget('treeview2')
         (mod, iter_) = treeview.get_selection().get_selected()
+        track = mod.get_value(iter_, 0)
         name = mod.get_value(iter_, 1)
         artist = mod.get_value(iter_, 2)
         album = mod.get_value(iter_, 3)
+        length = mod.get_value(iter_, 4)
 
-        for n in self.playlist:            
+        for n in self.playlist:
             if n[0] == unicode(name) and n[1] == unicode(album) and n[2] == unicode(artist):
                 self.instance_plugin.load_event('OnPlayNewSong', n)
 
@@ -229,14 +272,11 @@ class Playlist:
 
     def loadconfig(self, module):
         if module == self.plugin['name']:
-            try:
-                self.configfile.read(join(self.plugin_conf, self.configfile_))
-                form0 = self.configfile.get(self.plugin['name'], 'columntrack')
-                form1 = self.configfile.get(self.plugin['name'], 'columnlength')
-                form2 = self.configfile.get(self.plugin['name'], 'backup')
-                file_exist = True
-            except:
-                file_exist = False
+            self.configfile.read(join(self.plugin_conf, self.configfile_))
+            form0 = self.configfile.get(self.plugin['name'], 'columntrack')
+            form1 = self.configfile.get(self.plugin['name'], 'columnlength')
+            form2 = self.configfile.get(self.plugin['name'], 'backup')
+            form3 = self.configfile.get(self.plugin['name'], 'repeat')
 
             widgets = glade_XML('modules/playlist.glade', 'window1', domain='bluemindo')
             
@@ -250,19 +290,18 @@ class Playlist:
             chkbox1 = widgets.get_widget('checkbutton3')
             chkbox2 = widgets.get_widget('checkbutton1')
             
-            if file_exist:
-                if form0 == 'True':
-                    chkbox0.activate()
+            if form0 == 'True':
+                chkbox0.activate()
 
-                if form1 == 'True':
-                    chkbox1.activate()
+            if form1 == 'True':
+                chkbox1.activate()
 
-                if form2 == 'True':
-                    chkbox2.activate()
+            if form2 == 'True':
+                chkbox2.activate()
 
-            widgets.get_widget('button-validate').connect('clicked', self.writeconfig, window, chkbox0, chkbox1, chkbox2)
+            widgets.get_widget('button-validate').connect('clicked', self.writeconfig, window, chkbox0, chkbox1, chkbox2, form3)
 
-    def writeconfig(self, widget, window, chkbox0, chkbox1, chkbox2):
+    def writeconfig(self, widget, window, chkbox0, chkbox1, chkbox2, form3):
         window.hide()
         form0 = chkbox0.get_active()
         form1 = chkbox1.get_active()
@@ -275,6 +314,7 @@ class Playlist:
         self.configfile.set(self.plugin['name'], 'columntrack', form0)
         self.configfile.set(self.plugin['name'], 'columnlength', form1)
         self.configfile.set(self.plugin['name'], 'backup', form2)
+        self.configfile.set(self.plugin['name'], 'repeat', form3)
 
         self.configfile.write(open(join(self.plugin_conf, self.configfile_), 'w'))
 
@@ -283,5 +323,6 @@ class Playlist:
         self.configfile.set(self.plugin['name'], 'columntrack', 'True')
         self.configfile.set(self.plugin['name'], 'columnlength', 'True')
         self.configfile.set(self.plugin['name'], 'backup', 'True')
+        self.configfile.set(self.plugin['name'], 'repeat', 'False')
 
         self.configfile.write(open(join(self.plugin_conf, self.configfile_), 'w'))

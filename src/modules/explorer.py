@@ -1,5 +1,4 @@
-#!/usr/bin/env python
-# -*- coding: UTF8 -*-
+# -*- coding: utf-8 -*-
 
 #  Bluemindo (Base plugins)
 #  explorer.py
@@ -30,6 +29,7 @@ from os.path import join, isdir, isfile, expanduser
 from os import makedirs, walk
 from re import compile as re_compile
 from pickle import load as pickle_load, dump as pickle_dump
+from operator import itemgetter as operator_itemgetter
 import tagpy
 import ConfigParser
 
@@ -50,14 +50,14 @@ class Explorer:
         self.instance_plugin = plugin
         
         config = ConfigLoader()
-        self.plugin_conf = join(config.confdir, 'plugins', 'explorer')
+        self.plugin_conf = join(config.confdir, 'modules', 'explorer')
         if not isdir(self.plugin_conf):
             makedirs(self.plugin_conf)
 
         self.configfile = ConfigParser.ConfigParser()
         self.configfile_ = self.plugin['name'] + '.cfg'
 
-        self.plugin_data = join(config.datadir, 'plugins', 'explorer')
+        self.plugin_data = join(config.datadir, 'modules', 'explorer')
         if not isdir(self.plugin_data):
             makedirs(self.plugin_data)
 
@@ -165,7 +165,11 @@ class Explorer:
             tview.append_column(column)
             tview.connect('row-activated', add_to_playlist, base)
 
-            for artist in base.keys():
+            items = base.items()
+            items.sort()
+            items_sort = [key for key, value in items]
+
+            for artist in items_sort:
                 logo = tview.render_icon(STOCK_DIRECTORY, ICON_SIZE_MENU)
                 t = treestore.append(None, (logo, '<b>%s</b>' % artist))
                 
@@ -190,10 +194,10 @@ class Explorer:
             artists = unique(artists)
     
             albums = unique(albums)
-    
+
             for a in artists:
                 base[a] = {}
-    
+
             for a in albums:
                 base[a[0]][a[1]] = []
     

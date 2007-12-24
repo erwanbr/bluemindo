@@ -1,5 +1,4 @@
-#!/usr/bin/env python
-# -*- coding: UTF8 -*-
+# -*- coding: utf-8 -*-
 
 #  Bluemindo (Base plugins)
 #  player.py
@@ -19,14 +18,24 @@
 #    You should have received a copy of the GNU General Public License
 #    along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
+from threading import Thread as pythread
+from gobject import idle_add
 from os.path import join, isdir, isfile, expanduser
-from os import makedirs
-from gtk import STOCK_MEDIA_PLAY, JUSTIFY_LEFT
+from os import makedirs, remove
+from gtk import (STOCK_MEDIA_PLAY, JUSTIFY_LEFT, FileChooserDialog,
+                 FILE_CHOOSER_ACTION_OPEN, STOCK_CANCEL, RESPONSE_CANCEL,
+                 STOCK_OPEN, RESPONSE_OK, FileFilter)
 from gtk.gdk import INTERP_BILINEAR, pixbuf_new_from_file
+from gtk.glade import XML as glade_XML
+from urllib import urlretrieve
+from md5 import new as md5_new
+from shutil import copyfile
 import ConfigParser
 import gst
 
+from libs.amazon import setLicense as amazonkey, searchByKeyword as amazonsearch
 from common.config import ConfigLoader
+amazonkey('0T1CC8DE1HQGRWEMBG82')
 
 class Player:
     def __init__(self, plugin):   
@@ -38,18 +47,31 @@ class Player:
 
         plugin.connect('OnBluemindoStarted', self.loadplugin)
         plugin.connect('OnModuleConfiguration', self.loadconfig)
+        plugin.connect('OnPreviousPressed', self.handler_previous)
+        plugin.connect('OnStopPressed', self.handler_stop)
         plugin.connect('OnPlayPressed', self.handler_play)
+        plugin.connect('OnNextPressed', self.handler_next)
         plugin.connect('OnPlayNewSong', self.handler_play_new_song)
         
         self.instance_plugin = plugin
         
         config = ConfigLoader()
-        self.plugin_conf = join(config.confdir, 'plugins', 'player')
+        self.plugin_conf = join(config.confdir, 'modules', 'player')
         if not isdir(self.plugin_conf):
             makedirs(self.plugin_conf)
 
         self.configfile = ConfigParser.ConfigParser()
         self.configfile_ = self.plugin['name'] + '.cfg'
+
+        self.default_artwork = 'True'
+        self.default_title = 'True'
+
+        if not isfile(join(self.plugin_conf, self.configfile_)):
+            self.write_default_config()
+
+        self.plugin_data = join(config.datadir, 'modules', 'player')
+        if not isdir(self.plugin_data):
+            makedirs(self.plugin_data)
 
         self.player = gst.element_factory_make('playbin', 'player')
         fakesink = gst.element_factory_make('fakesink', 'my-fakesink')
@@ -64,8 +86,59 @@ class Player:
         pixbuf = pixbuf.scale_simple(85, 85, INTERP_BILINEAR)
         album_cover.set_from_pixbuf(pixbuf)
 
+        alb_btn = glade.get_widget('button1')
+        alb_btn.connect('clicked', self.on_album_clicked)
+
         glade.get_widget('label2').set_alignment(0, 0.5)
         glade.get_widget('label3').set_alignment(0, 0.5)
+
+    def on_album_clicked(self, widget):
+        album = unicode(self.glade.get_widget('label3').get_text())
+        artist = unicode(self.glade.get_widget('label2').get_text().replace('<i>', '').replace('</i>', ''))
+
+        if not album == '' and not artist == '':
+            file_selector = FileChooserDialog(_('Change album artwork'), None,
+                            FILE_CHOOSER_ACTION_OPEN, (STOCK_CANCEL,
+                            RESPONSE_CANCEL, STOCK_OPEN, RESPONSE_OK))
+
+            filter_ = FileFilter()
+            filter_.add_pattern("*.gif")
+            filter_.add_pattern("*.png")
+            filter_.add_pattern("*.jpg")
+            filter_.add_pattern("*.jpeg")
+            file_selector.set_filter(filter_)
+
+            fld = file_selector.run()
+
+            file_ = None
+            if fld == RESPONSE_OK:
+                file_ = file_selector.get_filename()
+                if not file_ == None:
+
+                    _file = join(self.plugin_data, self.get_hash(album, artist) + '.covers')
+                    if isfile(_file):
+                        remove(_file)
+
+                    copyfile(file_, _file)
+
+            file_selector.destroy()
+            self.image_set(self.glade.get_widget('image1'), _file)
+
+    def get_hash(self, str1, str2):
+        md5 = md5_new()
+        md5.update(str1)
+        md5.update(str2)
+        
+        return str(md5.hexdigest())
+
+    def handler_previous(self):
+        pass
+
+    def handler_next(self):
+        pass
+
+    def handler_stop(self):
+        pass
 
     def handler_play(self):
         if not self.current == None:
@@ -80,14 +153,94 @@ class Player:
             self.glade.get_widget('label1').set_markup('<b>%s</b>' % song[0])
             self.glade.get_widget('label2').set_markup('<i>%s</i>' % song[2])
             self.glade.get_widget('label3').set_text(song[1])
+            
+            pythread(None, self.download_cover, None, (song[1], song[0], song[2]), {}).start()
 
-            self.player.set_property('uri', "file://" + song[5])
-            self.player.set_state(gst.STATE_PLAYING)
+            #self.player.set_property('uri', "file://" + song[5])
+            #self.player.set_state(gst.STATE_PLAYING)
             
             self.current = True
 
-    def loadconfig(self, module):
-        pass
+    def download_cover(self, album, title, artist):
+        _file = join(self.plugin_data, self.get_hash(album, artist) + '.covers')
+        pbar = self.glade.get_widget('progressbar1')
+        pimg = self.glade.get_widget('image1')
 
-    def writeconfig(self, widget, window, fcbutton, chkbox):
-        pass
+        self.configfile.read(join(self.plugin_conf, self.configfile_))
+        _artwork = self.configfile.get(self.plugin['name'], 'artwork')
+        _title = self.configfile.get(self.plugin['name'], 'title')
+
+        if _title == self.default_title:
+            self.glade.get_widget('window1').set_title('Bluemindo [ ' + title + ' - ' + artist + ' ]')
+
+        if _artwork == self.default_artwork and not isfile(_file):
+            idle_add(pbar.show)
+            idle_add(pbar.set_text, _('Downloading artwork'))
+        
+            amazonresult = amazonsearch(album + ' ' + artist, product_line='music')
+            if not amazonresult == 'noresult':
+                url = amazonresult[0].URL
+                urlretrieve(amazonresult[0].ImageUrlLarge, _file)
+
+                self.image_set(pimg, _file)
+
+            idle_add(pbar.hide)
+
+        elif _artwork == self.default_artwork and isfile(_file):
+            self.image_set(pimg, _file)
+
+    def image_set(self, pimg, pfile):
+        pixbuf = pixbuf_new_from_file(pfile)
+        pixbuf = pixbuf.scale_simple(90, 90, INTERP_BILINEAR)
+        idle_add(pimg.set_from_pixbuf, pixbuf)
+
+    def loadconfig(self, module):
+        if module == self.plugin['name']:
+            self.configfile.read(join(self.plugin_conf, self.configfile_))
+            form0 = self.configfile.get(self.plugin['name'], 'artwork')
+            form1 = self.configfile.get(self.plugin['name'], 'title')
+
+            widgets = glade_XML('modules/player.glade', 'window1', domain='bluemindo')
+            
+            window = widgets.get_widget('window1')
+            window.set_title(_('Player preferences'))
+            
+            widgets.get_widget('label2').set_alignment(0, 0.5)
+            widgets.get_widget('label3').set_alignment(0, 0.5)
+            
+            chkbox0 = widgets.get_widget('checkbutton1')
+            chkbox1 = widgets.get_widget('checkbutton3')
+
+            if form0 == self.default_artwork:
+                chkbox0.set_active(True)
+            else:
+                chkbox0.set_active(False)
+
+            if form1 == self.default_title:
+                chkbox1.set_active(True)
+            else:
+                chkbox1.set_active(False)
+
+            widgets.get_widget('button-validate').connect('clicked', self.writeconfig, window, chkbox0, chkbox1)
+
+    def writeconfig(self, widget, window, chkbox0, chkbox1):
+        window.hide()
+        form0 = chkbox0.get_active()
+        form1 = chkbox1.get_active()
+
+        try:
+            self.configfile.add_section(self.plugin['name'])
+        except:
+            pass
+        
+        self.configfile.set(self.plugin['name'], 'artwork', form0)
+        self.configfile.set(self.plugin['name'], 'title', form1)
+
+        self.configfile.write(open(join(self.plugin_conf, self.configfile_), 'w'))
+
+    def write_default_config(self):
+        self.configfile.add_section(self.plugin['name'])
+        self.configfile.set(self.plugin['name'], 'artwork', self.default_artwork)
+        self.configfile.set(self.plugin['name'], 'title', self.default_title)
+
+        self.configfile.write(open(join(self.plugin_conf, self.configfile_), 'w'))

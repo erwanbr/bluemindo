@@ -81,6 +81,9 @@ class GStreamer(object):
     def getnow(self):
         return self.nowplaying
 
+    def getstatus(self):
+        return self.status
+
     def getposition(self):
         return self.player.query_position(gst.FORMAT_TIME)[0]
 
@@ -91,7 +94,6 @@ class GStreamer(object):
         _type = message.type
         if _type == gst.MESSAGE_EOS:
             self.player.set_state(gst.STATE_NULL)
-            self.nowplaying = None
             self.status = 'NULL'
             
         elif _type == gst.MESSAGE_ERROR:

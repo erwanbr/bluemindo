@@ -104,9 +104,6 @@ class Lyrics:
         pythread(None, self.download_lyrics, None, (title, artist), {}).start()
 
     def download_lyrics(self, title, artist):
-        pbar = self.glade.get_widget('progressbar1')
-        idle_add(pbar.show)
-        idle_add(pbar.set_text, _('Downloading lyrics'))
         self.configfile.read(join(self.plugin_conf, self.configfile_))
         lyricsactive = self.configfile.get(self.plugin['name'], 'active')
         lyricsserver = self.configfile.get(self.plugin['name'], 'server')
@@ -162,7 +159,6 @@ class Lyrics:
             lyrics = _('Lyrics retrieve disabled.')
 
         idle_add(self.show_lyrics, lyrics)
-        idle_add(pbar.hide)
 
     def show_lyrics(self, lyrics):
         text = self.glade.get_widget('textview1')

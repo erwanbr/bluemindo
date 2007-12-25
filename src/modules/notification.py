@@ -68,20 +68,15 @@ class Notification:
         track = song[3]
         length = song[4]
 
-
         def great_length(length):
             lg0 = length / 60
             lg1 = length % 60
 
-            if lg0 > 0 and lg0 < 10:
+            if lg0 >= 0 and lg0 < 10:
                 lg0 = '0' + str(lg0)
-            elif lg0 == 0:
-                lg0 == '0'
 
-            if lg1 > 0 and lg1 < 10:
+            if lg1 >= 0 and lg1 < 10:
                 lg1 = '0' + str(lg1)
-            elif lg1 == 0:
-                lg1 == '0'
 
             lg = str(lg0) + ':' + str(lg1)
             return lg

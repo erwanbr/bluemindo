@@ -137,6 +137,19 @@ class Player:
         
         return str(md5.hexdigest())
 
+    def great_length(self, length):
+        lg0 = length / 60
+        lg1 = length % 60
+
+        if lg0 >= 0 and lg0 < 10:
+            lg0 = '0' + str(lg0)
+
+        if lg1 >= 0 and lg1 < 10:
+            lg1 = '0' + str(lg1)
+
+        lg = str(lg0) + ':' + str(lg1)
+        return lg
+
     def handler_previous(self):
         cur =  self.gst.getnow()
         self.gst.stop()
@@ -191,6 +204,8 @@ class Player:
         self.glade.get_widget('label1').set_text('')
         self.glade.get_widget('label2').set_text('')
         self.glade.get_widget('label3').set_text('')
+        self.glade.get_widget('label5').set_text('')
+        self.glade.get_widget('label6').set_text('')
         self.gst.stop()
 
     def handler_play(self):
@@ -202,6 +217,8 @@ class Player:
         self.glade.get_widget('label1').set_markup('<b>%s</b>' % song[0])
         self.glade.get_widget('label2').set_markup('<i>%s</i>' % song[2])
         self.glade.get_widget('label3').set_text(song[1])
+        self.glade.get_widget('label5').set_text('00:00')
+        self.glade.get_widget('label6').set_text(' - ' + self.great_length(song[4]))
             
         timeout_add(500, self.scale_timer)
 
@@ -211,17 +228,21 @@ class Player:
 
     def scale_timer(self):
         try:
+            self.glade.get_widget('label5').set_text(self.great_length(int(self.gst.getposition() / 1000000000)))
             self.glade.get_widget('hscale1').set_value(int(self.gst.getposition() / 1000000000))
             return True
         except gst.QueryError:
             pass
+
+        state = self.gst.getstatus()
+        if state == 'NULL':
+            self.handler_next()
 
     def get_playlist(self, playlist):
         self._plist = playlist
 
     def download_cover(self, album, title, artist):
         _file = join(self.plugin_data, self.get_hash(album, artist) + '.covers')
-        pbar = self.glade.get_widget('progressbar1')
         pimg = self.glade.get_widget('image1')
 
         self.configfile.read(join(self.plugin_conf, self.configfile_))
@@ -232,9 +253,6 @@ class Player:
             self.glade.get_widget('window1').set_title('Bluemindo [ ' + title + ' - ' + artist + ' ]')
 
         if _artwork == self.default_artwork and not isfile(_file):
-            idle_add(pbar.show)
-            idle_add(pbar.set_text, _('Downloading artwork'))
-        
             amazonresult = amazonsearch(album.encode('latin1') + ' ' + artist.encode('latin1'), product_line='music')
             if not amazonresult == 'noresult':
                 url = amazonresult[0].URL
@@ -246,8 +264,6 @@ class Player:
                     self.image_set(pimg, '../data/image/logo_head_big.png', 85)
             else:
                 self.image_set(pimg, '../data/image/logo_head_big.png', 85)
-
-            idle_add(pbar.hide)
 
         elif _artwork == self.default_artwork and isfile(_file):
             self.image_set(pimg, _file, 90)

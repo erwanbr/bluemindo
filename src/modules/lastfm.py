@@ -31,11 +31,11 @@ from common.config import ConfigLoader
 
 class Lastfm:
     def __init__(self, plugin):   
-        self.plugin = dict( {   'name': 'Last.fm',
-                                'description': _('Send the songs you are playing to your profile.'),
-                                'logo': '../data/image/lastfm_small.png',
-                                'configurable': True
-                          } )
+        self.plugin = dict({'name': 'Last.fm',
+                            'description': _('Send the songs you are playing '
+                                             'to your profile.'),
+                            'logo': '../data/image/lastfm_small.png',
+                            'configurable': True})
 
         plugin.connect('OnModuleConfiguration', self.loadconfig)
         plugin.connect('OnPlayNewSong', self.handler_play_new_song)
@@ -49,7 +49,8 @@ class Lastfm:
         self.configfile_ = self.plugin['name'] + '.cfg'
 
     def handler_play_new_song(self, song):
-        pythread(None, self.lasfm_query, None, (song[0], song[2], song[1], song[4]), {}).start()
+        pythread(None, self.lasfm_query, None,
+                 (song[0], song[2], song[1], song[4]), {}).start()
 
     def lasfm_query(self, title, artist, album, length):
         try:
@@ -85,7 +86,8 @@ class Lastfm:
             except:
                 file_exist = False
 
-            widgets = glade_XML('modules/lastfm.glade', 'window1', domain='bluemindo')
+            widgets = glade_XML('modules/lastfm.glade', 'window1',
+                                domain='bluemindo')
             
             window = widgets.get_widget('window1')
             window.set_title(_('Last.fm preferences'))
@@ -100,7 +102,10 @@ class Lastfm:
                 field0.set_text(form0)
                 field1.set_text(b64decode(form1))
 
-            widgets.get_widget('button-validate').connect('clicked', self.writeconfig, window, field0, field1)
+            widgets.get_widget('button-validate').connect('clicked',
+                                                          self.writeconfig,
+                                                          window, field0,
+                                                          field1)
 
     def writeconfig(self, widget, window, field0, field1):
         window.hide()
@@ -114,5 +119,6 @@ class Lastfm:
         self.configfile.set(self.plugin['name'], 'username', form0)
         self.configfile.set(self.plugin['name'], 'password', b64encode(form1))
 
-        self.configfile.write(open(join(self.plugin_conf, self.configfile_), 'w'))
+        self.configfile.write(open(join(self.plugin_conf, self.configfile_),
+                                   'w'))
         chmod(join(self.plugin_conf, self.configfile_), 0600)

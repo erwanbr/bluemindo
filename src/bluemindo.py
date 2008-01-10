@@ -80,13 +80,15 @@ class Bluemindo:
                     elif key == 'Stop':
                         plugin.load_event('OnStopPressed')
     
-            obj = bus.get_object('org.gnome.SettingsDaemon', '/org/gnome/SettingsDaemon')
+            obj = bus.get_object('org.gnome.SettingsDaemon',
+                                 '/org/gnome/SettingsDaemon')
             dbi = dbus.Interface(obj, 'org.gnome.SettingsDaemon')
             dbi.GrabMediaPlayerKeys(application, 0)
             dbi.connect_to_signal("MediaPlayerKeyPressed", on_dbus_key)
 
         threads_init()
-        widgets = glade_XML('../data/glade/mainwindow.glade', 'window1', domain='bluemindo')
+        widgets = glade_XML('../data/glade/mainwindow.glade', 'window1',
+                            domain='bluemindo')
 
         handler = hmain.MainHandlers(plugin, config, widgets, gst)
         window = widgets.get_widget('window1')
@@ -97,20 +99,28 @@ class Bluemindo:
         window.set_icon(pixbuf)
         window.set_title('Bluemindo')
         
-        widgets.get_widget('tool-previous').connect('clicked', handler.on_tool_previous)
+        widgets.get_widget('tool-previous').connect('clicked'
+                                                    , handler.on_tool_previous)
         widgets.get_widget('tool-stop').connect('clicked', handler.on_tool_stop)
         widgets.get_widget('tool-play').connect('clicked', handler.on_tool_play)
         widgets.get_widget('tool-next').connect('clicked', handler.on_tool_next)
 
         widgets.get_widget('tool-edit').connect('clicked', handler.on_tool_edit)
-        widgets.get_widget('tool-lyrics').connect('clicked', handler.on_tool_lyrics)
-        widgets.get_widget('tool-reloadlyrics').connect('clicked', handler.on_tool_reloadlyrics)
-        widgets.get_widget('tool-savelyrics').connect('clicked', handler.on_tool_savelyrics)
+        widgets.get_widget('tool-lyrics').connect('clicked',
+                                                  handler.on_tool_lyrics)
+        widgets.get_widget('tool-reloadlyrics').connect(
+            'clicked', handler.on_tool_reloadlyrics)
+        widgets.get_widget('tool-savelyrics').connect(
+            'clicked', handler.on_tool_savelyrics)
 
-        widgets.get_widget('menu-refresh').connect('activate', handler.on_menu_refresh)
-        widgets.get_widget('menu-quit').connect('activate', handler.on_menu_quit)
-        widgets.get_widget('menu-prefs').connect('activate', handler.on_menu_prefs)
-        widgets.get_widget('menu-about').connect('activate', handler.on_menu_about)
+        widgets.get_widget('menu-refresh').connect('activate',
+                                                   handler.on_menu_refresh)
+        widgets.get_widget('menu-quit').connect('activate',
+                                                handler.on_menu_quit)
+        widgets.get_widget('menu-prefs').connect('activate',
+                                                 handler.on_menu_prefs)
+        widgets.get_widget('menu-about').connect('activate',
+                                                 handler.on_menu_about)
 
         plugin.load_event('OnBluemindoStarted', widgets)
         gtk_main()

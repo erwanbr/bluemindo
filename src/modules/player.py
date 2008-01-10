@@ -40,11 +40,11 @@ amazonkey('0T1CC8DE1HQGRWEMBG82')
 
 class Player:
     def __init__(self, plugin):   
-        self.plugin = dict( {   'name': 'Player',
-                                'description': _('Configure how Bluemindo play your songs.'),
-                                'logo': STOCK_MEDIA_PLAY,
-                                'configurable': True
-                          } )
+        self.plugin = dict(
+            {'name': 'Player',
+             'description': _('Configure how Bluemindo play your songs.'),
+             'logo': STOCK_MEDIA_PLAY,
+             'configurable': True})
 
         plugin.connect('OnBluemindoStarted', self.loadplugin)
         plugin.connect('OnModuleConfiguration', self.loadconfig)
@@ -92,7 +92,8 @@ class Player:
         glade.get_widget('label2').set_alignment(0, 0.5)
         glade.get_widget('label3').set_alignment(0, 0.5)
         
-        glade.get_widget('hscale1').connect('change-value', self.on_change_value)
+        glade.get_widget('hscale1').connect('change-value',
+                                            self.on_change_value)
 
     def on_change_value(self, widget, scroll, value):
         seconds = int(value)
@@ -100,7 +101,8 @@ class Player:
 
     def on_album_clicked(self, widget):
         album = unicode(self.glade.get_widget('label3').get_text())
-        artist = unicode(self.glade.get_widget('label2').get_text().replace('<i>', '').replace('</i>', ''))
+        artist = unicode(self.glade.get_widget(
+            'label2').get_text().replace('<i>', '').replace('</i>', ''))
 
         if not album == '' and not artist == '':
             file_selector = FileChooserDialog(_('Change album artwork'), None,
@@ -121,7 +123,8 @@ class Player:
                 file_ = file_selector.get_filename()
                 if not file_ == None:
 
-                    _file = join(self.plugin_data, self.get_hash(album, artist) + '.covers')
+                    _file = join(self.plugin_data,
+                                 self.get_hash(album, artist) + '.covers')
                     if isfile(_file):
                         remove(_file)
 
@@ -166,11 +169,13 @@ class Player:
             _n = id_in_playlist - 1
 
             if _n < _p and self.repeat.get_active():
-                self.handler_play_new_song(self._plist[len(self._plist) - 1])
+                self.instance_plugin.load_event('OnPlayNewSong',
+                                              self._plist[len(self._plist) - 1])
             elif _n < _p and not self.repeat.get_active():
                 pass
             else:
-                self.handler_play_new_song(self._plist[id_in_playlist - 1])
+                self.instance_plugin.load_event('OnPlayNewSong',
+                                              self._plist[id_in_playlist - 1])
         else:
             self.instance_plugin.load_event('OnPlayPressedWithoutQueue')
 
@@ -190,17 +195,20 @@ class Player:
             _n = id_in_playlist + 1
 
             if _n > _p and self.repeat.get_active():
-                self.handler_play_new_song(self._plist[0])
+                self.instance_plugin.load_event('OnPlayNewSong',
+                                              self._plist[0])
             elif _n > _p and not self.repeat.get_active():
                 pass
             else:
-                self.handler_play_new_song(self._plist[id_in_playlist + 1])
+                self.instance_plugin.load_event('OnPlayNewSong',
+                                              self._plist[id_in_playlist + 1])
         else:
             self.instance_plugin.load_event('OnPlayPressedWithoutQueue')
 
     def handler_stop(self):
         self.glade.get_widget('hscale1').set_value(0)
-        self.image_set(self.glade.get_widget('image1'), '../data/image/logo_head_big.png', 85)
+        self.image_set(self.glade.get_widget('image1'),
+                       '../data/image/logo_head_big.png', 85)
         self.glade.get_widget('label1').set_text('')
         self.glade.get_widget('label2').set_text('')
         self.glade.get_widget('label3').set_text('')
@@ -218,18 +226,23 @@ class Player:
         self.glade.get_widget('label2').set_markup('<i>%s</i>' % song[2])
         self.glade.get_widget('label3').set_text(song[1])
         self.glade.get_widget('label5').set_text('00:00')
-        self.glade.get_widget('label6').set_text(' - ' + self.great_length(song[4]))
+        self.glade.get_widget('label6').set_text(' - ' + self.great_length(
+                                                                       song[4]))
             
         timeout_add(500, self.scale_timer)
 
-        pythread(None, self.download_cover, None, (song[1], song[0], song[2]), {}).start()
+        pythread(None, self.download_cover, None,
+                 (song[1], song[0], song[2]), {}).start()
 
         self.gst.playpause(song[5])
 
     def scale_timer(self):
         try:
-            self.glade.get_widget('label5').set_text(self.great_length(int(self.gst.getposition() / 1000000000)))
-            self.glade.get_widget('hscale1').set_value(int(self.gst.getposition() / 1000000000))
+            self.glade.get_widget(
+                 'label5').set_text(self.great_length(int(
+                                        self.gst.getposition() / 1000000000)))
+            self.glade.get_widget(
+                'hscale1').set_value(int(self.gst.getposition() / 1000000000))
             return True
         except gst.QueryError:
             pass
@@ -250,10 +263,13 @@ class Player:
         _title = self.configfile.get(self.plugin['name'], 'title')
 
         if _title == self.default_title:
-            self.glade.get_widget('window1').set_title('Bluemindo [ ' + title + ' - ' + artist + ' ]')
+            self.glade.get_widget('window1').set_title(
+                'Bluemindo [ ' + title + ' - ' + artist + ' ]')
 
         if _artwork == self.default_artwork and not isfile(_file):
-            amazonresult = amazonsearch(album.encode('latin1') + ' ' + artist.encode('latin1'), product_line='music')
+            amazonresult = amazonsearch(
+                album.encode('latin1') + ' ' + artist.encode('latin1'),
+                product_line='music')
             if not amazonresult == 'noresult':
                 url = amazonresult[0].URL
                 urlretrieve(amazonresult[0].ImageUrlLarge, _file)
@@ -279,7 +295,8 @@ class Player:
             form0 = self.configfile.get(self.plugin['name'], 'artwork')
             form1 = self.configfile.get(self.plugin['name'], 'title')
 
-            widgets = glade_XML('modules/player.glade', 'window1', domain='bluemindo')
+            widgets = glade_XML('modules/player.glade', 'window1',
+                                domain='bluemindo')
             
             window = widgets.get_widget('window1')
             window.set_title(_('Player preferences'))
@@ -300,7 +317,10 @@ class Player:
             else:
                 chkbox1.set_active(False)
 
-            widgets.get_widget('button-validate').connect('clicked', self.writeconfig, window, chkbox0, chkbox1)
+            widgets.get_widget('button-validate').connect('clicked',
+                                                          self.writeconfig,
+                                                          window, chkbox0,
+                                                          chkbox1)
 
     def writeconfig(self, widget, window, chkbox0, chkbox1):
         window.hide()
@@ -315,11 +335,14 @@ class Player:
         self.configfile.set(self.plugin['name'], 'artwork', form0)
         self.configfile.set(self.plugin['name'], 'title', form1)
 
-        self.configfile.write(open(join(self.plugin_conf, self.configfile_), 'w'))
+        self.configfile.write(open(join(self.plugin_conf, self.configfile_),
+                                   'w'))
 
     def write_default_config(self):
         self.configfile.add_section(self.plugin['name'])
-        self.configfile.set(self.plugin['name'], 'artwork', self.default_artwork)
+        self.configfile.set(self.plugin['name'], 'artwork',
+                            self.default_artwork)
         self.configfile.set(self.plugin['name'], 'title', self.default_title)
 
-        self.configfile.write(open(join(self.plugin_conf, self.configfile_), 'w'))
+        self.configfile.write(open(join(self.plugin_conf, self.configfile_),
+                                   'w'))

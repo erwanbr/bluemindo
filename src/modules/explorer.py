@@ -37,11 +37,11 @@ from common.config import ConfigLoader
 
 class Explorer:
     def __init__(self, plugin):   
-        self.plugin = dict( {   'name': 'Explorer',
-                                'description': _('You can configure here how to explore your songs.'),
-                                'logo': STOCK_DIRECTORY,
-                                'configurable': True
-                          } )
+        self.plugin = dict({'name': 'Explorer',
+                            'description': _('You can configure here how to '
+                                             'explore your songs.'),
+                            'logo': STOCK_DIRECTORY,
+                            'configurable': True})
 
         plugin.connect('OnBluemindoStarted', self.loadplugin)
         plugin.connect('OnModuleConfiguration', self.loadconfig)
@@ -71,20 +71,23 @@ class Explorer:
             form0 = self.configfile.get(self.plugin['name'], 'folder')
             form1 = self.configfile.get(self.plugin['name'], 'scan')
             
-            pythread(None, self.addsongstotree, None, (form0, form1, glade), {}).start()
+            pythread(None, self.addsongstotree, None,
+                     (form0, form1, glade), {}).start()
 
         else:
             glade.get_widget('hpaned1').hide()
             glade.get_widget('hbox4').hide()
             glade.get_widget('menu-refresh').set_sensitive(False)
-            glade.get_widget('label4').set_text(_('You should configure the Explorer module.'))
+            glade.get_widget('label4').set_text(
+                _('You should configure the Explorer module.'))
 
     def refresh(self, glade):
         glade.get_widget('progressbar1').show()
         timeout_can_run = False
         form0 = self.configfile.get(self.plugin['name'], 'folder')
          
-        pythread(None, self.addsongstotree, None, (form0, 'True', glade), {}).start()
+        pythread(None, self.addsongstotree, None,
+                 (form0, 'True', glade), {}).start()
 
     def addsongstotree(self, folder, scanatstartup, widgets):
         timeout_can_run = True
@@ -123,7 +126,8 @@ class Explorer:
 
                 for as in songs:
                     if artist_ == as:
-                        self.instance_plugin.load_event('OnArtistSelected', artist_, songs)
+                        self.instance_plugin.load_event('OnArtistSelected',
+                                                        artist_, songs)
                 
             elif iter_has_depth == 1:
                 artist = tview.get_model().iter_parent(iter_)
@@ -133,7 +137,8 @@ class Explorer:
                 
                 for au in songs[artist_]:
                     if album_ == au:
-                        self.instance_plugin.load_event('OnAlbumSelected', album_, artist_, songs)
+                        self.instance_plugin.load_event('OnAlbumSelected',
+                                                        album_, artist_, songs)
                 
             elif iter_has_depth == 2:
                 album = tview.get_model().iter_parent(iter_)
@@ -145,7 +150,9 @@ class Explorer:
 
                 for sg in songs[artist_][album_]:
                     if song_ == sg['title']:
-                        self.instance_plugin.load_event('OnSongSelected', sg['title'], sg['album'], sg['artist'], sg['track'], sg['length'], sg['file'])
+                        self.instance_plugin.load_event(
+                            'OnSongSelected', sg['title'], sg['album'],
+                            sg['artist'], sg['track'], sg['length'], sg['file'])
 
 
         def do_work(base, tview):
@@ -276,8 +283,9 @@ class Explorer:
                     list_songs_with_tags.append(song)
                                     
                     pbarfraction(pbar, i / ( len(list_songs) - 1.0 ) )
-                    idle_add(pbar.set_text, str(i) + '/' + str(len(list_songs) - 1))
-                    i = i + 1
+                    idle_add(pbar.set_text,
+                             str(i) + '/' + str(len(list_songs) - 1))
+                    i += 1
 
             return list_songs_with_tags, list_songs
             
@@ -305,10 +313,14 @@ class Explorer:
             idle_add(pbar.set_text, _('Building tree'))
             do_work(create_song_base(list_songs_with_tags), tview)
             
-            idle_add(push_to_status, ( sbar, _('All your %s songs have been imported!' % str(len(list_songs) - 1)) ))
+            idle_add(push_to_status,
+                     (sbar, _('All your %s songs have been imported!' %
+                              str(len(list_songs) - 1))))
             idle_add(pbar.hide)
 
-        if scanatstartup == 'True' or not ( isfile(join(self.plugin_data, 'songs_tags')) and isfile(join(self.plugin_data, 'songs')) ):
+        if (scanatstartup == 'True' or
+            not (isfile(join(self.plugin_data, 'songs_tags')) and
+                 isfile(join(self.plugin_data, 'songs')))):
             timeout_can_run = False
             list_songs_with_tags, list_songs = scan()
             serialize_save(list_songs_with_tags, list_songs)
@@ -328,7 +340,8 @@ class Explorer:
             except:
                 file_exist = False
 
-            widgets = glade_XML('modules/explorer.glade', 'window1', domain='bluemindo')
+            widgets = glade_XML('modules/explorer.glade', 'window1',
+                                domain='bluemindo')
             
             window = widgets.get_widget('window1')
             window.set_title(_('Explorer preferences'))
@@ -346,7 +359,10 @@ class Explorer:
             else:
                 fcbutton.set_current_folder(expanduser('~'))
 
-            widgets.get_widget('button-validate').connect('clicked', self.writeconfig, window, fcbutton, chkbox)
+            widgets.get_widget('button-validate').connect('clicked',
+                                                          self.writeconfig,
+                                                          window, fcbutton,
+                                                          chkbox)
 
     def writeconfig(self, widget, window, fcbutton, chkbox):
         window.hide()
@@ -360,4 +376,5 @@ class Explorer:
         self.configfile.set(self.plugin['name'], 'folder', form0)
         self.configfile.set(self.plugin['name'], 'scan', form1)
 
-        self.configfile.write(open(join(self.plugin_conf, self.configfile_), 'w'))
+        self.configfile.write(open(join(self.plugin_conf, self.configfile_),
+                                   'w'))

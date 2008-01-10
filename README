@@ -11,23 +11,24 @@ SVN Browse:
  * http://www.codingteam.net/websvn/listing.php?repname=bluemindo
 
 Depends:
- * python                           http://www.python.org
- * python-gtk2                      http://www.pygtk.org
+ * python              http://www.python.org
+ * python-gtk2         http://www.pygtk.org
  * python-glade2                    
- * python-gst0.10                   http://gstreamer.freedesktop.org/modules/gst-python.html
- * python-tagpy                     http://news.tiker.net/software/tagpy
- * python-notify                    http://www.galago-project.org
+ * python-gst0.10      http://gstreamer.freedesktop.org/modules/gst-python.html
+ * python-tagpy        http://news.tiker.net/software/tagpy
+ * python-notify       http://www.galago-project.org
+ * python-elementtree  http://effbot.org/zone/element-index.htm
 
 Optional depends:
- * python-dbus                      http://www.freedesktop.org/wiki/Software/DBusBindings
+ * python-dbus         http://www.freedesktop.org/wiki/Software/DBusBindings
 
 Use these libs:
- * PyAmazon                         http://www.josephson.org/projects/pyamazon/
+ * PyAmazon            http://www.josephson.org/projects/pyamazon/
    From:
    Author: Mark Pilgrim <f8dy@diveintomark.org>
    License: Python
  
- * PyScrobbler                      http://svn.berlios.de/wsvn/sonata/trunk/audioscrobbler.py
+ * PyScrobbler         http://svn.berlios.de/wsvn/sonata/trunk/audioscrobbler.py
    From: Sonata
    Author: Andy Theyers <andy@isotoma.com>
    License: GPLv3

@@ -22,7 +22,9 @@ from os.path import join, isdir, isfile, expanduser
 from os import makedirs
 from gtk.glade import XML as glade_XML
 from gtk import STOCK_DIALOG_INFO, WRAP_WORD
+from gtk.gdk import pixbuf_new_from_file, INTERP_BILINEAR
 from string import replace as str_replace
+from md5 import new as md5_new
 import ConfigParser
 import pynotify
 
@@ -30,11 +32,11 @@ from common.config import ConfigLoader
 
 class Notification:
     def __init__(self, plugin):   
-        self.plugin = dict( {   'name': 'Notification',
-                                'description': _('Configure playing notifications.'),
-                                'logo': STOCK_DIALOG_INFO,
-                                'configurable': True
-                          } )
+        self.plugin = dict(
+            {'name': 'Notification',
+             'description': _('Configure playing notifications.'),
+             'logo': STOCK_DIALOG_INFO,
+             'configurable': True})
 
         plugin.connect('OnModuleConfiguration', self.loadconfig)
         plugin.connect('OnPlayNewSong', self.handler_play_new_song)
@@ -42,6 +44,7 @@ class Notification:
         
         config = ConfigLoader()
         self.plugin_conf = join(config.confdir, 'modules', 'notification')
+        self.player_data = join(config.datadir, 'modules', 'player')
         if not isdir(self.plugin_conf):
             makedirs(self.plugin_conf)
 
@@ -98,21 +101,47 @@ class Notification:
         notif_title = parse(form0)
         notif_text = parse(form1)
         notif_time = int(form2[:-2])
-    
-        if self.notif:
-            self.notif.update(notif_title, notif_text, STOCK_DIALOG_INFO)
+        
+        _file = join(self.player_data, self.get_hash(album, artist) + '.covers')
+        if isfile(_file):
+            icon = pixbuf_new_from_file(_file)
+            icon = icon.scale_simple(50, 50, INTERP_BILINEAR)
         else:
-            self.notif = pynotify.Notification(notif_title, notif_text, STOCK_DIALOG_INFO)
+            icon = None
+
+        if self.notif:
+            if icon:
+                self.notif.update(notif_title, notif_text)
+            else:
+                self.notif.update(notif_title, notif_text, STOCK_DIALOG_INFO)
+        else:
+            if icon:
+                self.notif = pynotify.Notification(notif_title, notif_text)
+            else:
+                self.notif = pynotify.Notification(notif_title, notif_text,
+                                                   STOCK_DIALOG_INFO)
             self.notif.set_urgency(pynotify.URGENCY_NORMAL)
 
             try:
                 self.notif.attach_to_status_icon(self.tray)
             except:
-                print 'Cannot attach notification to `%s` status icon! (Issue: http://trac.galago-project.org/ticket/121)' % self.tray
+                print ('Cannot attach notification to `%s` status icon! '
+                       '(Issue: http://trac.galago-project.org/ticket/121)' %
+                       self.tray)
 
             self.notif.set_timeout(notif_time)
-        
+
+        if icon:
+            self.notif.set_icon_from_pixbuf(icon)
+
         self.notif.show()
+        
+    def get_hash(self, str1, str2):
+        md5 = md5_new()
+        md5.update(str1)
+        md5.update(str2)
+        
+        return str(md5.hexdigest())
 
     def loadconfig(self, module):
         if module == self.plugin['name']:
@@ -125,7 +154,8 @@ class Notification:
             except:
                 file_exist = False
 
-            widgets = glade_XML('modules/notification.glade', 'window1', domain='bluemindo')
+            widgets = glade_XML('modules/notification.glade', 'window1',
+                                domain='bluemindo')
             
             window = widgets.get_widget('window1')
             window.set_title(_('Notification preferences'))
@@ -135,7 +165,13 @@ class Notification:
             widgets.get_widget('label5').set_alignment(0, 0.5)
             widgets.get_widget('label6').set_alignment(0, 0.5)
         
-            widgets.get_widget('label6').set_markup(_('Available tags:\n <b><tt>{title}</tt></b> - Insert the title\n <b><tt>{artist}</tt></b> - Insert the artist\n <b><tt>{album}</tt></b> - Insert the album\n <b><tt>{track}</tt></b> - Insert the track number\n <b><tt>{length}</tt></b> - Insert the length'))
+            widgets.get_widget('label6').set_markup(
+                _('Available tags:\n <b><tt>{title}</tt></b> - '
+                  'Insert the title\n <b><tt>{artist}</tt></b> - '
+                  'Insert the artist\n <b><tt>{album}</tt></b> - '
+                  'Insert the album\n <b><tt>{track}</tt></b> - '
+                  'Insert the track number\n <b><tt>{length}</tt></b> - '
+                  'Insert the length'))
 
             textentry = widgets.get_widget('entry1')
             spinbutton = widgets.get_widget('spinbutton1')
@@ -149,12 +185,16 @@ class Notification:
                 spinbutton.set_value(float(form2))
                 textview.set_text(form1)
 
-            widgets.get_widget('button-validate').connect('clicked', self.writeconfig, window, textentry, spinbutton, textview)
+            widgets.get_widget('button-validate').connect('clicked',
+                                                          self.writeconfig,
+                                                          window, textentry,
+                                                          spinbutton, textview)
 
     def writeconfig(self, widget, window, textentry, spinbutton, textview):
         window.hide()
         form0 = textentry.get_text()
-        form1 = textview.get_text(textview.get_start_iter(), textview.get_end_iter())
+        form1 = textview.get_text(textview.get_start_iter(),
+                                  textview.get_end_iter())
         form2 = spinbutton.get_value()
 
         try:
@@ -165,12 +205,15 @@ class Notification:
         self.configfile.set(self.plugin['name'], 'text', form1)
         self.configfile.set(self.plugin['name'], 'timeout', form2)
 
-        self.configfile.write(open(join(self.plugin_conf, self.configfile_), 'w'))
+        self.configfile.write(open(join(self.plugin_conf, self.configfile_),
+                                   'w'))
 
     def write_default_config(self):
         self.configfile.add_section(self.plugin['name'])
         self.configfile.set(self.plugin['name'], 'title', self.default_title)
         self.configfile.set(self.plugin['name'], 'text', self.default_text)
-        self.configfile.set(self.plugin['name'], 'timeout', self.default_timeout)
+        self.configfile.set(self.plugin['name'], 'timeout',
+                            self.default_timeout)
 
-        self.configfile.write(open(join(self.plugin_conf, self.configfile_), 'w'))
+        self.configfile.write(open(join(self.plugin_conf, self.configfile_),
+                                   'w'))

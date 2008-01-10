@@ -18,7 +18,8 @@
 #    You should have received a copy of the GNU General Public License
 #    along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
-from gtk import ListStore, CellRendererText, TreeViewColumn, CellRendererPixbuf, ICON_SIZE_LARGE_TOOLBAR
+from gtk import (ListStore, CellRendererText, TreeViewColumn,
+                 CellRendererPixbuf, ICON_SIZE_LARGE_TOOLBAR)
 from gtk.glade import XML as glade_XML
 from gtk.gdk import Pixbuf as gPixbuf, pixbuf_new_from_file
 from gobject import TYPE_STRING as gString
@@ -28,33 +29,33 @@ from os import listdir
 class PluginsLoader:
     def __init__(self):
         self.signals = {
-                           'OnBluemindoStarted':        list(), # Args: 'glade'
-                           'OnBluemindoWindowClosed':   list(), # Args:
-                           'OnBluemindoQuitted':        list(), # Args:
-                           'OnMenuRefreshPressed':      list(), # Args: 'glade'
-                           'OnToolLyricsPressed':       list(), # Args:
-                           'OnToolReloadLyricsPressed': list(), # Args:
-                           'OnToolSaveLyricsPressed':   list(), # Args:
-                           'OnModuleConfiguration':     list(), # Args: 'module'
-                           'OnStatusIconAnswer':        list(), # Args: 'status_icon_id'
-                           'OnPlaylistContentAnswer':   list(), # Args: 'playlist'
-                           'OnSongSelected':            list(), # Args: 'title', 'album', 'artist', 'track', 'length', 'file'
-                           'OnAlbumSelected':           list(), # Args: 'album', 'artist', 'songs_list'
-                           'OnArtistSelected':          list(), # Args: 'artist', 'songs_list'
-                           'OnPreviousPressed':         list(), # Args:
-                           'OnStopPressed':             list(), # Args:
-                           'OnPlayPressed':             list(), # Args:
-                           'OnNextPressed':             list(), # Args:
-                           'OnPlayPressedWithoutQueue': list(), # Args:
-                           'OnPlayNewSong':             list()  # Args: ('title', 'album', 'artist', 'track', 'length', 'file')
-                       }
+            'OnBluemindoStarted':        list(), # Args: 'glade'
+            'OnBluemindoWindowClosed':   list(), # Args:
+            'OnBluemindoQuitted':        list(), # Args:
+            'OnMenuRefreshPressed':      list(), # Args: 'glade'
+            'OnToolLyricsPressed':       list(), # Args:
+            'OnToolReloadLyricsPressed': list(), # Args:
+            'OnToolSaveLyricsPressed':   list(), # Args:
+            'OnModuleConfiguration':     list(), # Args: 'module'
+            'OnStatusIconAnswer':        list(), # Args: 'status_icon_id'
+            'OnPlaylistContentAnswer':   list(), # Args: 'playlist'
+            'OnSongSelected':            list(), # Args: 'title', 'album', 'artist', 'track', 'length', 'file'
+            'OnAlbumSelected':           list(), # Args: 'album', 'artist', 'songs_list'
+            'OnArtistSelected':          list(), # Args: 'artist', 'songs_list'
+            'OnPreviousPressed':         list(), # Args:
+            'OnStopPressed':             list(), # Args:
+            'OnPlayPressed':             list(), # Args:
+            'OnNextPressed':             list(), # Args:
+            'OnPlayPressedWithoutQueue': list(), # Args:
+            'OnPlayNewSong':             list()  # Args: ('title', 'album', 'artist', 'track', 'length', 'file')
+            }
         self.plugins = []
         self.conflist = {}
         self.load()
 
     def load(self):
         for file_ in listdir('modules'):
-            if file_[-3:] == '.py' and file_ != '__init__.py':
+            if file_.endswith('.py') and file_ != '__init__.py':
                 name = file_[:-3].lower()
                 try:
                     plugin = __import__(''.join(['modules.', name]))
@@ -70,7 +71,7 @@ class PluginsLoader:
         if self.signals.has_key(signal):
             self.signals[signal].append(function)
         else:
-            print "`%s` don't exist." % signal
+            print '`%s` don\'t exist.' % signal
 
     def load_event(self, signal, *args):
         if self.signals.has_key(signal):
@@ -83,13 +84,15 @@ class PluginsLoader:
                 else:
                     dct_()
         else:
-            print "`%s` don't exist." % signal
+            print '`%s` don\'t exist.' % signal
 
     def configure(self):
-        widgets = glade_XML('../data/glade/prefswindow.glade', 'window1', domain='bluemindo')
+        widgets = glade_XML('../data/glade/prefswindow.glade', 'window1',
+                            domain='bluemindo')
         window = widgets.get_widget('window1')
         window.set_title(_('Preferences'))
-        widgets.get_widget('button-validate').connect('clicked', self.close, window)
+        widgets.get_widget('button-validate').connect('clicked', self.close,
+                                                      window)
 
         liststore = ListStore(gPixbuf, gString)
         treeview = widgets.get_widget('treeview1')
@@ -114,9 +117,12 @@ class PluginsLoader:
                 if isfile(modules['logo']):
                     icon = pixbuf_new_from_file(modules['logo'])
                 else:
-                    icon = treeview.render_icon(stock_id=modules['logo'], size=ICON_SIZE_LARGE_TOOLBAR, detail=None)
+                    icon = treeview.render_icon(stock_id=modules['logo'],
+                                                size=ICON_SIZE_LARGE_TOOLBAR,
+                                                detail=None)
                 
-                title = '<b>' + modules['name'] + '</b>\n<i>' + modules['description'] + '</i>'
+                title = '<b>%s</b>\n<i>%s</i>' % (modules['name'],
+                                                  modules['description'])
                 self.conflist[title] = modules
                 liststore.append((icon, title))
 

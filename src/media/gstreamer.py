@@ -50,7 +50,7 @@ class GStreamer(object):
         elif song == None and self.status == 'PAUSED':
             self.player.set_state(gst.STATE_PLAYING)
             self.status = 'PLAYING'        
-        elif song == None and self.status == 'NULL':
+        elif song == None and self.status == 'STOP':
             return 42
         else:
             if self.nowplaying == None:
@@ -70,7 +70,7 @@ class GStreamer(object):
     def stop(self):
         self.player.set_state(gst.STATE_NULL)
         self.nowplaying = None
-        self.status = 'NULL'
+        self.status = 'STOP'
 
     def launch(self, song):
         self.player.set_property('uri', "file://" + song)
@@ -88,7 +88,8 @@ class GStreamer(object):
         return self.player.query_position(gst.FORMAT_TIME)[0]
 
     def seek(self, seconds):
-        self.player.seek_simple(gst.FORMAT_TIME, gst.SEEK_FLAG_FLUSH, seconds*1000000000)
+        self.player.seek_simple(gst.FORMAT_TIME, gst.SEEK_FLAG_FLUSH,
+                                seconds * 1000000000)
 
     def on_message(self, bus, message):
         _type = message.type
@@ -101,4 +102,4 @@ class GStreamer(object):
             self.nowplaying = None
             self.status = 'NULL'
             err, debug = message.parse_error()
-            print "Error: %s" % err, debug
+            print 'Error: %s' % err, debug

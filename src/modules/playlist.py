@@ -35,11 +35,11 @@ from common.config import ConfigLoader
 
 class Playlist:
     def __init__(self, plugin):   
-        self.plugin = dict( {   'name': 'Playlist',
-                                'description': _('You can configure the comportment of the playlist.'),
-                                'logo': STOCK_INDEX,
-                                'configurable': True
-                          } )
+        self.plugin = dict({'name': 'Playlist',
+                            'description': _('You can configure the '
+                                             'comportment of the playlist.'),
+                            'logo': STOCK_INDEX,
+                            'configurable': True})
 
         plugin.connect('OnBluemindoStarted', self.loadplugin)
         plugin.connect('OnModuleConfiguration', self.loadconfig)
@@ -78,10 +78,12 @@ class Playlist:
     def loadplugin(self, glade):
         self.glade = glade
         self.playlist = []
-        self.instance_plugin.load_event('OnPlaylistContentAnswer', self.playlist)
+        self.instance_plugin.load_event('OnPlaylistContentAnswer',
+                                        self.playlist)
 
         self.is_track = self.configfile.get(self.plugin['name'], 'columntrack')
-        self.is_length = self.configfile.get(self.plugin['name'], 'columnlength')
+        self.is_length = self.configfile.get(self.plugin['name'],
+                                             'columnlength')
         self.is_backup = self.configfile.get(self.plugin['name'], 'backup')
         is_repeat = self.configfile.get(self.plugin['name'], 'repeat')
         
@@ -156,15 +158,17 @@ class Playlist:
                 file_.close()
             
                 n = 0
+
+                tview = glade.get_widget('treeview2')
+                tstore = tview.get_model()
+                
                 for sg in self.playlist:
-                    tview = glade.get_widget('treeview2')
-                    tstore = tview.get_model()
-                
-                    tstore.append( ( sg[3], sg[0], sg[1], sg[2], sg[4] ) )
+                    tstore.append((sg[3], sg[0], sg[1], sg[2], sg[4]))
                     
-                    n = n + 1
+                    n += 1
                 
-                glade.get_widget('statusbar1').push(0, _('Playlist restored (%s songs).' % ( n ) ))
+                glade.get_widget('statusbar1').push(
+                    0, _('Playlist restored (%s songs).' % ( n ) ))
 
     def clear_playlist(self, widget):
         self.glade.get_widget('treeview2').get_model().clear()
@@ -181,7 +185,8 @@ class Playlist:
         _repeat = widget.get_active()
         
         self.configfile.set(self.plugin['name'], 'repeat', _repeat)
-        self.configfile.write(open(join(self.plugin_conf, self.configfile_), 'w'))
+        self.configfile.write(open(join(self.plugin_conf, self.configfile_),
+                                   'w'))
         
         if _repeat == 'True':
             self.repeat_mode = True
@@ -203,7 +208,8 @@ class Playlist:
             length = mod.get_value(iter_, 4)
 
             for n in self.playlist:
-                if n[0] == unicode(name) and n[1] == unicode(album) and n[2] == unicode(artist):
+                if (n[0] == unicode(name) and n[1] == unicode(album) and
+                    n[2] == unicode(artist)):
                     self.glade.get_widget('hscale1').set_value(0)
                     self.glade.get_widget('hscale1').set_range(0, float(n[4]))
                     self.instance_plugin.load_event('OnPlayNewSong', n)
@@ -225,9 +231,11 @@ class Playlist:
                 tags = filetag.tag()
                 audi = filetag.audioProperties()
                 
-                _song = [tags.title, tags.album, tags.artist, tags.track, audi.length, song]
+                _song = [tags.title, tags.album, tags.artist, tags.track,
+                         audi.length, song]
                 self.glade.get_widget('hscale1').set_value(0)
-                self.glade.get_widget('hscale1').set_range(0, float(audi.length))
+                self.glade.get_widget('hscale1').set_range(0,
+                                                           float(audi.length))
                 self.instance_plugin.load_event('OnPlayNewSong', _song)
 
     def handler_song(self, song_tag):
@@ -241,12 +249,14 @@ class Playlist:
         tview = self.glade.get_widget('treeview2')
         tstore = tview.get_model()
 
-        iter_ = tstore.append( ( track, title, artist, album, self.great_length(length) ) )
+        iter_ = tstore.append((track, title, artist, album,
+                               self.great_length(length)))
         tview.get_selection().select_iter(iter_)
                 
-        self.playlist.append( (title, album, artist, track, length, file_) )
+        self.playlist.append((title, album, artist, track, length, file_))
         
-        self.glade.get_widget('statusbar1').push(0, _('Added song %s from %s to playlist.' % ( title, artist ) ))
+        self.glade.get_widget('statusbar1').push(
+            0, _('Added song %s from %s to playlist.' % (title, artist)))
 
     def handler_album(self, album_tag):
         album = album_tag[0]
@@ -254,6 +264,9 @@ class Playlist:
         songs = album_tag[2]
         n = 0
         
+        tview = self.glade.get_widget('treeview2')
+        tstore = tview.get_model()
+
         for sg in songs[artist][album]:
             title = sg['title']
             album = sg['album']
@@ -262,23 +275,27 @@ class Playlist:
             length = sg['length']
             file_ = sg['file']
 
-            tview = self.glade.get_widget('treeview2')
-            tstore = tview.get_model()
-
-            iter_ = tstore.append( ( track, title, artist, album, self.great_length(length) ) )
-            if n == 0:
+            iter_ = tstore.append((track, title, artist, album,
+                                   self.great_length(length)))
+            if not n:
                 tview.get_selection().select_iter(iter_)
         
-            self.playlist.append( (title, album, artist, track, length, file_) )
-            n = n + 1
+            self.playlist.append((title, album, artist, track, length, file_))
+            n += 1
             
-        self.glade.get_widget('statusbar1').push(0, _('Added album %s from %s to playlist (%s songs).' % ( album, artist, n ) ))
+        self.glade.get_widget('statusbar1').push(
+            0, _('Added album %s from %s to playlist (%s songs).' % (album,
+                                                                     artist,
+                                                                     n)))
 
     def handler_artist(self, artist_tag):
         artist = artist_tag[0]
         songs = artist_tag[1]        
         n = 0
         
+        tview = self.glade.get_widget('treeview2')
+        tstore = tview.get_model()
+                
         for alb in songs[artist]:
             for sg in songs[artist][alb]:
                 title = sg['title']
@@ -288,17 +305,18 @@ class Playlist:
                 length = sg['length']
                 file_ = sg['file']
 
-                tview = self.glade.get_widget('treeview2')
-                tstore = tview.get_model()
-                
-                iter_ = tstore.append( ( track, title, artist, album, self.great_length(length) ) )
-                if n == 0:
+                iter_ = tstore.append((track, title, artist, album,
+                                       self.great_length(length)))
+                if not n:
                     tview.get_selection().select_iter(iter_)
             
-                self.playlist.append( (title, album, artist, track, length, file_) )
-                n = n + 1
+                self.playlist.append((title, album, artist, track, length,
+                                      file_))
+                n += 1
 
-        self.glade.get_widget('statusbar1').push(0, _('Added all albums from %s to playlist (%s songs).' % ( artist, n ) ))
+        self.glade.get_widget('statusbar1').push(
+            0, _('Added all albums from %s to playlist (%s songs).' % (artist,
+                                                                       n)))
 
     def great_length(self, length):
         lg0 = length / 60
@@ -331,7 +349,8 @@ class Playlist:
             form2 = self.configfile.get(self.plugin['name'], 'backup')
             form3 = self.configfile.get(self.plugin['name'], 'repeat')
 
-            widgets = glade_XML('modules/playlist.glade', 'window1', domain='bluemindo')
+            widgets = glade_XML('modules/playlist.glade', 'window1',
+                                domain='bluemindo')
             
             window = widgets.get_widget('window1')
             window.set_title(_('Playlist preferences'))
@@ -352,7 +371,11 @@ class Playlist:
             if form2 == 'True':
                 chkbox2.activate()
 
-            widgets.get_widget('button-validate').connect('clicked', self.writeconfig, window, chkbox0, chkbox1, chkbox2, form3)
+            widgets.get_widget('button-validate').connect('clicked',
+                                                          self.writeconfig,
+                                                          window, chkbox0,
+                                                          chkbox1, chkbox2,
+                                                          form3)
 
     def writeconfig(self, widget, window, chkbox0, chkbox1, chkbox2, form3):
         window.hide()
@@ -369,7 +392,8 @@ class Playlist:
         self.configfile.set(self.plugin['name'], 'backup', form2)
         self.configfile.set(self.plugin['name'], 'repeat', form3)
 
-        self.configfile.write(open(join(self.plugin_conf, self.configfile_), 'w'))
+        self.configfile.write(open(join(self.plugin_conf, self.configfile_),
+                                   'w'))
 
     def write_default_config(self):
         self.configfile.add_section(self.plugin['name'])
@@ -378,4 +402,5 @@ class Playlist:
         self.configfile.set(self.plugin['name'], 'backup', 'True')
         self.configfile.set(self.plugin['name'], 'repeat', 'False')
 
-        self.configfile.write(open(join(self.plugin_conf, self.configfile_), 'w'))
+        self.configfile.write(open(join(self.plugin_conf, self.configfile_),
+                                   'w'))

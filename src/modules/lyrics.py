@@ -33,11 +33,11 @@ from common.config import ConfigLoader
 
 class Lyrics:
     def __init__(self, plugin):   
-        self.plugin = dict( {   'name': 'Lyrics',
-                                'description': _('Configure the lyrics downloader.'),
-                                'logo': STOCK_FILE,
-                                'configurable': True
-                          } )
+        self.plugin = dict(
+            {'name': 'Lyrics',
+             'description': _('Configure the lyrics downloader.'),
+             'logo': STOCK_FILE,
+             'configurable': True})
 
         plugin.connect('OnBluemindoStarted', self.loadplugin)
         plugin.connect('OnModuleConfiguration', self.loadconfig)
@@ -107,7 +107,8 @@ class Lyrics:
         self.configfile.read(join(self.plugin_conf, self.configfile_))
         lyricsactive = self.configfile.get(self.plugin['name'], 'active')
         lyricsserver = self.configfile.get(self.plugin['name'], 'server')
-        lyricsfile = join(self.plugin_data, self.get_hash(title, artist) + '.lyrics')
+        lyricsfile = join(self.plugin_data,
+                          self.get_hash(title, artist) + '.lyrics')
 
         lyrics = None
 
@@ -115,28 +116,32 @@ class Lyrics:
             if lyricsserver == 'lyricwiki.org':
                 artist.replace(' ', '_')
                 title.replace(' ', '_')
-                url = "http://www.lyricwiki.org/%s:%s" % ( urllib_quote(artist.encode('utf-8')), 
-                                                           urllib_quote(title.encode('utf-8'))
-                                                         )
+                url = ("http://www.lyricwiki.org/%s:%s" %
+                       (urllib_quote(artist.encode('utf-8')), 
+                        urllib_quote(title.encode('utf-8'))))
 
                 page = urllib_urlopen(url).read(200000)
-                for lyrics in re_findall('(?s)<div id="lyric">(.*?)</div>', page):
+                for lyrics in re_findall('(?s)<div id="lyric">(.*?)</div>',
+                                         page):
                     lyrics = lyrics.replace('<br/>', '\n')
 
             elif lyricsserver == 'lyrc.com.ar':
-                url = "http://lyrc.com.ar/en/tema1en.php?artist=%s&songname=%s" % ( urllib_quote(artist.encode('utf-8')),
-                                                                                    urllib_quote(title.encode('utf-8'))
-                                                                                  )
+                url = (
+                    'http://lyrc.com.ar/en/tema1en.php?artist=%s&songname=%s' %
+                    (urllib_quote(artist.encode('utf-8')),
+                     urllib_quote(title.encode('utf-8'))))
                 page = urllib_urlopen(url).read(200000)
-                for lyrics in re_findall('(?s)</script></td></tr></table>(.*?)<br><br><a href="', page):
+                for lyrics in re_findall(
+                    '(?s)</script></td></tr></table>(.*?)<br><br><a href="',
+                    page):
                     lyrics = lyrics.replace('<br />', '')
 
             elif lyricsserver == 'lyriki.com':
                 artist.replace(' ', '_')
                 title.replace(' ', '_')
-                url = "http://www.lyriki.com/%s:%s" % ( urllib_quote(artist.encode('utf-8')), 
-                                                        urllib_quote(title.encode('utf-8'))
-                                                      )
+                url = ('http://www.lyriki.com/%s:%s' %
+                       (urllib_quote(artist.encode('utf-8')), 
+                        urllib_quote(title.encode('utf-8'))))
 
                 page = urllib_urlopen(url).read(200000)
                 for lyrics in re_findall('(?s)<p>(.*?)</p>', page):
@@ -167,26 +172,34 @@ class Lyrics:
         buffer_.set_text(lyrics)
 
     def handler_reload_lyrics(self):
-        title = unicode(self.glade.get_widget('label1').get_text().replace('<b>', '').replace('</b>', ''))
-        artist = unicode(self.glade.get_widget('label2').get_text().replace('<i>', '').replace('</i>', ''))
+        title = unicode(self.glade.get_widget(
+            'label1').get_text().replace('<b>', '').replace('</b>', ''))
+        artist = unicode(self.glade.get_widget(
+            'label2').get_text().replace('<i>', '').replace('</i>', ''))
         
         if not title == '' and not artist == '':
-            lyricsfile = join(self.plugin_data, self.get_hash(title, artist) + '.lyrics')
+            lyricsfile = join(self.plugin_data,
+                              self.get_hash(title, artist) + '.lyrics')
         
             if isfile(lyricsfile):
                 remove(lyricsfile)
 
-            pythread(None, self.download_lyrics, None, (title, artist), {}).start()
+            pythread(None, self.download_lyrics, None,
+                     (title, artist), {}).start()
     
     def handler_save_lyrics(self):
-        title = unicode(self.glade.get_widget('label1').get_text().replace('<b>', '').replace('</b>', ''))
-        artist = unicode(self.glade.get_widget('label2').get_text().replace('<i>', '').replace('</i>', ''))
+        title = unicode(self.glade.get_widget(
+            'label1').get_text().replace('<b>', '').replace('</b>', ''))
+        artist = unicode(self.glade.get_widget(
+            'label2').get_text().replace('<i>', '').replace('</i>', ''))
         
         if not title == '' and not artist == '':
-            lyricsfile = join(self.plugin_data, self.get_hash(title, artist) + '.lyrics')
+            lyricsfile = join(self.plugin_data,
+                              self.get_hash(title, artist) + '.lyrics')
             text = self.glade.get_widget('textview1')
             buffer_ = text.get_buffer()
-            lyrics = buffer_.get_text(buffer_.get_start_iter(), buffer_.get_end_iter())
+            lyrics = buffer_.get_text(buffer_.get_start_iter(),
+                                      buffer_.get_end_iter())
             file_ = open(lyricsfile, 'w')
             file_.write(lyrics)
             file_.close()
@@ -197,7 +210,8 @@ class Lyrics:
             form0 = self.configfile.get(self.plugin['name'], 'active')
             form1 = self.configfile.get(self.plugin['name'], 'server')
 
-            widgets = glade_XML('modules/lyrics.glade', 'window1', domain='bluemindo')
+            widgets = glade_XML('modules/lyrics.glade', 'window1',
+                                domain='bluemindo')
             
             window = widgets.get_widget('window1')
             window.set_title(_('Lyrics preferences'))
@@ -220,7 +234,10 @@ class Lyrics:
             else:
                 chkbox.set_active(False)
 
-            widgets.get_widget('button-validate').connect('clicked', self.writeconfig, window, combo, chkbox)
+            widgets.get_widget('button-validate').connect('clicked',
+                                                          self.writeconfig,
+                                                          window, combo,
+                                                          chkbox)
 
     def writeconfig(self, widget, window, combo, chkbox):
         window.hide()
@@ -235,11 +252,13 @@ class Lyrics:
         self.configfile.set(self.plugin['name'], 'active', form0)
         self.configfile.set(self.plugin['name'], 'server', form1)
 
-        self.configfile.write(open(join(self.plugin_conf, self.configfile_), 'w'))
+        self.configfile.write(open(join(self.plugin_conf, self.configfile_),
+                                   'w'))
 
     def write_default_config(self):
         self.configfile.add_section(self.plugin['name'])
         self.configfile.set(self.plugin['name'], 'active', self.default_active)
         self.configfile.set(self.plugin['name'], 'server', self.default_server)
 
-        self.configfile.write(open(join(self.plugin_conf, self.configfile_), 'w'))
+        self.configfile.write(open(join(self.plugin_conf, self.configfile_),
+                                   'w'))

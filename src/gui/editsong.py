@@ -36,7 +36,8 @@ class EditSong:
             if tag_retrieve:
                 self.tags = self.filetag.tag()
 
-            xml = glade_XML('../data/glade/editsongwindow.glade', 'window1', domain='bluemindo')
+            xml = glade_XML('../data/glade/editsongwindow.glade', 'window1',
+                            domain='bluemindo')
             window = xml.get_widget('window1')
             window.set_title(_('Edit a song - Bluemindo'))
         
@@ -51,7 +52,8 @@ class EditSong:
             xml.get_widget('entry4').set_text(cur)
             xml.get_widget('spinbutton1').set_value(self.tags.track)
 
-            xml.get_widget('button-validate').connect('clicked', self.valid_song, xml)
+            xml.get_widget('button-validate').connect('clicked',
+                                                      self.valid_song, xml)
 
     def valid_song(self, widget, glade):
         glade.get_widget('window1').hide()
@@ -64,7 +66,8 @@ class EditSong:
         self.filetag.save()
 
         msgbox = MessageDialog(None, DIALOG_MODAL, MESSAGE_INFO, BUTTONS_OK,
-        _('Audio tags written. You should actualise your songs base for see.'))
+                               _('Audio tags written. You should actualise '
+                                 'your songs base for see.'))
         msgbox.set_title(_('Information.'))
         msgbox.run()
         msgbox.destroy()

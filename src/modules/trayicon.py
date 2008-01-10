@@ -24,11 +24,10 @@ from gtk import status_icon_new_from_file
 
 class Trayicon:
     def __init__(self, plugin):   
-        self.plugin = dict( {   'name': 'Trayicon',
-                                'description': None,
-                                'logo': None,
-                                'configurable': False
-                          } )
+        self.plugin = dict({'name': 'Trayicon',
+                            'description': None,
+                            'logo': None,
+                            'configurable': False})
                           
         self.instance_plugin = plugin
 
@@ -65,10 +64,14 @@ class Trayicon:
         gtk_main_quit()
         
     def tray_icon_menu(self, status_icon, button, activate_time):
-        widget = glade_XML('modules/trayicon.glade', 'menu1', domain='bluemindo')
-        widget.get_widget('menu1').popup(None, None, None, button, activate_time)
-        widget.get_widget('tray-bluemindo').connect('activate', self.tray_icon_click)
-        widget.get_widget('tray-quit').connect('activate', self.on_quit_activate)
+        widget = glade_XML('modules/trayicon.glade', 'menu1',
+                           domain='bluemindo')
+        widget.get_widget('menu1').popup(None, None, None, button,
+                                         activate_time)
+        widget.get_widget('tray-bluemindo').connect('activate',
+                                                    self.tray_icon_click)
+        widget.get_widget('tray-quit').connect('activate',
+                                               self.on_quit_activate)
         
         widget.get_widget('menu-play').connect('activate', self.on_play)
         widget.get_widget('menu-previous').connect('activate', self.on_previous)

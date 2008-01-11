@@ -182,34 +182,73 @@ class Explorer:
                                                         album_, artist_, songs)
 
         def browse_artist(selection, songs, treestore_, column):
-            (mod, iter_) = selection.get_selected()
-            if iter_:
-                artist = unicode(mod.get_value(iter_, 0))
+            if selection:
+                (mod, iter_) = selection.get_selected()
+                if iter_:
+                    artist = unicode(mod.get_value(iter_, 0))
 
-                treestore_.clear()
-                items = songs[artist].items()
-                items.sort()
-                items_sort = [key for key, value in items]
+                    treestore_.clear()
+                    items = songs[artist].items()
+                    items.sort()
+                    items_sort = [key for key, value in items]
 
-                nb = 0
-                for album_ in items_sort:
-                    nb = nb + len(songs[artist][album_])
+                    nb = 0
+                    for album_ in items_sort:
+                        nb = nb + len(songs[artist][album_])
                 
-                    _file = join(self.player_data,
-                                self.functions.get_hash(album_, artist) + '.covers')
+                        _file = join(self.player_data,
+                                    self.functions.get_hash(album_, artist)
+                                                            + '.covers')
+                        if isfile(_file):
+                            icon = pixbuf_new_from_file(_file)
+                        else:
+                            icon = pixbuf_new_from_file(
+                                        '../data/image/logo_head_big.png')
+    
+                        icon = icon.scale_simple(32, 32, INTERP_BILINEAR)
+                        treestore_.append((icon, '%s' % album_,
+                                          ('<b>%s</b>' % len(songs[artist][album_])
+                                         )))
+    
+                    column.set_title('%s albums (%s songs)' % (
+                                                            len(songs[artist]),
+                                                            nb))
+            else:
+                albums = []
+
+                i = 0
+                n = -1
+                for art in songs:
+                    for alb in songs[art]:
+                        albums.append({'album': alb, 'artist': art})
+                        i = i + 1
+                        n = n + len(songs[art][alb])
+
+                albums.sort()
+
+                #print albums
+                #print i
+                #print n
+
+                column.set_title('%s albums (%s songs)' % (i, n))
+
+                for alb in albums:
+                    album_ = alb['album']
+                    artist = alb['artist']
+                    
+                    _file = join(self.player_data, 
+                            self.functions.get_hash(album_, artist) + '.covers')
+
                     if isfile(_file):
                         icon = pixbuf_new_from_file(_file)
                     else:
                         icon = pixbuf_new_from_file(
-                                    '../data/image/logo_head_big.png')
+                                              '../data/image/logo_head_big.png')
     
                     icon = icon.scale_simple(32, 32, INTERP_BILINEAR)
                     treestore_.append((icon, '%s' % album_,
-                                      ('<b>%s</b>' % len(songs[artist][album_]))))
-    
-                column.set_title('%s albums (%s songs)' % (
-                                                        len(songs[artist]),
-                                                        nb))
+                                      ('<b>%s</b>' % len(songs[artist][album_])
+                                      )))
 
         def load_artist(tview, path, column, songs):
             (mod, iter_) = tview.get_selection().get_selected()
@@ -273,10 +312,11 @@ class Explorer:
                 column1 = TreeViewColumn()
                 column1.pack_start(render_text_, expand=True)
                 column1.add_attribute(render_text_, 'markup', 1)
-                column1.set_min_width(280)
+                column1.set_min_width(250)
                 column1.set_expand(True)
                 column1.set_sizing(TREE_VIEW_COLUMN_FIXED)
                 albumview.append_column(column1)
+                col = column1
 
                 column2 = TreeViewColumn()
                 column2.pack_start(render_text_, expand=False)
@@ -315,6 +355,7 @@ class Explorer:
                     ni = ni + nb
 
                 column0.set_title('%s artists (%s songs)' % (len(base), ni))
+                browse_artist(None, base, treestore_, col)
 
         def create_song_base(songs):
             base = {}

@@ -18,7 +18,12 @@
 #    You should have received a copy of the GNU General Public License
 #    along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
+from gtk import main_quit as gtk_main_quit
 from md5 import new as md5_new
+from os.path import join
+import ConfigParser
+
+from common.config import ConfigLoader
 
 class Functions:
 
@@ -41,3 +46,26 @@ class Functions:
 
         lg = str(lg0) + ':' + str(lg1)
         return lg
+
+    def close_bluemindo(self, window):
+        config = ConfigLoader()
+        configfile = ConfigParser.ConfigParser()
+        configfile_ = 'Bluemindo.cfg'
+
+        width = window.get_size()[0]
+        height = window.get_size()[1]
+        x = window.get_position()[0]
+        y = window.get_position()[1]
+
+        try:
+            configfile.add_section('Window')
+        except:
+            pass
+        configfile.set('Window', 'width', width)
+        configfile.set('Window', 'height', height)
+        configfile.set('Window', 'x', x)
+        configfile.set('Window', 'y', y)
+
+        configfile.write(open(join(config.confdir, configfile_), 'w'))
+
+        gtk_main_quit()

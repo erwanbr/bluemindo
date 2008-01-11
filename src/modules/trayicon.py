@@ -18,9 +18,10 @@
 #    You should have received a copy of the GNU General Public License
 #    along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
-from gtk import main_quit as gtk_main_quit
 from gtk.glade import XML as glade_XML
 from gtk import status_icon_new_from_file
+
+from common.functions import Functions
 
 class Trayicon:
     def __init__(self, plugin):   
@@ -33,6 +34,8 @@ class Trayicon:
 
         plugin.connect('OnBluemindoStarted', self.loadplugin)
         plugin.connect('OnBluemindoWindowClosed', self.on_window_close)
+        
+        self.functions = Functions()
 
     def loadplugin(self, glade):
         self.window_state = 0
@@ -61,7 +64,7 @@ class Trayicon:
 
     def on_quit_activate(self, widget):
         self.instance_plugin.load_event('OnBluemindoQuitted')
-        gtk_main_quit()
+        self.functions.close_bluemindo(self.window)
         
     def tray_icon_menu(self, status_icon, button, activate_time):
         widget = glade_XML('modules/trayicon.glade', 'menu1',

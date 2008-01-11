@@ -54,9 +54,10 @@ class EditSong:
 
             xml.get_widget('button-validate').connect('clicked',
                                                       self.valid_song, xml)
+            xml.get_widget('button-cancel').connect('clicked', self.quit, xml)
 
     def valid_song(self, widget, glade):
-        glade.get_widget('window1').hide()
+        glade.get_widget('window1').destroy()
     
         self.tags.title = glade.get_widget('entry1').get_text()
         self.tags.artist = glade.get_widget('entry2').get_text()
@@ -71,3 +72,6 @@ class EditSong:
         msgbox.set_title(_('Information.'))
         msgbox.run()
         msgbox.destroy()
+
+    def quit(self, widget, glade):
+        glade.get_widget('window1').destroy()

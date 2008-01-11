@@ -211,7 +211,7 @@ class Playlist:
         self.glade.get_widget('treeview2').get_model().clear()
         self.playlist[:] = []
 
-    def shuffle_playlist(self, widget):
+    def shuffle_playlist(self, widget): ## FIXME: shuffle the treestore but NOT the playlist...
         past = self.playlist
         index = range(0, len(past))
         random_shuffle(index)

@@ -18,9 +18,9 @@
 #    You should have received a copy of the GNU General Public License
 #    along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
-from gtk import main_quit as gtk_main_quit
 from gui.aboutdialog import AboutDialog
 from gui.editsong import EditSong
+from common.functions import Functions
 
 class MainHandlers:
     def __init__(self, plugin, config, widgets, gst):
@@ -28,13 +28,14 @@ class MainHandlers:
         self.config = config
         self.widgets = widgets
         self.gst = gst
+        self.functions = Functions()
 
     def on_menu_refresh(self, widget):
         self.plugin.load_event('OnMenuRefreshPressed', self.widgets)
 
     def on_menu_quit(self, widget):
         self.plugin.load_event('OnBluemindoQuitted')
-        gtk_main_quit()
+        self.functions.close_bluemindo(self.widgets.get_widget('window1'))
 
     def on_window_close(self, widget, event):
         self.plugin.load_event('OnBluemindoWindowClosed')

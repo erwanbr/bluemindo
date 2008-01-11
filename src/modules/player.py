@@ -84,6 +84,8 @@ class Player:
         self.glade = glade
         
         self.repeat = glade.get_widget('tool-repeat')
+        self.tool = glade.get_widget('toolbar2')
+        self.tool.hide()
     
         album_cover = glade.get_widget('image1')
         self.image_set(album_cover, '../data/image/logo_head_big.png', 85)
@@ -204,6 +206,7 @@ class Player:
             self.instance_plugin.load_event('OnPlayPressedWithoutQueue')
 
     def handler_play_new_song(self, song):
+        self.tool.show()
         self.glade.get_widget('label1').set_markup('<b>%s</b>' % song[0])
         self.glade.get_widget('label2').set_markup('<i>%s</i>' % song[2])
         self.glade.get_widget('label3').set_text(song[1])

@@ -20,10 +20,10 @@
 
 from threading import Thread as pythread
 from gobject import idle_add, timeout_add, TYPE_STRING as gString
-from gtk.gdk import Pixbuf as gPixbuf
+from gtk.gdk import Pixbuf as gPixbuf, pixbuf_new_from_file, INTERP_BILINEAR
 from gtk import (STOCK_DIRECTORY, STOCK_CDROM, STOCK_FILE, TreeStore,
                  CellRendererText, TreeViewColumn, CellRendererPixbuf,
-                 ICON_SIZE_MENU)
+                 ICON_SIZE_MENU, ListStore, TREE_VIEW_COLUMN_FIXED)
 from gtk.glade import XML as glade_XML
 from os.path import join, isdir, isfile, expanduser
 from os import makedirs, walk
@@ -34,6 +34,7 @@ import tagpy
 import ConfigParser
 
 from common.config import ConfigLoader
+from common.functions import Functions
 
 class Explorer:
     def __init__(self, plugin):   
@@ -61,8 +62,13 @@ class Explorer:
         if not isdir(self.plugin_data):
             makedirs(self.plugin_data)
 
+        self.player_data = join(config.datadir, 'modules', 'player')
+
+        self.functions = Functions()
+
     def loadplugin(self, glade):
         if isfile(join(self.plugin_conf, self.configfile_)):
+            self.widgets = glade
             glade.get_widget('label4').hide()
             pbar = glade.get_widget('progressbar1')
             pbar.set_text(_('Loading music'))
@@ -70,9 +76,10 @@ class Explorer:
             self.configfile.read(join(self.plugin_conf, self.configfile_))
             form0 = self.configfile.get(self.plugin['name'], 'folder')
             form1 = self.configfile.get(self.plugin['name'], 'scan')
+            form2 = self.configfile.get(self.plugin['name'], 'mode')
             
             pythread(None, self.addsongstotree, None,
-                     (form0, form1, glade), {}).start()
+                     (form0, form1, form2, glade), {}).start()
 
         else:
             glade.get_widget('hpaned1').hide()
@@ -89,11 +96,16 @@ class Explorer:
         pythread(None, self.addsongstotree, None,
                  (form0, 'True', glade), {}).start()
 
-    def addsongstotree(self, folder, scanatstartup, widgets):
+    def addsongstotree(self, folder, scanatstartup, viewmode, widgets):
         timeout_can_run = True
         pbar = widgets.get_widget('progressbar1')
         sbar = widgets.get_widget('statusbar1')
         tview = widgets.get_widget('treeview1')
+
+        if viewmode == 'True':
+            widgets.get_widget('vbox2').hide()
+        elif viewmode == 'False':
+            widgets.get_widget('hbox6').hide()
 
         def unique(seq, keepstr=True):
             t = type(seq)
@@ -119,74 +131,190 @@ class Explorer:
                 return unicode(txt)
 
             (mod, iter_) = tview.get_selection().get_selected()
-            iter_has_depth = tview.get_model().iter_depth(iter_)
             
-            if iter_has_depth == 0:
-                artist_ = remove_tags(mod.get_value(iter_, 1))
+            self.configfile.read(join(self.plugin_conf, self.configfile_))
+            form2 = self.configfile.get(self.plugin['name'], 'mode')
+            if not form2 == 'True':
+                iter_has_depth = tview.get_model().iter_depth(iter_)
+            
+                if iter_has_depth == 0:
+                    artist_ = remove_tags(mod.get_value(iter_, 1))
 
-                for as in songs:
-                    if artist_ == as:
-                        self.instance_plugin.load_event('OnArtistSelected',
+                    for as_ in songs:
+                        if artist_ == as_:
+                            self.instance_plugin.load_event('OnArtistSelected',
                                                         artist_, songs)
                 
-            elif iter_has_depth == 1:
-                artist = tview.get_model().iter_parent(iter_)
+                elif iter_has_depth == 1:
+                    artist = tview.get_model().iter_parent(iter_)
 
-                artist_ = remove_tags(mod.get_value(artist, 1))
-                album_ = remove_tags(mod.get_value(iter_, 1))
+                    artist_ = remove_tags(mod.get_value(artist, 1))
+                    album_ = remove_tags(mod.get_value(iter_, 1))
                 
-                for au in songs[artist_]:
+                    for au in songs[artist_]:
+                        if album_ == au:
+                            self.instance_plugin.load_event('OnAlbumSelected',
+                                                        album_, artist_, songs)
+                
+                elif iter_has_depth == 2:
+                    album = tview.get_model().iter_parent(iter_)
+                    artist = tview.get_model().iter_parent(album)
+
+                    song_ = remove_tags(mod.get_value(iter_, 1))
+                    artist_ = remove_tags(mod.get_value(artist, 1))
+                    album_ = remove_tags(mod.get_value(album, 1))
+    
+                    for sg in songs[artist_][album_]:
+                        if song_ == sg['title']:
+                            self.instance_plugin.load_event(
+                            'OnSongSelected', sg['title'], sg['album'],
+                            sg['artist'], sg['track'], sg['length'], sg['file'])
+            else:
+                (_mod, _iter_) = self.widgets.get_widget(
+                               'treeview3').get_selection().get_selected()
+                album_ = unicode(mod.get_value(iter_, 1))
+                artist_ = unicode(_mod.get_value(_iter_, 0))
+                sgs = songs[artist_]
+                
+                for au in sgs:
                     if album_ == au:
                         self.instance_plugin.load_event('OnAlbumSelected',
                                                         album_, artist_, songs)
+
+        def browse_artist(selection, songs, treestore_, column):
+            (mod, iter_) = selection.get_selected()
+            if iter_:
+                artist = unicode(mod.get_value(iter_, 0))
+
+                treestore_.clear()
+                items = songs[artist].items()
+                items.sort()
+                items_sort = [key for key, value in items]
+
+                nb = 0
+                for album_ in items_sort:
+                    nb = nb + len(songs[artist][album_])
                 
-            elif iter_has_depth == 2:
-                album = tview.get_model().iter_parent(iter_)
-                artist = tview.get_model().iter_parent(album)
+                    _file = join(self.player_data,
+                                self.functions.get_hash(album_, artist) + '.covers')
+                    if isfile(_file):
+                        icon = pixbuf_new_from_file(_file)
+                    else:
+                        icon = pixbuf_new_from_file(
+                                    '../data/image/logo_head_big.png')
+    
+                    icon = icon.scale_simple(32, 32, INTERP_BILINEAR)
+                    treestore_.append((icon, '%s' % album_,
+                                      ('<b>%s</b>' % len(songs[artist][album_]))))
+    
+                column.set_title('%s albums (%s songs)' % (
+                                                        len(songs[artist]),
+                                                        nb))
 
-                song_ = remove_tags(mod.get_value(iter_, 1))
-                artist_ = remove_tags(mod.get_value(artist, 1))
-                album_ = remove_tags(mod.get_value(album, 1))
+        def load_artist(tview, path, column, songs):
+            (mod, iter_) = tview.get_selection().get_selected()
+            artist = unicode(mod.get_value(iter_, 0))
 
-                for sg in songs[artist_][album_]:
-                    if song_ == sg['title']:
-                        self.instance_plugin.load_event(
-                            'OnSongSelected', sg['title'], sg['album'],
-                            sg['artist'], sg['track'], sg['length'], sg['file'])
-
+            for as_ in songs:
+                if artist == as_:
+                    self.instance_plugin.load_event('OnArtistSelected',
+                                                    artist, songs)
 
         def do_work(base, tview):
-            treestore = TreeStore(gPixbuf, gString)
-            tview.set_model(treestore)
-
-            column = TreeViewColumn()
-
-            render_pixbuf = CellRendererPixbuf()
-            column.pack_start(render_pixbuf, expand=False)
-            column.add_attribute(render_pixbuf, 'pixbuf', 0)
-
-            render_text = CellRendererText()
-            column.pack_start(render_text, expand=True)
-            column.add_attribute(render_text, 'markup', 1)
-
-            tview.append_column(column)
-            tview.connect('row-activated', add_to_playlist, base)
-
             items = base.items()
             items.sort()
             items_sort = [key for key, value in items]
 
-            for artist in items_sort:
-                logo = tview.render_icon(STOCK_DIRECTORY, ICON_SIZE_MENU)
-                t = treestore.append(None, (logo, '<b>%s</b>' % artist))
+            if not viewmode == 'True':
+                treestore = TreeStore(gPixbuf, gString)
+            
+                column = TreeViewColumn()
+
+                render_pixbuf = CellRendererPixbuf()
+                column.pack_start(render_pixbuf, expand=False)
+                column.add_attribute(render_pixbuf, 'pixbuf', 0)
+
+                render_text = CellRendererText()
+                column.pack_start(render_text, expand=True)
+                column.add_attribute(render_text, 'markup', 1)
+
+                tview.set_model(treestore)
+                tview.append_column(column)
+                tview.connect('row-activated', add_to_playlist, base)
+
+                for artist in items_sort:
+                    logo = tview.render_icon(STOCK_DIRECTORY, ICON_SIZE_MENU)
+                    t = treestore.append(None, (logo, '<b>%s</b>' % artist))
                 
-                for album in base[artist].keys():
-                    logo = tview.render_icon(STOCK_CDROM, ICON_SIZE_MENU)
-                    u = treestore.append(t, (logo, '<i>%s</i>' % album))
+                    for album in base[artist].keys():
+                        logo = tview.render_icon(STOCK_CDROM, ICON_SIZE_MENU)
+                        u = treestore.append(t, (logo, '<i>%s</i>' % album))
                     
-                    for song in base[artist][album]:
-                        logo = tview.render_icon(STOCK_FILE, ICON_SIZE_MENU)
-                        v = treestore.append(u, (logo, song['title']))
+                        for song in base[artist][album]:
+                            logo = tview.render_icon(STOCK_FILE, ICON_SIZE_MENU)
+                            v = treestore.append(u, (logo, song['title']))
+
+            else:
+                ## Album
+                treestore_ = ListStore(gPixbuf, gString, gString)
+                albumview = self.widgets.get_widget('treeview4')
+                albumview.set_model(treestore_)
+                albumview.set_rules_hint(True)
+                albumview.connect('row-activated', add_to_playlist, base)
+
+                render_pixbuf_ = CellRendererPixbuf()
+                render_text_ = CellRendererText()
+
+                column0 = TreeViewColumn()
+                column0.pack_start(render_pixbuf_, expand=False)
+                column0.add_attribute(render_pixbuf_, 'pixbuf', 0)
+                albumview.append_column(column0)
+                
+                column1 = TreeViewColumn()
+                column1.pack_start(render_text_, expand=True)
+                column1.add_attribute(render_text_, 'markup', 1)
+                column1.set_min_width(280)
+                column1.set_expand(True)
+                column1.set_sizing(TREE_VIEW_COLUMN_FIXED)
+                albumview.append_column(column1)
+
+                column2 = TreeViewColumn()
+                column2.pack_start(render_text_, expand=False)
+                column2.add_attribute(render_text_, 'markup', 2)
+                albumview.append_column(column2)
+
+                ## Artist
+                treestore = ListStore(gString, gString)
+                artistview = self.widgets.get_widget('treeview3')
+                artistview.set_model(treestore)
+                artistview.set_rules_hint(True)
+                artistview.connect('row-activated', load_artist, base)
+                artistview.get_selection().connect('changed', browse_artist,
+                                                   base, treestore_, column1)
+
+                column0 = TreeViewColumn()
+                column0.pack_start(render_text_, expand=True)
+                column0.add_attribute(render_text_, 'markup', 0)
+                column0.set_min_width(280)
+                column0.set_expand(True)
+                column0.set_sizing(TREE_VIEW_COLUMN_FIXED)
+                artistview.append_column(column0)
+
+                column1 = TreeViewColumn()
+                column1.pack_start(render_text_, expand=False)
+                column1.add_attribute(render_text_, 'markup', 1)
+                artistview.append_column(column1)
+
+                ni = -1
+                for artist in items_sort:
+                    nb = 0
+                    for alb in base[artist]:
+                        nb = nb + len(base[artist][alb])
+                    treestore.append(('%s' % artist, 
+                                      '<b>%s</b>' % nb))
+                    ni = ni + nb
+
+                column0.set_title('%s artists (%s songs)' % (len(base), ni))
 
         def create_song_base(songs):
             base = {}
@@ -336,6 +464,7 @@ class Explorer:
                 self.configfile.read(join(self.plugin_conf, self.configfile_))
                 form0 = self.configfile.get(self.plugin['name'], 'folder')
                 form1 = self.configfile.get(self.plugin['name'], 'scan')
+                form2 = self.configfile.get(self.plugin['name'], 'mode')
                 file_exist = True
             except:
                 file_exist = False
@@ -348,26 +477,36 @@ class Explorer:
             
             widgets.get_widget('label2').set_alignment(0, 0.5)
             widgets.get_widget('label4').set_alignment(0, 0.5)
+            widgets.get_widget('label5').set_alignment(0, 0.5)
             
             fcbutton = widgets.get_widget('filechooserbutton1')
             chkbox = widgets.get_widget('checkbutton1')
+            tglmode = widgets.get_widget('togglebutton1')
             
             if file_exist:
                 fcbutton.set_current_folder(form0)
+
                 if form1 == 'True':
                     chkbox.activate()
+
+                if form2 == 'True':
+                    tglmode.set_active(1)
+                elif form2 == 'False':
+                    tglmode.set_active(0)
             else:
                 fcbutton.set_current_folder(expanduser('~'))
+                tglmode.set_active(0)
 
             widgets.get_widget('button-validate').connect('clicked',
                                                           self.writeconfig,
                                                           window, fcbutton,
-                                                          chkbox)
+                                                          chkbox, tglmode)
 
-    def writeconfig(self, widget, window, fcbutton, chkbox):
+    def writeconfig(self, widget, window, fcbutton, chkbox, tglmode):
         window.hide()
         form0 = fcbutton.get_filename()
         form1 = chkbox.get_active()
+        form2 = tglmode.get_active()
 
         try:
             self.configfile.add_section(self.plugin['name'])
@@ -375,6 +514,7 @@ class Explorer:
             pass
         self.configfile.set(self.plugin['name'], 'folder', form0)
         self.configfile.set(self.plugin['name'], 'scan', form1)
+        self.configfile.set(self.plugin['name'], 'mode', form2)
 
         self.configfile.write(open(join(self.plugin_conf, self.configfile_),
                                    'w'))

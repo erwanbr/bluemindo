@@ -28,13 +28,13 @@ from gtk import (STOCK_MEDIA_PLAY, JUSTIFY_LEFT, FileChooserDialog,
 from gtk.gdk import INTERP_BILINEAR, pixbuf_new_from_file
 from gtk.glade import XML as glade_XML
 from urllib import urlretrieve
-from md5 import new as md5_new
 from shutil import copyfile
 import ConfigParser
 import gst
 
 from libs.amazon import setLicense as amazonkey, searchByKeyword as amazonsearch
 from common.config import ConfigLoader
+from common.functions import Functions
 from media.gstreamer import GStreamer
 amazonkey('0T1CC8DE1HQGRWEMBG82')
 
@@ -77,6 +77,8 @@ class Player:
 
         self.gst = GStreamer()
         self._plist = None
+
+        self.functions = Functions()
 
     def loadplugin(self, glade):
         self.glade = glade
@@ -124,7 +126,7 @@ class Player:
                 if not file_ == None:
 
                     _file = join(self.plugin_data,
-                                 self.get_hash(album, artist) + '.covers')
+                                 self.functions.get_hash(album, artist) + '.covers')
                     if isfile(_file):
                         remove(_file)
 
@@ -132,26 +134,6 @@ class Player:
                     self.image_set(self.glade.get_widget('image1'), _file, 90)
 
             file_selector.destroy()
-
-    def get_hash(self, str1, str2):
-        md5 = md5_new()
-        md5.update(str1)
-        md5.update(str2)
-        
-        return str(md5.hexdigest())
-
-    def great_length(self, length):
-        lg0 = length / 60
-        lg1 = length % 60
-
-        if lg0 >= 0 and lg0 < 10:
-            lg0 = '0' + str(lg0)
-
-        if lg1 >= 0 and lg1 < 10:
-            lg1 = '0' + str(lg1)
-
-        lg = str(lg0) + ':' + str(lg1)
-        return lg
 
     def handler_previous(self):
         cur =  self.gst.getnow()
@@ -226,8 +208,8 @@ class Player:
         self.glade.get_widget('label2').set_markup('<i>%s</i>' % song[2])
         self.glade.get_widget('label3').set_text(song[1])
         self.glade.get_widget('label5').set_text('00:00')
-        self.glade.get_widget('label6').set_text(' - ' + self.great_length(
-                                                                       song[4]))
+        self.glade.get_widget('label6').set_text(' - ' +
+                                        self.functions.great_length(song[4]))
             
         timeout_add(500, self.scale_timer)
 
@@ -239,7 +221,7 @@ class Player:
     def scale_timer(self):
         try:
             self.glade.get_widget(
-                 'label5').set_text(self.great_length(int(
+                 'label5').set_text(self.functions.great_length(int(
                                         self.gst.getposition() / 1000000000)))
             self.glade.get_widget(
                 'hscale1').set_value(int(self.gst.getposition() / 1000000000))
@@ -255,8 +237,10 @@ class Player:
         self._plist = playlist
 
     def download_cover(self, album, title, artist):
-        _file = join(self.plugin_data, self.get_hash(album, artist) + '.covers')
+        _file = join(self.plugin_data, self.functions.get_hash(album, artist)
+                                                                    + '.covers')
         pimg = self.glade.get_widget('image1')
+        self.image_set(pimg, '../data/image/logo_head_big.png', 85)
 
         self.configfile.read(join(self.plugin_conf, self.configfile_))
         _artwork = self.configfile.get(self.plugin['name'], 'artwork')

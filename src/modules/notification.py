@@ -24,11 +24,11 @@ from gtk.glade import XML as glade_XML
 from gtk import STOCK_DIALOG_INFO, WRAP_WORD
 from gtk.gdk import pixbuf_new_from_file, INTERP_BILINEAR
 from string import replace as str_replace
-from md5 import new as md5_new
 import ConfigParser
 import pynotify
 
 from common.config import ConfigLoader
+from common.functions import Functions
 
 class Notification:
     def __init__(self, plugin):   
@@ -60,6 +60,8 @@ class Notification:
 
         self.notif = None
         pynotify.init('bluemindo')
+        
+        self.functions = Functions()
 
     def handler_statusicon(self, sti):
         self.tray = sti
@@ -71,25 +73,13 @@ class Notification:
         track = song[3]
         length = song[4]
 
-        def great_length(length):
-            lg0 = length / 60
-            lg1 = length % 60
-
-            if lg0 >= 0 and lg0 < 10:
-                lg0 = '0' + str(lg0)
-
-            if lg1 >= 0 and lg1 < 10:
-                lg1 = '0' + str(lg1)
-
-            lg = str(lg0) + ':' + str(lg1)
-            return lg
-
         def parse(str_):
             str_ = str_replace(str_, '{title}', title)
             str_ = str_replace(str_, '{artist}', artist)
             str_ = str_replace(str_, '{album}', album)
             str_ = str_replace(str_, '{track}', str(track))
-            str_ = str_replace(str_, '{length}', str(great_length(length)))
+            str_ = str_replace(str_, '{length}',
+                                    str(self.functions.great_length(length)))
 
             return str_
         
@@ -102,7 +92,7 @@ class Notification:
         notif_text = parse(form1)
         notif_time = int(form2[:-2])
         
-        _file = join(self.player_data, self.get_hash(album, artist) + '.covers')
+        _file = join(self.player_data, self.functions.get_hash(album, artist) + '.covers')
         if isfile(_file):
             icon = pixbuf_new_from_file(_file)
             icon = icon.scale_simple(50, 50, INTERP_BILINEAR)
@@ -135,13 +125,6 @@ class Notification:
             self.notif.set_icon_from_pixbuf(icon)
 
         self.notif.show()
-        
-    def get_hash(self, str1, str2):
-        md5 = md5_new()
-        md5.update(str1)
-        md5.update(str2)
-        
-        return str(md5.hexdigest())
 
     def loadconfig(self, module):
         if module == self.plugin['name']:

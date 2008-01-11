@@ -1,0 +1,43 @@
+# -*- coding: utf-8 -*-
+
+#  Bluemindo
+#  config.py
+
+#    Bluemindo: A really simple and powerfull audio player in GTK.
+#    Copyright (C) 2007  Erwan Briand
+
+#    This program is free software: you can redistribute it and/or modify
+#    it under the terms of the GNU General Public License as published by
+#    the Free Software Foundation version 3 of the License.
+
+#    This program is distributed in the hope that it will be useful,
+#    but WITHOUT ANY WARRANTY; without even the implied warranty of
+#    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+#    GNU General Public License for more details.
+
+#    You should have received a copy of the GNU General Public License
+#    along with this program.  If not, see <http://www.gnu.org/licenses/>.
+
+from md5 import new as md5_new
+
+class Functions:
+
+    def get_hash(self, str1, str2):
+        md5 = md5_new()
+        md5.update(str1)
+        md5.update(str2)
+        
+        return str(md5.hexdigest())
+
+    def great_length(self, length):
+        lg0 = length / 60
+        lg1 = length % 60
+
+        if lg0 >= 0 and lg0 < 10:
+            lg0 = '0' + str(lg0)
+
+        if lg1 >= 0 and lg1 < 10:
+            lg1 = '0' + str(lg1)
+
+        lg = str(lg0) + ':' + str(lg1)
+        return lg

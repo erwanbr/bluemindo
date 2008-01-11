@@ -26,10 +26,10 @@ from gtk.glade import XML as glade_XML
 from os import makedirs, remove
 from urllib import urlopen as urllib_urlopen, quote as urllib_quote
 from re import findall as re_findall
-from md5 import new as md5_new
 import ConfigParser
 
 from common.config import ConfigLoader
+from common.functions import Functions
 
 class Lyrics:
     def __init__(self, plugin):   
@@ -64,6 +64,8 @@ class Lyrics:
         if not isdir(self.plugin_data):
             makedirs(self.plugin_data)
 
+        self.functions = Functions()
+
     def loadplugin(self, glade):
         self.glade = glade
         self.lyrics_text = glade.get_widget('hbox3')
@@ -72,7 +74,7 @@ class Lyrics:
         self.lyrics_text.hide()
         self.lyrics_tool.hide()
         
-        self.treeviewplaylist = glade.get_widget('scrolledwindow3')
+        self.bluemindo = glade.get_widget('vpaned1')
         self.toolbarplaylist = glade.get_widget('toolbar4')
         self.state = 0
 
@@ -81,22 +83,15 @@ class Lyrics:
             self.state = 1
             self.lyrics_text.show()
             self.lyrics_tool.show()
-            self.treeviewplaylist.hide()
+            self.bluemindo.hide()
             self.toolbarplaylist.hide()
 
         elif self.state == 1:
             self.state = 0
             self.lyrics_text.hide()
             self.lyrics_tool.hide()
-            self.treeviewplaylist.show()
+            self.bluemindo.show()
             self.toolbarplaylist.show()
-
-    def get_hash(self, str1, str2):
-        md5 = md5_new()
-        md5.update(str1)
-        md5.update(str2)
-        
-        return str(md5.hexdigest())
 
     def handler_play_new_song(self, song):
         title = song[0]
@@ -108,7 +103,7 @@ class Lyrics:
         lyricsactive = self.configfile.get(self.plugin['name'], 'active')
         lyricsserver = self.configfile.get(self.plugin['name'], 'server')
         lyricsfile = join(self.plugin_data,
-                          self.get_hash(title, artist) + '.lyrics')
+                          self.functions.get_hash(title, artist) + '.lyrics')
 
         lyrics = None
 
@@ -179,7 +174,7 @@ class Lyrics:
         
         if not title == '' and not artist == '':
             lyricsfile = join(self.plugin_data,
-                              self.get_hash(title, artist) + '.lyrics')
+                              self.functions.get_hash(title, artist) + '.lyrics')
         
             if isfile(lyricsfile):
                 remove(lyricsfile)
@@ -195,7 +190,7 @@ class Lyrics:
         
         if not title == '' and not artist == '':
             lyricsfile = join(self.plugin_data,
-                              self.get_hash(title, artist) + '.lyrics')
+                              self.functions.get_hash(title, artist) + '.lyrics')
             text = self.glade.get_widget('textview1')
             buffer_ = text.get_buffer()
             lyrics = buffer_.get_text(buffer_.get_start_iter(),

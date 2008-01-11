@@ -127,7 +127,7 @@ class PluginsLoader:
                 liststore.append((icon, title))
 
     def close(self, widget, window):
-        window.hide()
+        window.destroy()
 
     def openconf(self, treeview, path, column):
         (mod, iter_) = treeview.get_selection().get_selected()

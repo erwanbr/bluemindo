@@ -32,6 +32,7 @@ import ConfigParser
 import tagpy
 
 from common.config import ConfigLoader
+from common.functions import Functions
 
 class Playlist:
     def __init__(self, plugin):   
@@ -75,6 +76,8 @@ class Playlist:
         if not isdir(self.plugin_data):
             makedirs(self.plugin_data)
 
+        self.functions = Functions()
+
     def loadplugin(self, glade):
         self.glade = glade
         self.playlist = []
@@ -103,6 +106,12 @@ class Playlist:
         btn_shuffle.connect('clicked', self.shuffle_playlist)
         btn_repeat.connect('clicked', self.repeat)
 
+        glade.get_widget('entry1').connect('key-press-event',
+                                                 self.playlistfilter)
+        glade.get_widget('toolbutton5').connect('clicked',
+                                                 self.clearfilter)
+
+
         liststore = ListStore(gInt, gString, gString, gString, gString)
 
         treeview = glade.get_widget('treeview2')
@@ -126,6 +135,8 @@ class Playlist:
             render_text = CellRendererText()
             column.pack_start(render_text, expand=True)
             column.add_attribute(render_text, 'markup', i)
+            column.set_clickable(True)
+            column.connect('clicked', self.reorderbycolumn, i, liststore)
             
             if not show:
                 column.set_visible(False)
@@ -170,14 +181,41 @@ class Playlist:
                 glade.get_widget('statusbar1').push(
                     0, _('Playlist restored (%s songs).' % ( n ) ))
 
+    def reorderbycolumn(self, treeviewcolumn, cid, liststore):
+        songs = self.playlist
+
+        if cid == 0:
+            songs.sort(lambda x,y:cmp(x[3],y[3]))
+        elif cid == 1:
+            songs.sort(lambda x,y:cmp(x[0],y[0]))
+        elif cid == 2:
+            songs.sort(lambda x,y:cmp(x[2],y[2]))
+        elif cid == 3:
+            songs.sort(lambda x,y:cmp(x[1],y[1]))
+        elif cid == 4:
+            songs.sort(lambda x,y:cmp(x[4],y[4]))
+
+        liststore.clear()
+        self.playlist = songs
+        for sg in self.playlist:
+            liststore.append((sg[3], sg[0], sg[1],
+                              sg[2], self.functions.great_length(sg[4])))
+
+    def clearfilter(self, button):
+        self.glade.get_widget('entry1').set_text('')
+
+    def playlistfilter(self, entry, event):
+        search = entry.get_text()
+
     def clear_playlist(self, widget):
         self.glade.get_widget('treeview2').get_model().clear()
         self.playlist[:] = []
 
     def shuffle_playlist(self, widget):
-        index = range(0, len(self.playlist))
+        past = self.playlist
+        index = range(0, len(past))
         random_shuffle(index)
-        
+
         if len(index) > 1:
             self.glade.get_widget('treeview2').get_model().reorder(index)
 
@@ -245,18 +283,23 @@ class Playlist:
         track = song_tag[3]
         length = song_tag[4]
         file_ = song_tag[5]
-        
-        tview = self.glade.get_widget('treeview2')
-        tstore = tview.get_model()
 
-        iter_ = tstore.append((track, title, artist, album,
-                               self.great_length(length)))
-        tview.get_selection().select_iter(iter_)
+        sg_ = (title, album, artist, track, length, file_)
+        if not sg_ in self.playlist:
+            tview = self.glade.get_widget('treeview2')
+            tstore = tview.get_model()
+
+            iter_ = tstore.append((track, title, artist, album,
+                                   self.functions.great_length(length)))
+            tview.get_selection().select_iter(iter_)
                 
-        self.playlist.append((title, album, artist, track, length, file_))
+            self.playlist.append((title, album, artist, track, length, file_))
         
-        self.glade.get_widget('statusbar1').push(
-            0, _('Added song %s from %s to playlist.' % (title, artist)))
+            self.glade.get_widget('statusbar1').push(
+                0, _('Added song %s from %s to playlist.' % (title, artist)))
+        else:
+            self.glade.get_widget('statusbar1').push(
+            0, _('%s is already in your playlist.' % title))
 
     def handler_album(self, album_tag):
         album = album_tag[0]
@@ -274,19 +317,24 @@ class Playlist:
             track = sg['track']
             length = sg['length']
             file_ = sg['file']
-
-            iter_ = tstore.append((track, title, artist, album,
-                                   self.great_length(length)))
-            if not n:
-                tview.get_selection().select_iter(iter_)
-        
-            self.playlist.append((title, album, artist, track, length, file_))
-            n += 1
             
-        self.glade.get_widget('statusbar1').push(
-            0, _('Added album %s from %s to playlist (%s songs).' % (album,
-                                                                     artist,
-                                                                     n)))
+            sg_ = (title, album, artist, track, length, file_)
+            if not sg_ in self.playlist:
+                iter_ = tstore.append((track, title, artist, album,
+                                       self.functions.great_length(length)))
+                if not n:
+                    tview.get_selection().select_iter(iter_)
+        
+                self.playlist.append((title, album, artist, track, length, file_))
+                n += 1
+            
+                self.glade.get_widget('statusbar1').push(
+                0, _('Added album %s from %s to playlist (%s songs).' % (album,
+                                                                         artist,
+                                                                         n)))
+            else:
+                self.glade.get_widget('statusbar1').push(
+                0, _('%s is already in your playlist.' % title))
 
     def handler_artist(self, artist_tag):
         artist = artist_tag[0]
@@ -305,31 +353,23 @@ class Playlist:
                 length = sg['length']
                 file_ = sg['file']
 
-                iter_ = tstore.append((track, title, artist, album,
-                                       self.great_length(length)))
-                if not n:
-                    tview.get_selection().select_iter(iter_)
+                sg_ = (title, album, artist, track, length, file_)
+                if not sg_ in self.playlist:
+                    iter_ = tstore.append((track, title, artist, album,
+                                           self.functions.great_length(length)))
+                    if not n:
+                        tview.get_selection().select_iter(iter_)
             
-                self.playlist.append((title, album, artist, track, length,
-                                      file_))
-                n += 1
+                    self.playlist.append((title, album, artist, track, length,
+                                          file_))
+                    n += 1
 
-        self.glade.get_widget('statusbar1').push(
-            0, _('Added all albums from %s to playlist (%s songs).' % (artist,
-                                                                       n)))
-
-    def great_length(self, length):
-        lg0 = length / 60
-        lg1 = length % 60
-
-        if lg0 >= 0 and lg0 < 10:
-            lg0 = '0' + str(lg0)
-
-        if lg1 >= 0 and lg1 < 10:
-            lg1 = '0' + str(lg1)
-
-        lg = str(lg0) + ':' + str(lg1)
-        return lg
+                    self.glade.get_widget('statusbar1').push(
+                    0, _('Added all albums from %s to playlist (%s songs).' %
+                        (artist, n)))
+                else:
+                    self.glade.get_widget('statusbar1').push(
+                    0, _('%s is already in your playlist.' % title))
 
     def dump_playlist(self):
         file_ = join(self.plugin_data, 'playlist')

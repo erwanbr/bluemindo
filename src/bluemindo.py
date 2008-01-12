@@ -41,15 +41,15 @@ if pygtk_version < (2, 10) or gtk_version < (2, 10):
 from gobject import threads_init
 from gtk.glade import XML as glade_XML
 from gtk.gdk import pixbuf_new_from_file
-from os.path import join, isfile
-import ConfigParser
 #from sys import argv, exit
 
 from handlers import main as hmain
 from common.config import ConfigLoader
+from common.functions import Functions
 from media.gstreamer import GStreamer
 from modules import PluginsLoader
 config = ConfigLoader()
+functions = Functions()
 gst = GStreamer()
 plugin = PluginsLoader()
 
@@ -94,18 +94,8 @@ class Bluemindo:
 
         handler = hmain.MainHandlers(plugin, config, widgets, gst)
         window = widgets.get_widget('window1')
+        functions.open_bluemindo(window)
         window.connect('delete_event', handler.on_window_close)
-
-        configfile = ConfigParser.ConfigParser()
-        configfile_ = 'Bluemindo.cfg'
-        conf_ = configfile.read(join(config.confdir, configfile_))
-        if isfile(join(config.confdir, configfile_)):
-            width = configfile.get('Window', 'width')
-            height = configfile.get('Window', 'height')
-            x = configfile.get('Window', 'x')
-            y = configfile.get('Window', 'y')
-            window.resize(int(width), int(height))
-            window.move(int(x), int(y))
 
         pixbuf = pixbuf_new_from_file('../data/image/logo_head_small.png')
         window_set_default_icon_list(pixbuf)

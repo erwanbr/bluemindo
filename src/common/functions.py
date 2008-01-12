@@ -20,7 +20,7 @@
 
 from gtk import main_quit as gtk_main_quit
 from md5 import new as md5_new
-from os.path import join
+from os.path import join, isfile
 import ConfigParser
 
 from common.config import ConfigLoader
@@ -47,7 +47,23 @@ class Functions:
         lg = str(lg0) + ':' + str(lg1)
         return lg
 
-    def close_bluemindo(self, window):
+    def open_bluemindo(self, window):
+        print 'ouvre'
+        config = ConfigLoader()
+        configfile = ConfigParser.ConfigParser()
+        configfile_ = 'Bluemindo.cfg'
+        conf_ = configfile.read(join(config.confdir, configfile_))
+        if isfile(join(config.confdir, configfile_)):
+            width = configfile.get('Window', 'width')
+            height = configfile.get('Window', 'height')
+            x = configfile.get('Window', 'x')
+            y = configfile.get('Window', 'y')
+            print width, height, x, y
+            window.resize(int(width), int(height))
+            window.move(int(x), int(y))
+
+    def close_bluemindo(self, window, quit=True):
+        print 'ferme'
         config = ConfigLoader()
         configfile = ConfigParser.ConfigParser()
         configfile_ = 'Bluemindo.cfg'
@@ -67,5 +83,7 @@ class Functions:
         configfile.set('Window', 'y', y)
 
         configfile.write(open(join(config.confdir, configfile_), 'w'))
+        print width, height, x, y
 
-        gtk_main_quit()
+        if quit:
+            gtk_main_quit()

@@ -50,10 +50,12 @@ class Trayicon:
 
     def hideshow(self):
         if self.window_state == 0:
+            self.functions.close_bluemindo(self.window, False)
             self.window.hide()
             self.window_state = 1
         elif self.window_state == 1:
             self.window.show()
+            self.functions.open_bluemindo(self.window)
             self.window_state = 0
 
     def tray_icon_click(self, status_icon):

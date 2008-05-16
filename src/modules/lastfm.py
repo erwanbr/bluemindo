@@ -18,6 +18,7 @@
 #    You should have received a copy of the GNU General Public License
 #    along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
+from gtk import WIN_POS_CENTER_ALWAYS
 from threading import Thread as pythread
 from base64 import b64decode, b64encode
 from gtk.glade import XML as glade_XML
@@ -90,6 +91,7 @@ class Lastfm:
                                 domain='bluemindo')
             
             window = widgets.get_widget('window1')
+            window.set_position(WIN_POS_CENTER_ALWAYS)
             window.set_title(_('Last.fm preferences'))
             
             widgets.get_widget('label2').set_alignment(0, 0.5)

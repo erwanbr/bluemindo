@@ -24,7 +24,7 @@ from os.path import join, isdir, isfile, expanduser, exists
 from os import makedirs, remove
 from gtk import (STOCK_MEDIA_PLAY, JUSTIFY_LEFT, FileChooserDialog,
                  FILE_CHOOSER_ACTION_OPEN, STOCK_CANCEL, RESPONSE_CANCEL,
-                 STOCK_OPEN, RESPONSE_OK, FileFilter)
+                 STOCK_OPEN, RESPONSE_OK, FileFilter, WIN_POS_CENTER_ALWAYS)
 from gtk.gdk import INTERP_BILINEAR, pixbuf_new_from_file
 from gtk.glade import XML as glade_XML
 from urllib import urlretrieve
@@ -286,6 +286,7 @@ class Player:
                                 domain='bluemindo')
             
             window = widgets.get_widget('window1')
+            window.set_position(WIN_POS_CENTER_ALWAYS)
             window.set_title(_('Player preferences'))
             
             widgets.get_widget('label2').set_alignment(0, 0.5)

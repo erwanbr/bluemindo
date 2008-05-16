@@ -18,9 +18,11 @@
 #    You should have received a copy of the GNU General Public License
 #    along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
+from pickle import load as pickle_load
 from gtk import main_quit as gtk_main_quit
 from md5 import new as md5_new
-from os.path import join, isfile
+from os.path import join, isfile, exists
+from os import remove
 import ConfigParser
 
 from common.config import ConfigLoader
@@ -48,7 +50,6 @@ class Functions:
         return lg
 
     def open_bluemindo(self, window):
-        print 'ouvre'
         config = ConfigLoader()
         configfile = ConfigParser.ConfigParser()
         configfile_ = 'Bluemindo.cfg'
@@ -58,32 +59,49 @@ class Functions:
             height = configfile.get('Window', 'height')
             x = configfile.get('Window', 'x')
             y = configfile.get('Window', 'y')
-            print width, height, x, y
+
             window.resize(int(width), int(height))
             window.move(int(x), int(y))
 
     def close_bluemindo(self, window, quit=True):
-        print 'ferme'
-        config = ConfigLoader()
-        configfile = ConfigParser.ConfigParser()
-        configfile_ = 'Bluemindo.cfg'
+        if window.get_properties('visible')[0]:
+            config = ConfigLoader()
+            configfile = ConfigParser.ConfigParser()
+            configfile_ = 'Bluemindo.cfg'
 
-        width = window.get_size()[0]
-        height = window.get_size()[1]
-        x = window.get_position()[0]
-        y = window.get_position()[1]
+            width = window.get_size()[0]
+            height = window.get_size()[1]
+            x = window.get_position()[0]
+            y = window.get_position()[1]
 
-        try:
-            configfile.add_section('Window')
-        except:
-            pass
-        configfile.set('Window', 'width', width)
-        configfile.set('Window', 'height', height)
-        configfile.set('Window', 'x', x)
-        configfile.set('Window', 'y', y)
+            try:
+                configfile.add_section('Window')
+            except:
+                pass
+            configfile.set('Window', 'width', width)
+            configfile.set('Window', 'height', height)
+            configfile.set('Window', 'x', x)
+            configfile.set('Window', 'y', y)
 
-        configfile.write(open(join(config.confdir, configfile_), 'w'))
-        print width, height, x, y
+            configfile.write(open(join(config.confdir, configfile_), 'w'))
 
         if quit:
+            SOCKET_NAME = '/tmp/bluemindo'
+
+            try:
+                file_ = open(join(config.datadir, 'socket'), 'rb')
+                server = pickle_load(file_)
+                file_.close()
+
+                server.close()
+            except:
+                pass
+
+            if exists(SOCKET_NAME):
+                remove(SOCKET_NAME)
+
+            if exists(join(config.datadir, 'socket')):
+                remove (join(config.datadir, 'socket'))
+
+            print 'The dolphin has just plunge!'
             gtk_main_quit()

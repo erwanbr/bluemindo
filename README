@@ -1,7 +1,6 @@
 Bluemindo 0.1
 A really simple and powerfull audio player in GTK.
-Bluemindo is a free software (free as in freedom),
-released under GPLv3.
+Bluemindo is a free software (free as in freedom), released under GPLv3.
 
 Project site:
  * http://bluemindo.codingteam.net
@@ -21,6 +20,7 @@ Depends:
 
 Optional depends:
  * python-dbus         http://www.freedesktop.org/wiki/Software/DBusBindings
+ * python-xmpp         http://xmpppy.sourceforge.net
 
 Use these libs:
  * PyAmazon            http://www.josephson.org/projects/pyamazon/

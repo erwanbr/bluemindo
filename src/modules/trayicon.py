@@ -38,7 +38,6 @@ class Trayicon:
         self.functions = Functions()
 
     def loadplugin(self, glade):
-        self.window_state = 0
         self.window = glade.get_widget('window1')
     
         gti = status_icon_new_from_file('../data/image/logo_head_small.png')
@@ -49,14 +48,12 @@ class Trayicon:
         self.instance_plugin.load_event('OnStatusIconAnswer', gti)
 
     def hideshow(self):
-        if self.window_state == 0:
+        if self.window.get_properties('visible')[0]:
             self.functions.close_bluemindo(self.window, False)
             self.window.hide()
-            self.window_state = 1
-        elif self.window_state == 1:
+        elif not self.window.get_properties('visible')[0]:
             self.window.show()
             self.functions.open_bluemindo(self.window)
-            self.window_state = 0
 
     def tray_icon_click(self, status_icon):
         self.hideshow()

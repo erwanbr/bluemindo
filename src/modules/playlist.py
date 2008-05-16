@@ -22,7 +22,7 @@ from os.path import join, isdir, isfile, expanduser
 from os import makedirs, remove
 from gtk import (STOCK_INDEX, ListStore, CellRendererText, TreeViewColumn,
                  CellRendererPixbuf, ICON_SIZE_LARGE_TOOLBAR,
-                 TREE_VIEW_COLUMN_FIXED)
+                 TREE_VIEW_COLUMN_FIXED, WIN_POS_CENTER_ALWAYS)
 from gtk.glade import XML as glade_XML
 from gobject import TYPE_STRING as gString, TYPE_INT as gInt
 from pickle import load as pickle_load, dump as pickle_dump
@@ -393,6 +393,7 @@ class Playlist:
                                 domain='bluemindo')
             
             window = widgets.get_widget('window1')
+            window.set_position(WIN_POS_CENTER_ALWAYS)
             window.set_title(_('Playlist preferences'))
             
             widgets.get_widget('label2').set_alignment(0, 0.5)

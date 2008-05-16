@@ -19,7 +19,8 @@
 #    along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 from gtk import (ListStore, CellRendererText, TreeViewColumn,
-                 CellRendererPixbuf, ICON_SIZE_LARGE_TOOLBAR)
+                 CellRendererPixbuf, ICON_SIZE_LARGE_TOOLBAR,
+                 WIN_POS_CENTER_ALWAYS)
 from gtk.glade import XML as glade_XML
 from gtk.gdk import Pixbuf as gPixbuf, pixbuf_new_from_file
 from gobject import TYPE_STRING as gString
@@ -90,6 +91,7 @@ class PluginsLoader:
         widgets = glade_XML('../data/glade/prefswindow.glade', 'window1',
                             domain='bluemindo')
         window = widgets.get_widget('window1')
+        window.set_position(WIN_POS_CENTER_ALWAYS)
         window.set_title(_('Preferences'))
         widgets.get_widget('button-validate').connect('clicked', self.close,
                                                       window)

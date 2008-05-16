@@ -21,7 +21,7 @@
 from threading import Thread as pythread
 from gobject import idle_add
 from os.path import join, isdir, isfile, expanduser
-from gtk import WRAP_WORD, STOCK_FILE
+from gtk import WRAP_WORD, STOCK_FILE, WIN_POS_CENTER_ALWAYS
 from gtk.glade import XML as glade_XML
 from os import makedirs, remove
 from urllib import urlopen as urllib_urlopen, quote as urllib_quote
@@ -209,6 +209,7 @@ class Lyrics:
                                 domain='bluemindo')
             
             window = widgets.get_widget('window1')
+            window.set_position(WIN_POS_CENTER_ALWAYS)
             window.set_title(_('Lyrics preferences'))
             
             widgets.get_widget('label2').set_alignment(0, 0.5)

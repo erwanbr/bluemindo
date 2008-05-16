@@ -19,8 +19,13 @@
 #    You should have received a copy of the GNU General Public License
 #    along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
+from os.path import isdir, exists, join
 from gettext import install as gettext_install
-gettext_install('bluemindo', unicode=True)
+
+if isdir('../locale'):
+    gettext_install('bluemindo', '../locale', unicode=True)
+else:
+    gettext_install('bluemindo', unicode=True)
 
 try:
     import dbus
@@ -41,7 +46,11 @@ if pygtk_version < (2, 10) or gtk_version < (2, 10):
 from gobject import threads_init
 from gtk.glade import XML as glade_XML
 from gtk.gdk import pixbuf_new_from_file
-#from sys import argv, exit
+from os import remove
+from sys import argv, exit
+from pickle import dump as pickle_dump
+from socket import socket, AF_UNIX, SOCK_DGRAM
+from threading import Thread as pythread
 
 from handlers import main as hmain
 from common.config import ConfigLoader
@@ -55,16 +64,51 @@ plugin = PluginsLoader()
 
 class Bluemindo:
     def __init__(self):
-        #if len(argv) > 1:
-        #    if argv[1] == '--playpause':
-        #        plugin.load_event('OnPlayPressed')
-        #    elif argv[1] == '--stop':
-        #        plugin.load_event('OnStopPressed')
-        #    elif argv[1] == '--next':
-        #        plugin.load_event('OnNextPressed')
-        #    elif argv[1] == '--previous':
-        #        plugin.load_event('OnPreviousPressed')
-        #    exit(0)
+        SOCKET_NAME = '/tmp/bluemindo'
+
+        if len(argv) > 1:
+            try:
+                client = socket(AF_UNIX, SOCK_DGRAM)
+                client.connect(SOCKET_NAME)
+                client.send(argv[1])
+
+                client.close()
+            except:
+                print 'Socket error, aborting.'
+            exit(0)
+
+        def start_socket_server(SOCKET_NAME, plugin):
+            if exists(SOCKET_NAME):
+                remove(SOCKET_NAME)
+
+            if exists(join(config.datadir, 'socket')):
+                remove(join(config.datadir, 'socket'))
+
+            server = socket(AF_UNIX, SOCK_DGRAM)
+            server.bind(SOCKET_NAME)
+
+            file_ = open(join(config.datadir, 'socket'), 'wb')
+            pickle_dump(server, file_, 2)
+            file_.close()
+
+            while True:
+                datagram = server.recv(1024)
+                if datagram:
+                    if datagram == '--playpause' or datagram == '--play' or datagram == '--pause':
+                        plugin.load_event('OnPlayPressed')
+                    elif datagram == '--stop':
+                        plugin.load_event('OnStopPressed')
+                    elif datagram == '--next':
+                        plugin.load_event('OnNextPressed')
+                    elif datagram == '--previous':
+                        plugin.load_event('OnPreviousPressed')
+                    elif datagram == '--quit':
+                        handler.on_menu_quit('socket')
+                    else:
+                        print 'Receive unknown event `%s`!' % datagram
+
+        pythread(None, start_socket_server, None,
+                (SOCKET_NAME, plugin), {}).start()
 
         if dbus_imported:
             bus = dbus.SessionBus()

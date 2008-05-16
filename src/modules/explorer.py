@@ -23,7 +23,8 @@ from gobject import idle_add, timeout_add, TYPE_STRING as gString
 from gtk.gdk import Pixbuf as gPixbuf, pixbuf_new_from_file, INTERP_BILINEAR
 from gtk import (STOCK_DIRECTORY, STOCK_CDROM, STOCK_FILE, TreeStore,
                  CellRendererText, TreeViewColumn, CellRendererPixbuf,
-                 ICON_SIZE_MENU, ListStore, TREE_VIEW_COLUMN_FIXED)
+                 ICON_SIZE_MENU, ListStore, TREE_VIEW_COLUMN_FIXED,
+                 WIN_POS_CENTER_ALWAYS)
 from gtk.glade import XML as glade_XML
 from os.path import join, isdir, isfile, expanduser
 from os import makedirs, walk
@@ -104,7 +105,9 @@ class Explorer:
 
         if viewmode == 'True':
             widgets.get_widget('vbox2').hide()
+            widgets.get_widget('hbox6').show()
         elif viewmode == 'False':
+            widgets.get_widget('vbox2').show()
             widgets.get_widget('hbox6').hide()
 
         def unique(seq, keepstr=True):
@@ -207,13 +210,15 @@ class Explorer:
     
                         icon = icon.scale_simple(32, 32, INTERP_BILINEAR)
                         treestore_.append((icon, '%s' % album_,
-                                          ('<b>%s</b>' % len(songs[artist][album_])
+                                          ('<b>%s</b>'
+                                            %
+                                            len(songs[artist][album_])
                                          )))
     
                     column.set_title('%s albums (%s songs)' % (
                                                             len(songs[artist]),
                                                             nb))
-            else:
+            else: ## This part is a little buggy
                 albums = []
 
                 i = 0
@@ -280,6 +285,7 @@ class Explorer:
                 tview.set_model(treestore)
                 tview.append_column(column)
                 tview.connect('row-activated', add_to_playlist, base)
+                treestore.clear()
 
                 for artist in items_sort:
                     logo = tview.render_icon(STOCK_DIRECTORY, ICON_SIZE_MENU)
@@ -344,6 +350,9 @@ class Explorer:
                 column1.pack_start(render_text_, expand=False)
                 column1.add_attribute(render_text_, 'markup', 1)
                 artistview.append_column(column1)
+
+                treestore.clear()
+                treestore_.clear()
 
                 ni = -1
                 for artist in items_sort:
@@ -514,6 +523,7 @@ class Explorer:
                                 domain='bluemindo')
             
             window = widgets.get_widget('window1')
+            window.set_position(WIN_POS_CENTER_ALWAYS)
             window.set_title(_('Explorer preferences'))
             
             widgets.get_widget('label2').set_alignment(0, 0.5)
@@ -559,3 +569,6 @@ class Explorer:
 
         self.configfile.write(open(join(self.plugin_conf, self.configfile_),
                                    'w'))
+
+        pythread(None, self.addsongstotree, None,
+                       (form0, form1, form2, self.widgets), {}).start()

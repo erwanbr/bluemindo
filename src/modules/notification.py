@@ -21,7 +21,7 @@
 from os.path import join, isdir, isfile, expanduser
 from os import makedirs
 from gtk.glade import XML as glade_XML
-from gtk import STOCK_DIALOG_INFO, WRAP_WORD
+from gtk import STOCK_DIALOG_INFO, WRAP_WORD, WIN_POS_CENTER_ALWAYS
 from gtk.gdk import pixbuf_new_from_file, INTERP_BILINEAR
 from string import replace as str_replace
 import ConfigParser
@@ -141,6 +141,7 @@ class Notification:
                                 domain='bluemindo')
             
             window = widgets.get_widget('window1')
+            window.set_position(WIN_POS_CENTER_ALWAYS)
             window.set_title(_('Notification preferences'))
             
             widgets.get_widget('label2').set_alignment(0, 0.5)

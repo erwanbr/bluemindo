@@ -4,7 +4,7 @@
 #  playlist.py
 
 #    Bluemindo: A really simple and powerfull audio player in GTK.
-#    Copyright (C) 2007  Erwan Briand
+#    Copyright (C) 2007-2008  Erwan Briand
 
 #    This program is free software: you can redistribute it and/or modify
 #    it under the terms of the GNU General Public License as published by
@@ -18,6 +18,7 @@
 #    You should have received a copy of the GNU General Public License
 #    along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
+from gettext import gettext as _
 from os.path import join, isdir, isfile, expanduser
 from os import makedirs, remove
 from gtk import (STOCK_INDEX, ListStore, CellRendererText, TreeViewColumn,
@@ -296,7 +297,7 @@ class Playlist:
             self.playlist.append((title, album, artist, track, length, file_))
         
             self.glade.get_widget('statusbar1').push(
-                0, _('Added song %s from %s to playlist.' % (title, artist)))
+                0, _('Added song %(title)s from %(artist)s to playlist.' % {'title': title, 'artist': artist}))
         else:
             self.glade.get_widget('statusbar1').push(
             0, _('%s is already in your playlist.' % title))
@@ -329,9 +330,10 @@ class Playlist:
                 n += 1
             
                 self.glade.get_widget('statusbar1').push(
-                0, _('Added album %s from %s to playlist (%s songs).' % (album,
-                                                                         artist,
-                                                                         n)))
+                0, _('Added album %(album)s from %(artist)s to '
+                     'playlist (%(songs)s songs).' % {'album': album,
+                                                      'artist': artist,
+                                                      'songs': n}))
             else:
                 self.glade.get_widget('statusbar1').push(
                 0, _('%s is already in your playlist.' % title))
@@ -365,8 +367,9 @@ class Playlist:
                     n += 1
 
                     self.glade.get_widget('statusbar1').push(
-                    0, _('Added all albums from %s to playlist (%s songs).' %
-                        (artist, n)))
+                    0, _('Added all albums from %(artist)s to '
+                         'playlist (%(songs)s songs).' % {'artist': artist,
+                                                          'songs': n}))
                 else:
                     self.glade.get_widget('statusbar1').push(
                     0, _('%s is already in your playlist.' % title))

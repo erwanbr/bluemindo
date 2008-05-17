@@ -4,7 +4,7 @@
 #  __init__.py
 
 #    Bluemindo: A really simple and powerfull audio player in GTK.
-#    Copyright (C) 2007  Erwan Briand
+#    Copyright (C) 2007-2008  Erwan Briand
 
 #    This program is free software: you can redistribute it and/or modify
 #    it under the terms of the GNU General Public License as published by
@@ -18,6 +18,7 @@
 #    You should have received a copy of the GNU General Public License
 #    along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
+from gettext import gettext as _
 from gtk import (ListStore, CellRendererText, TreeViewColumn,
                  CellRendererPixbuf, ICON_SIZE_LARGE_TOOLBAR,
                  WIN_POS_CENTER_ALWAYS)
@@ -55,6 +56,7 @@ class PluginsLoader:
         self.load()
 
     def load(self):
+        # Load all modules
         for file_ in listdir('modules'):
             if file_.endswith('.py') and file_ != '__init__.py':
                 name = file_[:-3].lower()
@@ -69,12 +71,14 @@ class PluginsLoader:
                     print error
 
     def connect(self, signal, function):
+        # Connect a signal with a module's function
         if self.signals.has_key(signal):
             self.signals[signal].append(function)
         else:
             print '`%s` don\'t exist.' % signal
 
     def load_event(self, signal, *args):
+        # Load an event, call related functions
         if self.signals.has_key(signal):
             dct = self.signals[signal]
             for dct_ in dct:
@@ -88,6 +92,7 @@ class PluginsLoader:
             print '`%s` don\'t exist.' % signal
 
     def configure(self):
+        # Create the configuration GUI
         widgets = glade_XML('../data/glade/prefswindow.glade', 'window1',
                             domain='bluemindo')
         window = widgets.get_widget('window1')

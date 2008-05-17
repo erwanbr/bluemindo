@@ -4,7 +4,7 @@
 #  config.py
 
 #    Bluemindo: A really simple and powerfull audio player in GTK.
-#    Copyright (C) 2007  Erwan Briand
+#    Copyright (C) 2007-2008  Erwan Briand
 
 #    This program is free software: you can redistribute it and/or modify
 #    it under the terms of the GNU General Public License as published by
@@ -26,7 +26,10 @@ import ConfigParser
 class ConfigLoader(object): 	     
     def __init__(self): 
         self.config = ConfigParser.ConfigParser()
-        
+
+        # Set the configuration directory to XDG_CONFIG_HOME if exists
+        # If not, set it to $HOME/.config/bluemindo
+        # http://standards.freedesktop.org/basedir-spec/basedir-spec-0.6.html
         if environ.get('XDG_CONFIG_HOME'):
             self.confdir = join(environ.get('XDG_CONFIG_HOME'), 'bluemindo')
         else:
@@ -34,7 +37,10 @@ class ConfigLoader(object):
 
         if not isdir(self.confdir):
             makedirs(self.confdir)
-        
+
+        # Set the data directory to XDG_DATA_HOME if exists
+        # If not, set it to $HOME/.local/share/bluemindo
+        # http://standards.freedesktop.org/basedir-spec/basedir-spec-0.6.html
         if environ.get('XDG_DATA_HOME'):
             self.datadir = join(environ.get('XDG_DATA_HOME'), 'bluemindo')
         else:

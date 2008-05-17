@@ -4,7 +4,7 @@
 #  explorer.py
 
 #    Bluemindo: A really simple and powerfull audio player in GTK.
-#    Copyright (C) 2007  Erwan Briand
+#    Copyright (C) 2007-2008  Erwan Briand
 
 #    This program is free software: you can redistribute it and/or modify
 #    it under the terms of the GNU General Public License as published by
@@ -18,6 +18,7 @@
 #    You should have received a copy of the GNU General Public License
 #    along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
+from gettext import gettext as _
 from threading import Thread as pythread
 from gobject import idle_add, timeout_add, TYPE_STRING as gString
 from gtk.gdk import Pixbuf as gPixbuf, pixbuf_new_from_file, INTERP_BILINEAR
@@ -38,7 +39,7 @@ from common.config import ConfigLoader
 from common.functions import Functions
 
 class Explorer:
-    def __init__(self, plugin):   
+    def __init__(self, plugin):
         self.plugin = dict({'name': 'Explorer',
                             'description': _('You can configure here how to '
                                              'explore your songs.'),

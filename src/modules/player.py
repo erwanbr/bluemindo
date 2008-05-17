@@ -4,7 +4,7 @@
 #  player.py
 
 #    Bluemindo: A really simple and powerfull audio player in GTK.
-#    Copyright (C) 2007  Erwan Briand
+#    Copyright (C) 2007-2008  Erwan Briand
 
 #    This program is free software: you can redistribute it and/or modify
 #    it under the terms of the GNU General Public License as published by
@@ -18,6 +18,8 @@
 #    You should have received a copy of the GNU General Public License
 #    along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
+from gettext import gettext as _
+from xml.parsers.expat import ExpatError
 from threading import Thread as pythread
 from gobject import idle_add, timeout_add
 from os.path import join, isdir, isfile, expanduser, exists
@@ -262,9 +264,14 @@ class Player:
                 'Bluemindo [ ' + title + ' - ' + artist + ' ]')
 
         if _artwork == self.default_artwork and not isfile(_file):
-            amazonresult = amazonsearch(
-                album.encode('latin1') + ' ' + artist.encode('latin1'),
-                product_line='music')
+            try:
+                amazonresult = amazonsearch(album.encode('latin1') + ' ' +
+                                            artist.encode('latin1'),
+                                            product_line='music')
+            except ExpatError, error:
+                print 'ExpatError in PyAmazon.\n%s' % error
+                amazonresult = 'noresult'
+
             if not amazonresult == 'noresult':
                 url = amazonresult[0].URL
                 urlretrieve(amazonresult[0].ImageUrlLarge, _file)

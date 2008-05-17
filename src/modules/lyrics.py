@@ -4,7 +4,7 @@
 #  lyrics.py
 
 #    Bluemindo: A really simple and powerfull audio player in GTK.
-#    Copyright (C) 2007  Erwan Briand
+#    Copyright (C) 2007-2008  Erwan Briand
 
 #    This program is free software: you can redistribute it and/or modify
 #    it under the terms of the GNU General Public License as published by
@@ -18,6 +18,7 @@
 #    You should have received a copy of the GNU General Public License
 #    along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
+from gettext import gettext as _
 from threading import Thread as pythread
 from gobject import idle_add
 from os.path import join, isdir, isfile, expanduser
@@ -148,7 +149,7 @@ class Lyrics:
                 file_.close()
 
             else:
-                lyrics = _('Lyrics not found (for %s - %s).' % (title, artist))
+                lyrics = _('Lyrics not found (for %(title)s - %(artist)s).' % {'title': title, 'artist': artist})
 
         elif isfile(lyricsfile) and lyricsactive == self.default_active:
             file_ = open(lyricsfile)

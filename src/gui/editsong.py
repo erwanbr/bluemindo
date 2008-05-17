@@ -4,7 +4,7 @@
 #  editsong.py
 
 #    Bluemindo: A really simple and powerfull audio player in GTK.
-#    Copyright (C) 2007  Erwan Briand
+#    Copyright (C) 2007-2008  Erwan Briand
 
 #    This program is free software: you can redistribute it and/or modify
 #    it under the terms of the GNU General Public License as published by
@@ -18,6 +18,7 @@
 #    You should have received a copy of the GNU General Public License
 #    along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
+from gettext import gettext as _
 from gtk import MessageDialog, DIALOG_MODAL, MESSAGE_INFO, BUTTONS_OK
 from gtk.glade import XML as glade_XML
 import tagpy
@@ -27,6 +28,7 @@ class EditSong:
         cur = gst.nowplaying
 
         if not cur == None:
+            # tagpy initialization
             try:
                 self.filetag = tagpy.FileRef(cur)
                 tag_retrieve = True
@@ -36,6 +38,7 @@ class EditSong:
             if tag_retrieve:
                 self.tags = self.filetag.tag()
 
+            # Start the GUI
             xml = glade_XML('../data/glade/editsongwindow.glade', 'window1',
                             domain='bluemindo')
             window = xml.get_widget('window1')
@@ -52,11 +55,13 @@ class EditSong:
             xml.get_widget('entry4').set_text(cur)
             xml.get_widget('spinbutton1').set_value(self.tags.track)
 
+            # GTK handlers
             xml.get_widget('button-validate').connect('clicked',
                                                       self.valid_song, xml)
             xml.get_widget('button-cancel').connect('clicked', self.quit, xml)
 
     def valid_song(self, widget, glade):
+        # Write edited tags
         glade.get_widget('window1').destroy()
     
         self.tags.title = glade.get_widget('entry1').get_text()

@@ -4,7 +4,7 @@
 #  config.py
 
 #    Bluemindo: A really simple and powerfull audio player in GTK.
-#    Copyright (C) 2007  Erwan Briand
+#    Copyright (C) 2007-2008  Erwan Briand
 
 #    This program is free software: you can redistribute it and/or modify
 #    it under the terms of the GNU General Public License as published by
@@ -18,11 +18,10 @@
 #    You should have received a copy of the GNU General Public License
 #    along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
-from pickle import load as pickle_load
+from gobject import idle_add
 from gtk import main_quit as gtk_main_quit
 from md5 import new as md5_new
-from os.path import join, isfile, exists
-from os import remove
+from os.path import join, isfile
 import ConfigParser
 
 from common.config import ConfigLoader
@@ -30,6 +29,7 @@ from common.config import ConfigLoader
 class Functions:
 
     def get_hash(self, str1, str2):
+        # Just return the hash for given strings
         md5 = md5_new()
         md5.update(str1)
         md5.update(str2)
@@ -37,6 +37,7 @@ class Functions:
         return str(md5.hexdigest())
 
     def great_length(self, length):
+        # Return the length in a human-readable way
         lg0 = length / 60
         lg1 = length % 60
 
@@ -50,6 +51,8 @@ class Functions:
         return lg
 
     def open_bluemindo(self, window):
+        # Handle the Bluemindo's window open and change width,
+        # height and position on the screen
         config = ConfigLoader()
         configfile = ConfigParser.ConfigParser()
         configfile_ = 'Bluemindo.cfg'
@@ -64,8 +67,11 @@ class Functions:
             window.move(int(x), int(y))
 
     def close_bluemindo(self, window, quit=True):
+        # This function is called when the Bluemindo's main window is closed
+        config = ConfigLoader()
+
+        # Backup window width, height and position
         if window.get_properties('visible')[0]:
-            config = ConfigLoader()
             configfile = ConfigParser.ConfigParser()
             configfile_ = 'Bluemindo.cfg'
 
@@ -85,23 +91,9 @@ class Functions:
 
             configfile.write(open(join(config.confdir, configfile_), 'w'))
 
+        # Delete the socket file and quit GTK
         if quit:
             SOCKET_NAME = '/tmp/bluemindo'
 
-            try:
-                file_ = open(join(config.datadir, 'socket'), 'rb')
-                server = pickle_load(file_)
-                file_.close()
-
-                server.close()
-            except:
-                pass
-
-            if exists(SOCKET_NAME):
-                remove(SOCKET_NAME)
-
-            if exists(join(config.datadir, 'socket')):
-                remove (join(config.datadir, 'socket'))
-
-            print 'The dolphin has just plunge!'
-            gtk_main_quit()
+            print 'The dolphin has plunge!'
+            idle_add(gtk_main_quit)

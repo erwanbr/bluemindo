@@ -13,7 +13,7 @@
     <property name="program_name">Bluemindo</property>
     <property name="version">trunk</property>
     <property name="copyright">Copyright © 2007 Erwan Briand</property>
-    <property name="comments" translatable="yes">A really simple and powerfull audio player in GTK.</property>
+    <property name="comments" translatable="yes">A really simple and powerful audio player in GTK.</property>
     <property name="website">http://bluemindo.codingteam.net</property>
     <property name="license">                    GNU GENERAL PUBLIC LICENSE
                        Version 3, 29 June 2007

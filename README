@@ -1,5 +1,5 @@
 Bluemindo 0.1
-A really simple and powerfull audio player in GTK.
+A really simple and powerful audio player in GTK.
 Bluemindo is a free software (free as in freedom), released under GPLv3.
 
 Project site:
@@ -36,15 +36,15 @@ Use these libs:
  ************
    TRANSLATION
  ************
+ 
+ → Create the POT model:
+    xgettext -o locale/bluemindo.pot src/*.py src/gui/*.py src/modules/*.py data/glade/*.glade --from-code=utf-8 --keyword=_
 
- - Create the pot model:
-    xgettext -o bluemindo.pot *.py data/glade.glade
-    
- - Create your localisation po:
-    msginit -i bluemindo.pot -o locale/fr/LC_MESSAGES/bluemindo.po
-    
- - Update your localisation po:
-    msgmerge -U locale/fr/LC_MESSAGES/bluemindo.po bluemindo.pot
-    
- - Compile your mo:
-    msgfmt bluemindo.po -o bluemindo.mo
+ → Create a PO file for your language:
+    msginit -i locale/bluemindo.pot -o locale/$LANG/LC_MESSAGES/bluemindo.po --locale=$LL_CC
+
+ → Update a PO file for your language:
+    msgmerge -U locale/$LANG/LC_MESSAGES/bluemindo.po locale/bluemindo.pot
+
+ → Compile a MO file:
+    msgfmt locale/$LANG/LC_MESSAGES/bluemindo.po -o locale/$LANG/LC_MESSAGES/bluemindo.mo -v

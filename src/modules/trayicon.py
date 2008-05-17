@@ -4,7 +4,7 @@
 #  trayicon.py
 
 #    Bluemindo: A really simple and powerfull audio player in GTK.
-#    Copyright (C) 2007  Erwan Briand
+#    Copyright (C) 2007-2008  Erwan Briand
 
 #    This program is free software: you can redistribute it and/or modify
 #    it under the terms of the GNU General Public License as published by
@@ -18,6 +18,7 @@
 #    You should have received a copy of the GNU General Public License
 #    along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
+from gettext import gettext as _
 from gtk.glade import XML as glade_XML
 from gtk import status_icon_new_from_file
 
@@ -38,6 +39,7 @@ class Trayicon:
         self.functions = Functions()
 
     def loadplugin(self, glade):
+        # Add Bluemindo's icon to the tray
         self.window = glade.get_widget('window1')
     
         gti = status_icon_new_from_file('../data/image/logo_head_small.png')
@@ -48,6 +50,7 @@ class Trayicon:
         self.instance_plugin.load_event('OnStatusIconAnswer', gti)
 
     def hideshow(self):
+        # Hide or show Bluemindo's main window
         if self.window.get_properties('visible')[0]:
             self.functions.close_bluemindo(self.window, False)
             self.window.hide()
@@ -62,10 +65,12 @@ class Trayicon:
         self.hideshow()
 
     def on_quit_activate(self, widget):
+        # Quit Bluemindo :'(
         self.instance_plugin.load_event('OnBluemindoQuitted')
         self.functions.close_bluemindo(self.window)
         
     def tray_icon_menu(self, status_icon, button, activate_time):
+        # Create the right-click menu on the trayicon
         widget = glade_XML('modules/trayicon.glade', 'menu1',
                            domain='bluemindo')
         widget.get_widget('menu1').popup(None, None, None, button,

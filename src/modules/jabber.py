@@ -4,7 +4,7 @@
 #  jabber.py
 
 #    Bluemindo: A really simple and powerfull audio player in GTK.
-#    Copyright (C) 2007  Erwan Briand
+#    Copyright (C) 2007-2008  Erwan Briand
 
 #    This program is free software: you can redistribute it and/or modify
 #    it under the terms of the GNU General Public License as published by
@@ -24,6 +24,7 @@ try:
 except ImportError:
     xmpp_imported = False
 
+from gettext import gettext as _
 from gtk import WIN_POS_CENTER_ALWAYS
 from gtk.glade import XML as glade_XML
 from threading import Thread as pythread

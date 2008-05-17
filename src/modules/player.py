@@ -22,9 +22,10 @@ from threading import Thread as pythread
 from gobject import idle_add, timeout_add
 from os.path import join, isdir, isfile, expanduser, exists
 from os import makedirs, remove
-from gtk import (STOCK_MEDIA_PLAY, JUSTIFY_LEFT, FileChooserDialog,
-                 FILE_CHOOSER_ACTION_OPEN, STOCK_CANCEL, RESPONSE_CANCEL,
-                 STOCK_OPEN, RESPONSE_OK, FileFilter, WIN_POS_CENTER_ALWAYS)
+from gtk import (STOCK_MEDIA_PLAY, STOCK_MEDIA_PAUSE, JUSTIFY_LEFT,
+                 FileChooserDialog, FILE_CHOOSER_ACTION_OPEN, STOCK_CANCEL,
+                 RESPONSE_CANCEL, STOCK_OPEN, RESPONSE_OK, FileFilter,
+                 WIN_POS_CENTER_ALWAYS)
 from gtk.gdk import INTERP_BILINEAR, pixbuf_new_from_file
 from gtk.glade import XML as glade_XML
 from urllib import urlretrieve
@@ -190,6 +191,7 @@ class Player:
             self.instance_plugin.load_event('OnPlayPressedWithoutQueue')
 
     def handler_stop(self):
+        self.glade.get_widget('tool-play').set_stock_id(STOCK_MEDIA_PLAY)
         self.glade.get_widget('hscale1').set_value(0)
         self.image_set(self.glade.get_widget('image1'),
                        '../data/image/logo_head_big.png', 85)
@@ -201,12 +203,18 @@ class Player:
         self.gst.stop()
 
     def handler_play(self):
-         rtn = self.gst.playpause(None)
-         if rtn == 42:
+        rtn = self.gst.playpause(None)
+        if rtn == 42:
             self.instance_plugin.load_event('OnPlayPressedWithoutQueue')
+
+        if rtn == 42 or rtn == 'STOPPED' or rtn == 'PAUSED':
+            self.glade.get_widget('tool-play').set_stock_id(STOCK_MEDIA_PLAY)
+        elif rtn == 'PLAYING':
+            self.glade.get_widget('tool-play').set_stock_id(STOCK_MEDIA_PAUSE)
 
     def handler_play_new_song(self, song):
         self.tool.show()
+        self.glade.get_widget('tool-play').set_stock_id(STOCK_MEDIA_PAUSE)
         self.glade.get_widget('label1').set_markup('<b>%s</b>' % song[0])
         self.glade.get_widget('label2').set_markup('<i>%s</i>' % song[2])
         self.glade.get_widget('label3').set_text(song[1])

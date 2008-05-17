@@ -44,26 +44,32 @@ class GStreamer(object):
     def playpause(self, song):
         if song == None and self.status == 'PLAYING':
             self.player.set_state(gst.STATE_PAUSED)
-            self.status = 'PAUSED'        
+            self.status = 'PAUSED'
+            return self.status
         elif song == None and self.status == 'PAUSED':
             self.player.set_state(gst.STATE_PLAYING)
-            self.status = 'PLAYING'        
+            self.status = 'PLAYING'
+            return self.status
         elif song == None and self.status == 'STOP':
             return 42
         else:
             if self.nowplaying == None:
                 if exists(unicode(song)):
                     self.launch(song)
+                    return 'PLAYING'
             else:
                 if song == self.nowplaying and self.status == 'PLAYING':
                     self.player.set_state(gst.STATE_PAUSED)
                     self.status = 'PAUSED'
+                    return self.status
                 elif song == self.nowplaying and self.status == 'PAUSED':
                     self.player.set_state(gst.STATE_PLAYING)
                     self.status = 'PLAYING'
+                    return self.status
                 else:
                     self.stop()
                     self.launch(song)
+                    return 'STOPPED'
     
     def stop(self):
         self.player.set_state(gst.STATE_NULL)

@@ -146,8 +146,8 @@ class Bluemindo:
         window.set_icon(pixbuf)
         window.set_title('Bluemindo')
         
-        widgets.get_widget('tool-previous').connect('clicked'
-                                                    , handler.on_tool_previous)
+        widgets.get_widget('tool-previous').connect('clicked',
+                                                    handler.on_tool_previous)
         widgets.get_widget('tool-stop').connect('clicked', handler.on_tool_stop)
         widgets.get_widget('tool-play').connect('clicked', handler.on_tool_play)
         widgets.get_widget('tool-next').connect('clicked', handler.on_tool_next)
@@ -155,10 +155,10 @@ class Bluemindo:
         widgets.get_widget('tool-edit').connect('clicked', handler.on_tool_edit)
         widgets.get_widget('tool-lyrics').connect('clicked',
                                                   handler.on_tool_lyrics)
-        widgets.get_widget('tool-reloadlyrics').connect(
-            'clicked', handler.on_tool_reloadlyrics)
-        widgets.get_widget('tool-savelyrics').connect(
-            'clicked', handler.on_tool_savelyrics)
+        widgets.get_widget('tool-reloadlyrics').connect('clicked',
+                                                handler.on_tool_reloadlyrics)
+        widgets.get_widget('tool-savelyrics').connect('clicked',
+                                              handler.on_tool_savelyrics)
 
         widgets.get_widget('menu-refresh').connect('activate',
                                                    handler.on_menu_refresh)

@@ -82,6 +82,7 @@ class Player:
         self._plist = None
 
         self.functions = Functions()
+        self.config = config
 
     def loadplugin(self, glade):
         self.glade = glade
@@ -103,10 +104,12 @@ class Player:
                                             self.on_change_value)
 
     def on_change_value(self, widget, scroll, value):
+        # Jump to another place in the song
         seconds = int(value)
         self.gst.seek(seconds)
 
     def on_album_clicked(self, widget):
+        # Change album artwork
         album = unicode(self.glade.get_widget('label3').get_text())
         artist = unicode(self.glade.get_widget(
             'label2').get_text().replace('<i>', '').replace('</i>', ''))
@@ -117,14 +120,15 @@ class Player:
                             RESPONSE_CANCEL, STOCK_OPEN, RESPONSE_OK))
 
             filter_ = FileFilter()
-            filter_.add_pattern("*.gif")
-            filter_.add_pattern("*.png")
-            filter_.add_pattern("*.jpg")
-            filter_.add_pattern("*.jpeg")
+            filter_.add_pattern('*.gif')
+            filter_.add_pattern('*.png')
+            filter_.add_pattern('*.jpg')
+            filter_.add_pattern('*.jpeg')
             file_selector.set_filter(filter_)
 
             fld = file_selector.run()
 
+            # Select a file, copy it in the covers directory
             file_ = None
             if fld == RESPONSE_OK:
                 file_ = file_selector.get_filename()
@@ -141,9 +145,11 @@ class Player:
             file_selector.destroy()
 
     def handler_previous(self):
+        # Handle previous button
         cur =  self.gst.getnow()
         self.gst.stop()
 
+        # If the playlist is not empty
         if len(self._plist) > 0:
             n = 0
             id_in_playlist = 0
@@ -155,21 +161,27 @@ class Player:
             _p = 0
             _n = id_in_playlist - 1
 
+            # Load the previous song
             if _n < _p and self.repeat.get_active():
                 self.instance_plugin.load_event('OnPlayNewSong',
                                               self._plist[len(self._plist) - 1])
+            # Don't do anything
             elif _n < _p and not self.repeat.get_active():
                 pass
+            # Load the previous song
             else:
                 self.instance_plugin.load_event('OnPlayNewSong',
                                               self._plist[id_in_playlist - 1])
         else:
+            # The playlist is empty but we want another song
             self.instance_plugin.load_event('OnPlayPressedWithoutQueue')
 
     def handler_next(self):
+        # Handle next button
         cur =  self.gst.getnow()
         self.gst.stop()
 
+        # If the playlist is not empty
         if len(self._plist) > 0:
             n = 0
             id_in_playlist = 0
@@ -181,18 +193,23 @@ class Player:
             _p = len(self._plist) - 1
             _n = id_in_playlist + 1
 
+            # Load the next song
             if _n > _p and self.repeat.get_active():
                 self.instance_plugin.load_event('OnPlayNewSong',
                                               self._plist[0])
+            # Don't do anything
             elif _n > _p and not self.repeat.get_active():
                 pass
+            # Load the next song
             else:
                 self.instance_plugin.load_event('OnPlayNewSong',
                                               self._plist[id_in_playlist + 1])
         else:
+            # The playlist is empty but we want another song
             self.instance_plugin.load_event('OnPlayPressedWithoutQueue')
 
     def handler_stop(self):
+        # Handle stop button
         self.glade.get_widget('tool-play').set_stock_id(STOCK_MEDIA_PLAY)
         self.glade.get_widget('hscale1').set_value(0)
         self.image_set(self.glade.get_widget('image1'),
@@ -202,19 +219,26 @@ class Player:
         self.glade.get_widget('label3').set_text('')
         self.glade.get_widget('label5').set_text('')
         self.glade.get_widget('label6').set_text('')
+
+        # Stop Gstreamer
         self.gst.stop()
+        self.current_playing_file('')
 
     def handler_play(self):
+        # Handle play button
         rtn = self.gst.playpause(None)
         if rtn == 42:
+            # We don't listen anything but we want to listen music
             self.instance_plugin.load_event('OnPlayPressedWithoutQueue')
 
+        # Change button to PAUSE if we are playing and vice-versa
         if rtn == 42 or rtn == 'STOPPED' or rtn == 'PAUSED':
             self.glade.get_widget('tool-play').set_stock_id(STOCK_MEDIA_PLAY)
         elif rtn == 'PLAYING':
             self.glade.get_widget('tool-play').set_stock_id(STOCK_MEDIA_PAUSE)
 
     def handler_play_new_song(self, song):
+        # Load a new song
         self.tool.show()
         self.glade.get_widget('tool-play').set_stock_id(STOCK_MEDIA_PAUSE)
         self.glade.get_widget('label1').set_markup('<b>%s</b>' % song[0])
@@ -223,19 +247,24 @@ class Player:
         self.glade.get_widget('label5').set_text('00:00')
         self.glade.get_widget('label6').set_text(' - ' +
                                         self.functions.great_length(song[4]))
-            
+
+        # Start the timer
         timeout_add(500, self.scale_timer)
 
+        # Download the cover
         pythread(None, self.download_cover, None,
                  (song[1], song[0], song[2]), {}).start()
 
+        # Start Gstreamer
         self.gst.playpause(song[5])
+        self.current_playing_file(song[2] + ' - ' + song[0])
 
     def scale_timer(self):
+        # This function updates the seek bar
         try:
             self.glade.get_widget(
                  'label5').set_text(self.functions.great_length(int(
-                                        self.gst.getposition() / 1000000000)))
+                                    self.gst.getposition() / 1000000000)))
             self.glade.get_widget(
                 'hscale1').set_value(int(self.gst.getposition() / 1000000000))
             return True
@@ -247,9 +276,13 @@ class Player:
             self.handler_next()
 
     def get_playlist(self, playlist):
+        # Return the playlist
         self._plist = playlist
 
     def download_cover(self, album, title, artist):
+        # Download an album cover via Amazon and store it into `datadir`
+        # If we cannot find any cover, we show the beautiful Bluemindo's
+        # logo made by terr1en
         _file = join(self.plugin_data, self.functions.get_hash(album, artist)
                                                                     + '.covers')
         pimg = self.glade.get_widget('image1')
@@ -287,9 +320,16 @@ class Player:
             self.image_set(pimg, _file, 90)
 
     def image_set(self, pimg, pfile, pscale):
+        # Change image from pixbuf
         pixbuf = pixbuf_new_from_file(pfile)
         pixbuf = pixbuf.scale_simple(pscale, pscale, INTERP_BILINEAR)
         idle_add(pimg.set_from_pixbuf, pixbuf)
+
+    def current_playing_file(self, data):
+        # Update the current-playing file in `datadir`
+        file_ = open(join(self.config.datadir, 'current-playing'), 'wb')
+        file_.write(data)
+        file_.close()
 
     def loadconfig(self, module):
         if module == self.plugin['name']:

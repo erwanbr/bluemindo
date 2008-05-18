@@ -115,6 +115,11 @@ class Jabber:
         length = song[4]
 
         if self.is_jabber_account:
+            # Test if connection is active, if not, reconnect and reauth
+            if not self.connection.isConnected():
+                self.connection.reconnectAndReauth()
+
+            # Create the PEP stanza
             item = Node('tune', {'xmlns': 'http://jabber.org/protocol/tune'})
 
             itemchild = item.addChild('artist')

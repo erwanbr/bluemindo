@@ -67,6 +67,8 @@ if len(argv) > 1 and argv[1] in ('-h', '--help'):
     "redistribute it under certain conditions.'\n\n"
     "Usage: bluemindo.py [options]\n\n"
     "Available options:\n"
+    "--current"
+     "Show the current playing song artist and title"
     "--playpause, --play, --pause\t"
      "Play or pause a song\n"
     "--stop\t\t\t\t"
@@ -96,16 +98,24 @@ class Bluemindo:
 
         # If args
         if len(argv) > 1:
-            try:
-                # Create a client and connect to the UNIX socket in order to
-                # send the user's request
-                client = socket(AF_UNIX, SOCK_DGRAM)
-                client.connect(SOCKET_NAME)
-                client.send(argv[1])
+            if argv[1] == '--current':
+                # Send the current playing song artist and title
+                current_playing = join(config.datadir, 'current-playing')
+                if exists(current_playing):
+                    file_ = open(current_playing)
+                    print file_.read()
+                    file_.close()
+            else:
+                try:
+                    # Create a client and connect to the UNIX socket in order to
+                    # send the user's request
+                    client = socket(AF_UNIX, SOCK_DGRAM)
+                    client.connect(SOCKET_NAME)
+                    client.send(argv[1])
 
-                client.close()
-            except socket_error, error:
-                print 'Socket error, aborting.\n%s' % error
+                    client.close()
+                except socket_error, error:
+                    print 'Socket error, aborting.\n%s' % error
 
             # Close Bluemindo
             exit(0)

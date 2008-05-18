@@ -22,6 +22,7 @@ from gobject import idle_add
 from gtk import main_quit as gtk_main_quit
 from md5 import new as md5_new
 from os.path import join, isfile
+from os import remove
 import ConfigParser
 
 from common.config import ConfigLoader
@@ -94,6 +95,11 @@ class Functions:
         # Delete the socket file and quit GTK
         if quit:
             SOCKET_NAME = '/tmp/bluemindo'
+            remove(SOCKET_NAME)
+
+            current_playing = join(config.datadir, 'current-playing')
+            if isfile(current_playing):
+                remove(current_playing)
 
             print 'The dolphin has plunge!'
             idle_add(gtk_main_quit)

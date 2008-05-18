@@ -19,6 +19,7 @@
 #    along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 from gettext import gettext as _
+from thread import start_new_thread
 from threading import Thread as pythread
 from gobject import idle_add, timeout_add, TYPE_STRING as gString
 from gtk.gdk import Pixbuf as gPixbuf, pixbuf_new_from_file, INTERP_BILINEAR
@@ -79,9 +80,8 @@ class Explorer:
             form0 = self.configfile.get(self.plugin['name'], 'folder')
             form1 = self.configfile.get(self.plugin['name'], 'scan')
             form2 = self.configfile.get(self.plugin['name'], 'mode')
-            
-            pythread(None, self.addsongstotree, None,
-                     (form0, form1, form2, glade), {}).start()
+
+            start_new_thread(self.addsongstotree, (form0, form1, form2, glade))
 
         else:
             glade.get_widget('hpaned1').hide()
@@ -94,9 +94,9 @@ class Explorer:
         glade.get_widget('progressbar1').show()
         timeout_can_run = False
         form0 = self.configfile.get(self.plugin['name'], 'folder')
-         
-        pythread(None, self.addsongstotree, None,
-                 (form0, 'True', glade), {}).start()
+        form2 = self.configfile.get(self.plugin['name'], 'mode')
+
+        start_new_thread(self.addsongstotree, (form0, 'True', form2, glade))
 
     def addsongstotree(self, folder, scanatstartup, viewmode, widgets):
         timeout_can_run = True
@@ -508,6 +508,7 @@ class Explorer:
             list_songs_with_tags, list_songs = serialize_get()
             load(list_songs_with_tags)
 
+        return
 
     def loadconfig(self, module):
         if module == self.plugin['name']:

@@ -183,6 +183,7 @@ class Playlist:
                     0, _('Playlist restored (%s songs).' % ( n ) ))
 
     def reorderbycolumn(self, treeviewcolumn, cid, liststore):
+        # Reorder songs by column
         songs = self.playlist
 
         if cid == 0:
@@ -209,18 +210,34 @@ class Playlist:
         search = entry.get_text()
 
     def clear_playlist(self, widget):
+        # Clear playlist
         self.glade.get_widget('treeview2').get_model().clear()
         self.playlist[:] = []
 
-    def shuffle_playlist(self, widget): ## FIXME: shuffle the treestore but NOT the playlist...
+    def shuffle_playlist(self, widget):
+        # Shuffle the playlist
         past = self.playlist
         index = range(0, len(past))
         random_shuffle(index)
 
+        # Reorder the TreeModel
         if len(index) > 1:
             self.glade.get_widget('treeview2').get_model().reorder(index)
 
+        previous = range(0, len(past))
+        new_playlist = [[]] * len(index)
+
+        # Reorder the playlist
+        i = 0
+        for _id_ in index:
+            new_playlist[_id_] = past[previous[i]]
+            i = i + 1
+
+        # Save
+        self.playlist = new_playlist
+
     def repeat(self, widget):
+        # Enable or disable Repeat mode
         _repeat = widget.get_active()
         
         self.configfile.set(self.plugin['name'], 'repeat', _repeat)
@@ -233,9 +250,11 @@ class Playlist:
             self.repeat_mode = False
 
     def select_song_in_playlist(self, widget, a, b):
+        # Play a song in the playlist
         self.play_item()
 
     def play_item(self):
+        # Load a song
         treeview = self.glade.get_widget('treeview2')
         (mod, iter_) = treeview.get_selection().get_selected()
 
@@ -275,6 +294,8 @@ class Playlist:
                 self.glade.get_widget('hscale1').set_value(0)
                 self.glade.get_widget('hscale1').set_range(0,
                                                            float(audi.length))
+
+                # Sending start song event
                 self.instance_plugin.load_event('OnPlayNewSong', _song)
 
     def handler_song(self, song_tag):

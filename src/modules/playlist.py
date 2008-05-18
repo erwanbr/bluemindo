@@ -229,12 +229,16 @@ class Playlist:
 
         # Reorder the playlist
         i = 0
-        for _id_ in index:
-            new_playlist[_id_] = past[previous[i]]
+        for _id_ in previous:
+            new_playlist[_id_] = past[index[i]]
             i = i + 1
 
         # Save
         self.playlist = new_playlist
+
+        # Send the new playlist to modules
+        self.instance_plugin.load_event('OnPlaylistContentAnswer',
+                                        self.playlist)
 
     def repeat(self, widget):
         # Enable or disable Repeat mode

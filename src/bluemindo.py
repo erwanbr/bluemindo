@@ -65,7 +65,7 @@ if len(argv) > 1 and argv[1] in ('-h', '--help'):
     print _("Bluemindo  Copyright (C) 2007-2008  Erwan Briand\n"
     "This program comes with ABSOLUTELY NO WARRANTY.\n"
     "This is free software, and you are welcome to\n"
-    "redistribute it under certain conditions.'\n\n"
+    "redistribute it under certain conditions.\n\n"
     "Usage: bluemindo.py [options]\n\n"
     "Available options:\n"
     "--current\t\t\t"
@@ -78,6 +78,12 @@ if len(argv) > 1 and argv[1] in ('-h', '--help'):
      "Jump to the previous song in playlist\n"
     "--next\t\t\t\t"
      "Jump to the next song in playlist\n"
+    "--volume-more\t\t\t"
+     "Increase the volume\n"
+    "--volume-less\t\t\t"
+     "Decrease the volume\n"
+    "--volume=VOLUME\t\t\t"
+     "Set the volume: 0.0 > 1.0\n"
     "--quit, --plunge\t\t"
      "Quit Bluemindo")
     exit(0)
@@ -143,6 +149,12 @@ class Bluemindo:
                         idle_add(plugin.load_event, 'OnNextPressed')
                     elif datagram == '--previous':
                         idle_add(plugin.load_event, 'OnPreviousPressed')
+                    elif datagram == '--volume-more':
+                        self.volume_more()
+                    elif datagram == '--volume-less':
+                        self.volume_less()
+                    elif datagram.startswith('--volume='):
+                        self.volume_set(datagram.split('=')[1])
                     elif datagram in ('--quit', '--plunge'):
                         idle_add(handler.on_menu_quit, 'socket')
                     else:
@@ -240,6 +252,17 @@ class Bluemindo:
         plugin.load_event('OnBluemindoStarted', widgets)
         gtk_main()
 
+    def volume_more(self):
+        volume = self.volume + 0.1
+        self.change_volume(volume)
+
+    def volume_less(self):
+        volume = self.volume - 0.1
+        self.change_volume(volume)
+
+    def volume_set(self, volume):
+        self.change_volume(float(volume))
+
     def show_volume_window(self, widget):
         if self.show_volume:
             # Close the window
@@ -322,6 +345,8 @@ class Bluemindo:
                                                                   'height'))
                 configfile.set('Window', 'x', configfile.get('Window', 'x'))
                 configfile.set('Window', 'y', configfile.get('Window', 'y'))
+
+            configfile.set('Audio', 'volume', volume)
         else:
             configfile.add_section('Audio')
             configfile.set('Audio', 'volume', volume)

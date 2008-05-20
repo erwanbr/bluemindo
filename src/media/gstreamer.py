@@ -99,6 +99,9 @@ class GStreamer(object):
     def getstatus(self):
         return self.status
 
+    def getplayer(self):
+        return self.player
+
     def getposition(self):
         # Return the position in the song
         return self.player.query_position(gst.FORMAT_TIME)[0]

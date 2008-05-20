@@ -58,7 +58,8 @@ class Functions:
         configfile = ConfigParser.ConfigParser()
         configfile_ = 'Bluemindo.cfg'
         conf_ = configfile.read(join(config.confdir, configfile_))
-        if isfile(join(config.confdir, configfile_)):
+
+        try:
             width = configfile.get('Window', 'width')
             height = configfile.get('Window', 'height')
             x = configfile.get('Window', 'x')
@@ -66,6 +67,8 @@ class Functions:
 
             window.resize(int(width), int(height))
             window.move(int(x), int(y))
+        except ConfigParser.NoSectionError:
+            pass
 
     def close_bluemindo(self, window, quit=True):
         # This function is called when the Bluemindo's main window is closed
@@ -74,23 +77,25 @@ class Functions:
         # Backup window width, height and position
         if window.get_properties('visible')[0]:
             configfile = ConfigParser.ConfigParser()
-            configfile_ = 'Bluemindo.cfg'
+            _file_ = join(config.confdir, 'Bluemindo.cfg')
+            configfile.read(_file_)
 
             width = window.get_size()[0]
             height = window.get_size()[1]
             x = window.get_position()[0]
             y = window.get_position()[1]
 
-            try:
+            if not configfile.has_section('Window'):
                 configfile.add_section('Window')
-            except:
-                pass
+
+            configfile.set('Audio', 'volume', configfile.get('Audio', 'volume'))
+
             configfile.set('Window', 'width', width)
             configfile.set('Window', 'height', height)
             configfile.set('Window', 'x', x)
             configfile.set('Window', 'y', y)
 
-            configfile.write(open(join(config.confdir, configfile_), 'w'))
+            configfile.write(open(_file_, 'w'))
 
         # Delete the socket file and quit GTK
         if quit:

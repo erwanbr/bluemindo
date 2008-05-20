@@ -59,6 +59,7 @@ from os import remove
 from sys import argv, exit
 from socket import socket, AF_UNIX, SOCK_DGRAM, error as socket_error
 from thread import start_new_thread
+import ConfigParser
 
 if len(argv) > 1 and argv[1] in ('-h', '--help'):
     print _("Bluemindo  Copyright (C) 2007-2008  Erwan Briand\n"
@@ -107,8 +108,8 @@ class Bluemindo:
                     file_.close()
             else:
                 try:
-                    # Create a client and connect to the UNIX socket in order to
-                    # send the user's request
+                    # Create a client and connect to the UNIX socket in
+                    # order to send the user's request
                     client = socket(AF_UNIX, SOCK_DGRAM)
                     client.connect(SOCKET_NAME)
                     client.send(argv[1])
@@ -183,6 +184,9 @@ class Bluemindo:
         widgets = glade_XML('../data/glade/mainwindow.glade', 'window1',
                             domain='bluemindo')
 
+        # Use in callback
+        self.widgets = widgets
+
         handler = hmain.MainHandlers(plugin, config, widgets, gst)
         window = widgets.get_widget('window1')
         functions.open_bluemindo(window)
@@ -192,6 +196,22 @@ class Bluemindo:
         window_set_default_icon_list(pixbuf)
         window.set_icon(pixbuf)
         window.set_title('Bluemindo')
+
+        # Volume
+        self.show_volume = False
+        configfile = ConfigParser.ConfigParser()
+        configfile_ = 'Bluemindo.cfg'
+        configfile.read(join(config.confdir, configfile_))
+        try:
+            volume = float(configfile.get('Audio', 'volume'))
+        except ConfigParser.NoSectionError:
+            volume = 1.0
+
+        self.volume = volume
+        self.change_volume(volume)
+
+        widgets.get_widget('tool-volume').connect('clicked',
+                                                  self.show_volume_window)
 
         # Registering a few GTK handlers
         widgets.get_widget('tool-previous').connect('clicked',
@@ -220,12 +240,96 @@ class Bluemindo:
         plugin.load_event('OnBluemindoStarted', widgets)
         gtk_main()
 
-#-- main {
+    def show_volume_window(self, widget):
+        if self.show_volume:
+            # Close the window
+            self.show_volume.destroy()
+            self.show_volume = False
+        else:
+            # Create the popup window and place it near the cursor
+            volume_widg = glade_XML('../data/glade/volumecontrol.glade')
+            main_window = self.widgets.get_widget('window1')
+            volume_window = volume_widg.get_widget('window1')
+            self.show_volume = volume_window
+
+            x0, y0 = main_window.get_position()
+            x1, y1 = main_window.get_pointer()
+            volume_window.move((x0 + x1), (y0 + y1 + 30))
+
+            volume_widg.get_widget('vscale1').set_value(self.volume * 100.0)
+
+            def more_volume(widget):
+                # Add a level to the vertical scale
+                volume = self.volume + 0.1
+                volume_widg.get_widget('vscale1').set_value(volume * 100.0)
+                self.change_volume(volume)
+
+            def less_volume(widget):
+                # Delete a level to the vertical scale
+                volume = self.volume - 0.1
+                volume_widg.get_widget('vscale1').set_value(volume * 100.0)
+                self.change_volume(volume)
+
+            def adapt_volume(widget, gtkscroll, value):
+                # Adapt the level with the vertical scale
+                volume = (value / 100.0)
+                self.change_volume(volume)
+
+            # GTK handlers
+            volume_widg.get_widget('button-more').connect(
+                                   'clicked', more_volume)
+            volume_widg.get_widget('button-less').connect(
+                                   'clicked', less_volume)
+            volume_widg.get_widget('vscale1').connect(
+                                   'change-value', adapt_volume)
+
+    def change_volume(self, volume):
+        # Verify the volume
+        if volume < 0.0:
+            volume = 0.0
+        elif volume > 1.0:
+            volume = 1.0
+
+        self.volume = volume
+
+        # Send the new volume to Gstreamer
+        player = gst.getplayer()
+        player.set_property('volume', volume)
+
+        # Change the icon
+        if volume > 0.66:
+            img = '../data/image/audio-volume-high.png'
+        elif volume > 0.33:
+            img = '../data/image/audio-volume-medium.png'
+        elif volume > 0:
+            img = '../data/image/audio-volume-low.png'
+        else:
+            img = '../data/image/audio-volume-muted.png'
+
+        self.widgets.get_widget('tool-volume-img').set_from_file(img)
+
+        # Save the new volume level
+        configfile = ConfigParser.ConfigParser()
+        _file_ = join(config.confdir, 'Bluemindo.cfg')
+
+        if exists(_file_):
+            configfile.read(_file_)
+
+            if configfile.has_section('Window'):
+                configfile.set('Window', 'width', configfile.get('Window',
+                                                                 'width'))
+                configfile.set('Window', 'height', configfile.get('Window',
+                                                                  'height'))
+                configfile.set('Window', 'x', configfile.get('Window', 'x'))
+                configfile.set('Window', 'y', configfile.get('Window', 'y'))
+        else:
+            configfile.add_section('Audio')
+            configfile.set('Audio', 'volume', volume)
+
+        configfile.write(open(_file_, 'w'))
 
 def main():
     bluemindo = Bluemindo()
    
 if __name__ == "__main__":
     main()
-
-#-- main }

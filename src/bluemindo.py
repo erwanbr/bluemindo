@@ -55,6 +55,7 @@ from atexit import register as atexit_register
 from gobject import threads_init, idle_add
 from gtk.glade import XML as glade_XML
 from gtk.gdk import pixbuf_new_from_file
+from gtk import ICON_SIZE_LARGE_TOOLBAR
 from os import remove
 from sys import argv, exit
 from socket import socket, AF_UNIX, SOCK_DGRAM, error as socket_error
@@ -78,12 +79,12 @@ if len(argv) > 1 and argv[1] in ('-h', '--help'):
      "Jump to the previous song in playlist\n"
     "--next\t\t\t\t"
      "Jump to the next song in playlist\n"
-    "--volume-more\t\t\t"
-     "Increase the volume\n"
-    "--volume-less\t\t\t"
-     "Decrease the volume\n"
+    "--volume-more [STEP]\t\t"
+     "Increase the volume, you can specify a step (0 > 100)\n"
+    "--volume-less [STEP]\t\t"
+     "Decrease the volume, you can specify a step (0 > 100)\n"
     "--volume=VOLUME\t\t\t"
-     "Set the volume: 0.0 > 1.0\n"
+     "Set the volume: 0 > 100\n"
     "--quit, --plunge\t\t"
      "Quit Bluemindo")
     exit(0)
@@ -118,7 +119,12 @@ class Bluemindo:
                     # order to send the user's request
                     client = socket(AF_UNIX, SOCK_DGRAM)
                     client.connect(SOCKET_NAME)
-                    client.send(argv[1])
+
+                    # Send two args instead of just one
+                    if len(argv) == 3:
+                        client.send(argv[1] + ' ' + argv[2])
+                    else:
+                        client.send(argv[1])
 
                     client.close()
                 except socket_error, error:
@@ -149,10 +155,10 @@ class Bluemindo:
                         idle_add(plugin.load_event, 'OnNextPressed')
                     elif datagram == '--previous':
                         idle_add(plugin.load_event, 'OnPreviousPressed')
-                    elif datagram == '--volume-more':
-                        self.volume_more()
-                    elif datagram == '--volume-less':
-                        self.volume_less()
+                    elif datagram.startswith('--volume-more'):
+                        self.volume_more(datagram)
+                    elif datagram.startswith('--volume-less'):
+                        self.volume_less(datagram)
                     elif datagram.startswith('--volume='):
                         self.volume_set(datagram.split('=')[1])
                     elif datagram in ('--quit', '--plunge'):
@@ -222,6 +228,43 @@ class Bluemindo:
         self.volume = volume
         self.change_volume(volume)
 
+        # This function changes views to `only player` or normal
+        self.has_left_panel = False
+        vbox = widgets.get_widget('vbox2')
+
+        def change_view(widget, view):
+            if view == 'player':
+                if vbox.get_property('visible'):
+                    vbox.hide()
+                    self.has_left_panel = True
+                widgets.get_widget('vpaned1').hide()
+                widgets.get_widget('toolbar4').hide()
+
+                window = widgets.get_widget('window1')
+                width = window.get_size()[0]
+                window.resize(width, 120)
+
+            elif view == 'all':
+                if self.has_left_panel:
+                    vbox.show()
+                widgets.get_widget('vpaned1').show()
+                widgets.get_widget('toolbar4').show()
+
+                window = widgets.get_widget('window1')
+                width = window.get_size()[0]
+                window.resize(width, 240)
+
+        radio_player = widgets.get_widget('view-player')
+        radio_all = widgets.get_widget('view-all')
+
+        # Activate menu items
+        radio_player.set_group(radio_all)
+        radio_all.set_active(True)
+        radio_player.set_active(False)
+
+        radio_player.connect('activate', change_view, 'player')
+        radio_all.connect('activate', change_view, 'all')
+
         widgets.get_widget('tool-volume').connect('clicked',
                                                   self.show_volume_window)
 
@@ -240,6 +283,9 @@ class Bluemindo:
         widgets.get_widget('tool-savelyrics').connect('clicked',
                                               handler.on_tool_savelyrics)
 
+        widgets.get_widget('menu-show-fullscreen').connect('activate',
+                                                   handler.on_menu_fullscreen)
+
         widgets.get_widget('menu-refresh').connect('activate',
                                                    handler.on_menu_refresh)
         widgets.get_widget('menu-quit').connect('activate',
@@ -252,16 +298,28 @@ class Bluemindo:
         plugin.load_event('OnBluemindoStarted', widgets)
         gtk_main()
 
-    def volume_more(self):
-        volume = self.volume + 0.1
+    def volume_more(self, datagram):
+        is_step = datagram.split('--volume-more ')
+        if len(is_step) == 2:
+            step = float(is_step[1]) / 100.
+        else:
+            step = 0.1
+
+        volume = self.volume + step
         self.change_volume(volume)
 
-    def volume_less(self):
-        volume = self.volume - 0.1
+    def volume_less(self, datagram):
+        is_step = datagram.split('--volume-less ')
+        if len(is_step) == 2:
+            step = float(is_step[1]) / 100.
+        else:
+            step = 0.1
+
+        volume = self.volume - step
         self.change_volume(volume)
 
     def volume_set(self, volume):
-        self.change_volume(float(volume))
+        self.change_volume((float(volume) / 100.))
 
     def show_volume_window(self, widget):
         if self.show_volume:
@@ -321,15 +379,16 @@ class Bluemindo:
 
         # Change the icon
         if volume > 0.66:
-            img = '../data/image/audio-volume-high.png'
+            img = 'stock_volume-max'
         elif volume > 0.33:
-            img = '../data/image/audio-volume-medium.png'
+            img = 'stock_volume-med'
         elif volume > 0:
-            img = '../data/image/audio-volume-low.png'
+            img = 'stock_volume-min'
         else:
-            img = '../data/image/audio-volume-muted.png'
+            img = 'stock_volume-mute'
 
-        self.widgets.get_widget('tool-volume-img').set_from_file(img)
+        self.widgets.get_widget('tool-volume-img').set_from_icon_name(img,
+                                ICON_SIZE_LARGE_TOOLBAR)
 
         # Save the new volume level
         configfile = ConfigParser.ConfigParser()

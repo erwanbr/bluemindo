@@ -31,25 +31,22 @@ from os import listdir
 class PluginsLoader:
     def __init__(self):
         self.signals = {
-            'OnBluemindoStarted':        list(), # Args: 'glade'
-            'OnBluemindoWindowClosed':   list(), # Args:
-            'OnBluemindoQuitted':        list(), # Args:
-            'OnMenuRefreshPressed':      list(), # Args: 'glade'
-            'OnToolLyricsPressed':       list(), # Args:
-            'OnToolReloadLyricsPressed': list(), # Args:
-            'OnToolSaveLyricsPressed':   list(), # Args:
-            'OnModuleConfiguration':     list(), # Args: 'module'
-            'OnStatusIconAnswer':        list(), # Args: 'status_icon_id'
-            'OnPlaylistContentAnswer':   list(), # Args: 'playlist'
-            'OnSongSelected':            list(), # Args: 'title', 'album', 'artist', 'track', 'length', 'file'
-            'OnAlbumSelected':           list(), # Args: 'album', 'artist', 'songs_list'
-            'OnArtistSelected':          list(), # Args: 'artist', 'songs_list'
-            'OnPreviousPressed':         list(), # Args:
-            'OnStopPressed':             list(), # Args:
-            'OnPlayPressed':             list(), # Args:
-            'OnNextPressed':             list(), # Args:
-            'OnPlayPressedWithoutQueue': list(), # Args:
-            'OnPlayNewSong':             list()  # Args: ('title', 'album', 'artist', 'track', 'length', 'file')
+            'OnBluemindoStarted':        list(), # When: Bluemindo is starting                  Args: glade
+            'OnBluemindoWindowClosed':   list(), # When: Bluemindo's main window is closed      Args:
+            'OnBluemindoQuitted':        list(), # When: Bluemindo is quitted                   Args:
+            'OnMenuRefreshPressed':      list(), # When: Refresh database is requested          Args: glade
+            'OnToolLyricsPressed':       list(), # When: Lyrics button is pressed               Args:
+            'OnToolReloadLyricsPressed': list(), # When: Reload lyrics button is pressed        Args:
+            'OnToolSaveLyricsPressed':   list(), # When: Save lyrics button is pressed          Args:
+            'OnModuleConfiguration':     list(), # When: A module is waiting for configuration  Args: (module, confglade)
+            'OnModuleConfigurationSave': list(), # When: Exit from module's configuration       Args:
+            'OnStatusIconAnswer':        list(), # When: We send the gtk.StatusIcon             Args: status_icon_id
+            'OnPreviousPressed':         list(), # When: Previous is pressed                    Args:
+            'OnStopPressed':             list(), # When: Stop is pressed                        Args:
+            'OnPlayPressed':             list(), # When: Play is pressed                        Args:
+            'OnNextPressed':             list(), # When: Next is pressed                        Args:
+            'OnPlayPressedWithoutQueue': list(), # When: Play is pressed with an empty playlist Args:
+            'OnPlayNewSong':             list()  # When: A new song have to be launched         Args: (track, title, artist, album, genre, length, filename, reallength)
             }
         self.plugins = []
         self.conflist = {}
@@ -66,9 +63,11 @@ class PluginsLoader:
                     obj = cls(self)
                     self.plugins.append(obj.plugin)
                 except Exception, error:
+                    print ''
                     print 'Module `%s` could not start.' % file_
                     print '---------'
                     print error
+                    print ''
 
     def connect(self, signal, function):
         # Connect a signal with a module's function
@@ -93,16 +92,17 @@ class PluginsLoader:
 
     def configure(self):
         # Create the configuration GUI
-        widgets = glade_XML('../data/glade/prefswindow.glade', 'window1',
+        self.widgets = glade_XML('../data/glade/prefswindow.glade', 'window1',
                             domain='bluemindo')
-        window = widgets.get_widget('window1')
+        window = self.widgets.get_widget('window1')
         window.set_position(WIN_POS_CENTER_ALWAYS)
         window.set_title(_('Preferences'))
-        widgets.get_widget('button-validate').connect('clicked', self.close,
-                                                      window)
+        window.connect('delete_event', self.on_window_close)
+        self.widgets.get_widget('button-validate').connect('clicked', self.close,
+                                                           window)
 
         liststore = ListStore(gPixbuf, gString)
-        treeview = widgets.get_widget('treeview1')
+        treeview = self.widgets.get_widget('treeview1')
         treeview.set_model(liststore)
 
         column = TreeViewColumn()
@@ -127,18 +127,27 @@ class PluginsLoader:
                     icon = treeview.render_icon(stock_id=modules['logo'],
                                                 size=ICON_SIZE_LARGE_TOOLBAR,
                                                 detail=None)
-                
-                title = '<b>%s</b>\n<i>%s</i>' % (modules['name'],
-                                                  modules['description'])
+
+                title = '<b>%s</b>' % modules['name']
+
                 self.conflist[title] = modules
                 liststore.append((icon, title))
 
+    def on_window_close(self, widget, event):
+        # Save configuration
+        self.load_event('OnModuleConfigurationSave')
+
     def close(self, widget, window):
+        # Save configuration
+        self.load_event('OnModuleConfigurationSave')
         window.destroy()
 
     def openconf(self, treeview, path, column):
+        # Save configuration
+        self.load_event('OnModuleConfigurationSave')
+
         (mod, iter_) = treeview.get_selection().get_selected()
         name = mod.get_value(iter_, 1)
         module = self.conflist[name]['name']
         
-        self.load_event('OnModuleConfiguration', module)
+        self.load_event('OnModuleConfiguration', (module, self.widgets))

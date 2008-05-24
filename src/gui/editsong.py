@@ -19,9 +19,12 @@
 #    along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 from gettext import gettext as _
-from gtk import MessageDialog, DIALOG_MODAL, MESSAGE_INFO, BUTTONS_OK
+from gtk import (MessageDialog, DIALOG_MODAL, MESSAGE_INFO, BUTTONS_OK,
+                 WIN_POS_CENTER_ALWAYS)
 from gtk.glade import XML as glade_XML
 import tagpy
+
+from common.sqlite import SQLite
 
 class EditSong:
     def __init__(self, glade, gst):
@@ -42,38 +45,59 @@ class EditSong:
             xml = glade_XML('../data/glade/editsongwindow.glade', 'window1',
                             domain='bluemindo')
             window = xml.get_widget('window1')
+            window.set_position(WIN_POS_CENTER_ALWAYS)
             window.set_title(_('Edit a song - Bluemindo'))
         
             xml.get_widget('label2').set_alignment(0, 0.5)
             xml.get_widget('label4').set_alignment(0, 0.5)
             xml.get_widget('label5').set_alignment(0, 0.5)
             xml.get_widget('label6').set_alignment(0, 0.5)
+            xml.get_widget('label8').set_alignment(0, 0.5)
 
             xml.get_widget('entry1').set_text(self.tags.title)
             xml.get_widget('entry2').set_text(self.tags.artist)
             xml.get_widget('entry3').set_text(self.tags.album)
+            xml.get_widget('entry6').set_text(self.tags.genre)
             xml.get_widget('entry4').set_text(cur)
             xml.get_widget('spinbutton1').set_value(self.tags.track)
 
             # GTK handlers
-            xml.get_widget('button-validate').connect('clicked',
-                                                      self.valid_song, xml)
+            xml.get_widget('button-validate').connect(
+                           'clicked', self.valid_song, xml, cur,
+                           (xml.get_widget('entry1'), xml.get_widget('entry2'),
+                            xml.get_widget('entry3'), xml.get_widget('entry6'),
+                            xml.get_widget('spinbutton1')
+                           ))
             xml.get_widget('button-cancel').connect('clicked', self.quit, xml)
 
-    def valid_song(self, widget, glade):
+    def valid_song(self, widget, gld, cr, (title, artist, album, genre, track)):
         # Write edited tags
-        glade.get_widget('window1').destroy()
-    
-        self.tags.title = glade.get_widget('entry1').get_text()
-        self.tags.artist = glade.get_widget('entry2').get_text()
-        self.tags.album = glade.get_widget('entry3').get_text()
-        self.tags.track = int(glade.get_widget('spinbutton1').get_value())
+        gld.get_widget('window1').destroy()
+
+        self.tags.title = title.get_text()
+        self.tags.artist = artist.get_text()
+        self.tags.album = album.get_text()
+        self.tags.genre = genre.get_text()
+        self.tags.track = int(track.get_value())
 
         self.filetag.save()
 
+        sqlite = SQLite()
+        sqlite.execute('update songs set title ="%(title)s", '
+                       'artist ="%(artist)s", album ="%(album)s", '
+                       'genre ="%(genre)s", track ="%(track)s" where '
+                       'filename ="(%(filename)s"' %
+                       {'title': self.tags.title,
+                        'artist': self.tags.artist,
+                        'album': self.tags.album,
+                        'genre': self.tags.genre,
+                        'track': self.tags.track,
+                        'filename': cr
+                       })
+        sqlite.close()
+
         msgbox = MessageDialog(None, DIALOG_MODAL, MESSAGE_INFO, BUTTONS_OK,
-                               _('Audio tags written. You should actualise '
-                                 'your songs base for see.'))
+                               _('Audio tags written and database uploaded!'))
         msgbox.set_title(_('Information.'))
         msgbox.run()
         msgbox.destroy()

@@ -51,7 +51,7 @@ class Player:
 
         plugin.connect('OnBluemindoStarted', self.loadplugin)
         plugin.connect('OnModuleConfiguration', self.loadconfig)
-        plugin.connect('OnPlaylistContentAnswer', self.get_playlist)
+        plugin.connect('OnModuleConfigurationSave', self.saveconfig)
         plugin.connect('OnPreviousPressed', self.handler_previous)
         plugin.connect('OnStopPressed', self.handler_stop)
         plugin.connect('OnPlayPressed', self.handler_play)
@@ -79,14 +79,16 @@ class Player:
             makedirs(self.plugin_data)
 
         self.gst = GStreamer()
-        self._plist = None
 
         self.functions = Functions()
         self.config = config
 
+        self.is_in_config = False
+
     def loadplugin(self, glade):
         self.glade = glade
-        
+        self.new_album_state = None
+
         self.repeat = glade.get_widget('tool-repeat')
         self.tool = glade.get_widget('toolbar2')
         self.tool.hide()
@@ -96,6 +98,8 @@ class Player:
 
         alb_btn = glade.get_widget('button1')
         alb_btn.connect('clicked', self.on_album_clicked)
+        alb_btn.connect('enter', self.on_album_enter)
+        alb_btn.connect('leave', self.on_album_leave)
 
         glade.get_widget('label2').set_alignment(0, 0.5)
         glade.get_widget('label3').set_alignment(0, 0.5)
@@ -107,6 +111,46 @@ class Player:
         # Jump to another place in the song
         seconds = int(value)
         self.gst.seek(seconds)
+
+    def on_album_enter(self, widget):
+        # Retrieve album and artist
+        artist = self.glade.get_widget('label2').get_text()
+        album = self.glade.get_widget('label3').get_text()
+
+        artist.replace('&amp;', '&')
+        album.replace('&amp;', '&').replace('<i>', '').replace('</i>', '')
+
+        # Test if we have succeeded
+        if artist and album:
+            # Create a popup window with the album cover
+            widg = glade_XML('../data/glade/albumpreview.glade')
+            main_window = widg.get_widget('window1')
+            self.new_album_state = main_window
+
+            # Position
+            x0, y0 = main_window.get_position()
+            x1, y1 = main_window.get_pointer()
+            main_window.move((x0 + x1 + 5), (y0 + y1 + 5))
+
+            # Add the album cover
+            pimg = widg.get_widget('image1')
+            _file = join(self.plugin_data, self.functions.get_hash(album,
+                                                                   artist)
+                                                                  + '.covers')
+            if exists(_file):
+                image = [_file, 290]
+            else:
+                image = ['../data/image/logo_head_big.png', 285]
+
+            # Change image from pixbuf
+            pixbuf = pixbuf_new_from_file(image[0])
+            pixbuf = pixbuf.scale_simple(image[1], image[1], INTERP_BILINEAR)
+            pimg.set_from_pixbuf(pixbuf)
+
+    def on_album_leave(self, widget):
+        # Delete the popup window if exists
+        if self.new_album_state:
+            self.new_album_state.destroy()
 
     def on_album_clicked(self, widget):
         # Change album artwork
@@ -135,7 +179,8 @@ class Player:
                 if not file_ == None:
 
                     _file = join(self.plugin_data,
-                                 self.functions.get_hash(album, artist) + '.covers')
+                                 self.functions.get_hash(album,
+                                                         artist) + '.covers')
                     if isfile(_file):
                         remove(_file)
 
@@ -150,11 +195,13 @@ class Player:
         self.gst.stop()
 
         # If the playlist is not empty
-        if len(self._plist) > 0:
+        playlist = self.glade.get_widget('treeview2').get_model()
+        
+        if len(playlist) > 0:
             n = 0
             id_in_playlist = 0
-            for song in self._plist:
-                if song[5] == cur:
+            for song in playlist:
+                if song[6] == cur:
                     id_in_playlist = n
                 n = n + 1
 
@@ -164,46 +211,48 @@ class Player:
             # Load the previous song
             if _n < _p and self.repeat.get_active():
                 self.instance_plugin.load_event('OnPlayNewSong',
-                                              self._plist[len(self._plist) - 1])
+                                              playlist[len(playlist) - 1])
             # Don't do anything
             elif _n < _p and not self.repeat.get_active():
                 pass
             # Load the previous song
             else:
                 self.instance_plugin.load_event('OnPlayNewSong',
-                                              self._plist[id_in_playlist - 1])
+                                                playlist[_n])
         else:
             # The playlist is empty but we want another song
             self.instance_plugin.load_event('OnPlayPressedWithoutQueue')
 
     def handler_next(self):
         # Handle next button
-        cur =  self.gst.getnow()
+        cur = self.gst.getnow()
         self.gst.stop()
 
         # If the playlist is not empty
-        if len(self._plist) > 0:
+        playlist = self.glade.get_widget('treeview2').get_model()
+
+        if len(playlist) > 0:
             n = 0
             id_in_playlist = 0
-            for song in self._plist:
-                if song[5] == cur:
+            for song in playlist:
+                if song[6] == cur:
                     id_in_playlist = n
                 n = n + 1
 
-            _p = len(self._plist) - 1
+            _p = len(playlist) - 1
             _n = id_in_playlist + 1
 
             # Load the next song
             if _n > _p and self.repeat.get_active():
                 self.instance_plugin.load_event('OnPlayNewSong',
-                                              self._plist[0])
+                                              playlist[0])
             # Don't do anything
             elif _n > _p and not self.repeat.get_active():
                 pass
             # Load the next song
             else:
                 self.instance_plugin.load_event('OnPlayNewSong',
-                                              self._plist[id_in_playlist + 1])
+                                                playlist[_n])
         else:
             # The playlist is empty but we want another song
             self.instance_plugin.load_event('OnPlayPressedWithoutQueue')
@@ -240,24 +289,24 @@ class Player:
     def handler_play_new_song(self, song):
         # Load a new song
         self.tool.show()
+        self.glade.get_widget('toolbutton1').set_expand(True)
         self.glade.get_widget('tool-play').set_stock_id(STOCK_MEDIA_PAUSE)
-        self.glade.get_widget('label1').set_markup('<b>%s</b>' % song[0])
+        self.glade.get_widget('label1').set_markup('<b>%s</b>' % song[1])
         self.glade.get_widget('label2').set_markup('<i>%s</i>' % song[2])
-        self.glade.get_widget('label3').set_text(song[1])
+        self.glade.get_widget('label3').set_text(song[3])
         self.glade.get_widget('label5').set_text('00:00')
-        self.glade.get_widget('label6').set_text(' - ' +
-                                        self.functions.great_length(song[4]))
+        self.glade.get_widget('label6').set_text(' - ' + song[5])
 
         # Start the timer
         timeout_add(500, self.scale_timer)
 
         # Download the cover
         pythread(None, self.download_cover, None,
-                 (song[1], song[0], song[2]), {}).start()
+                 (song[3], song[1], song[2]), {}).start()
 
         # Start Gstreamer
-        self.gst.playpause(song[5])
-        self.current_playing_file(song[2] + ' - ' + song[0])
+        self.gst.playpause(song[6])
+        self.current_playing_file(song[2] + ' - ' + song[1])
 
     def scale_timer(self):
         # This function updates the seek bar
@@ -275,10 +324,6 @@ class Player:
         if state == 'NULL':
             self.handler_next()
 
-    def get_playlist(self, playlist):
-        # Return the playlist
-        self._plist = playlist
-
     def download_cover(self, album, title, artist):
         # Download an album cover via Amazon and store it into `datadir`
         # If we cannot find any cover, we show the beautiful Bluemindo's
@@ -295,14 +340,16 @@ class Player:
         if _title == self.default_title:
             self.glade.get_widget('window1').set_title(
                 'Bluemindo [ ' + title + ' - ' + artist + ' ]')
+        else:
+            self.glade.get_widget('window1').set_title('Bluemindo')
 
         if _artwork == self.default_artwork and not isfile(_file):
             try:
                 amazonresult = amazonsearch(album.encode('latin1') + ' ' +
                                             artist.encode('latin1'),
                                             product_line='music')
-            except ExpatError, error:
-                print 'ExpatError in PyAmazon.\n%s' % error
+            except ExpatError:
+                # This is an ExpatError in PyAmazon, not in Bluemindo O:-)
                 amazonresult = 'noresult'
 
             if not amazonresult == 'noresult':
@@ -331,60 +378,68 @@ class Player:
         file_.write(data)
         file_.close()
 
-    def loadconfig(self, module):
-        if module == self.plugin['name']:
+    # This function shows the configuration and interface
+    def loadconfig(self, (module, confglade)):
+        if module == self.plugin['name'] and not self.is_in_config:
+            # Load the glade and put the vertical box in the module's
+            # configuration one
+            widgets = glade_XML('modules/player.glade',
+                                'vbox1', domain='bluemindo')
+
+            hbox = confglade.get_widget('hbox1')
+
+            try:
+                kids = hbox.get_children()
+                hbox.remove(kids[2])
+            except:
+                pass
+
+            hbox.add(widgets.get_widget('vbox1'))
+
+            self.is_in_config = widgets
+
             self.configfile.read(join(self.plugin_conf, self.configfile_))
             form0 = self.configfile.get(self.plugin['name'], 'artwork')
             form1 = self.configfile.get(self.plugin['name'], 'title')
 
-            widgets = glade_XML('modules/player.glade', 'window1',
-                                domain='bluemindo')
-            
-            window = widgets.get_widget('window1')
-            window.set_position(WIN_POS_CENTER_ALWAYS)
-            window.set_title(_('Player preferences'))
-            
-            widgets.get_widget('label2').set_alignment(0, 0.5)
-            widgets.get_widget('label3').set_alignment(0, 0.5)
-            
-            chkbox0 = widgets.get_widget('checkbutton1')
-            chkbox1 = widgets.get_widget('checkbutton3')
-
             if form0 == self.default_artwork:
-                chkbox0.set_active(True)
-            else:
-                chkbox0.set_active(False)
+                widgets.get_widget('checkbutton1').set_active(True)
 
             if form1 == self.default_title:
-                chkbox1.set_active(True)
-            else:
-                chkbox1.set_active(False)
+                widgets.get_widget('checkbutton3').set_active(True)
 
-            widgets.get_widget('button-validate').connect('clicked',
-                                                          self.writeconfig,
-                                                          window, chkbox0,
-                                                          chkbox1)
+    # This function saves the configuration
+    def saveconfig(self):
+        if self.is_in_config:
+            try:
+                chkbox0 = self.is_in_config.get_widget('checkbutton1')
+                chkbox1 = self.is_in_config.get_widget('checkbutton3')
+                widgets_retrieved = True
+            except:
+                widgets_retrieved = False
 
-    def writeconfig(self, widget, window, chkbox0, chkbox1):
-        window.hide()
-        form0 = chkbox0.get_active()
-        form1 = chkbox1.get_active()
+            if widgets_retrieved:
+                self.is_in_config = False
 
-        try:
-            self.configfile.add_section(self.plugin['name'])
-        except:
-            pass
-        
-        self.configfile.set(self.plugin['name'], 'artwork', form0)
-        self.configfile.set(self.plugin['name'], 'title', form1)
+                try:
+                    self.configfile.add_section(self.plugin['name'])
+                except:
+                    pass
 
-        self.configfile.write(open(join(self.plugin_conf, self.configfile_),
-                                   'w'))
+                form0 = chkbox0.get_active()
+                form1 = chkbox1.get_active()
 
+                self.configfile.set(self.plugin['name'], 'artwork', form0)
+                self.configfile.set(self.plugin['name'], 'title', form1)
+
+                self.configfile.write(open(join(self.plugin_conf,
+                                                self.configfile_), 'w'))
+
+    # This function writes a default configuration
     def write_default_config(self):
         self.configfile.add_section(self.plugin['name'])
-        self.configfile.set(self.plugin['name'], 'artwork',
-                            self.default_artwork)
+        self.configfile.set(self.plugin['name'],
+                            'artwork', self.default_artwork)
         self.configfile.set(self.plugin['name'], 'title', self.default_title)
 
         self.configfile.write(open(join(self.plugin_conf, self.configfile_),

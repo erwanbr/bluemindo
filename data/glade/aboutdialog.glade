@@ -12,7 +12,7 @@
     <property name="has_separator">False</property>
     <property name="program_name">Bluemindo</property>
     <property name="version">trunk</property>
-    <property name="copyright">Copyright © 2007 Erwan Briand</property>
+    <property name="copyright">Copyright © 2007-2008 Erwan Briand</property>
     <property name="comments" translatable="yes">A really simple and powerful audio player in GTK.</property>
     <property name="website">http://bluemindo.codingteam.net</property>
     <property name="license">                    GNU GENERAL PUBLIC LICENSE
@@ -690,7 +690,13 @@ the library.  If this is what you want to do, use the GNU Lesser General
 Public License instead of this License.  But first, please read
 &lt;http://www.gnu.org/philosophy/why-not-lgpl.html&gt;.
 </property>
-    <property name="authors">Erwan Briand &lt;xbright2005@gmail.com&gt;</property>
+    <property name="authors">Erwan Briand &lt;erwan@codingteam.net&gt;
+
+Contributors:
+* Vincent Berset &lt;msieurhappy@gmail.com&gt;
+* Thibaut Girka &lt;thibaut.girka@gmail.com&gt;
+* Anaël Verrier &lt;elghinn@free.fr&gt;
+</property>
     <property name="artists">Thomas Julien &lt;terr1enrun@gmail.com&gt;</property>
     <child internal-child="vbox">
       <widget class="GtkVBox" id="dialog-vbox1">

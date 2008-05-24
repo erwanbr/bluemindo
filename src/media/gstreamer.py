@@ -88,7 +88,7 @@ class GStreamer(object):
 
     def launch(self, song):
         # Launch a song by URI
-        self.player.set_property('uri', "file://" + song)
+        self.player.set_property('uri', 'file://' + song)
         self.player.set_state(gst.STATE_PLAYING)
         self.nowplaying = song
         self.status = 'PLAYING'

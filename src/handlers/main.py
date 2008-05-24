@@ -29,6 +29,17 @@ class MainHandlers:
         self.widgets = widgets
         self.gst = gst
         self.functions = Functions()
+        self.fullscreen = False
+
+    def on_menu_fullscreen(self, widget):
+        widget.set_active(not self.fullscreen)
+
+        if self.fullscreen:
+            self.widgets.get_widget('window1').unfullscreen()
+        else:
+            self.widgets.get_widget('window1').fullscreen()
+
+        self.fullscreen = not self.fullscreen
 
     def on_menu_refresh(self, widget):
         self.plugin.load_event('OnMenuRefreshPressed', self.widgets)

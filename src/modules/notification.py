@@ -64,23 +64,26 @@ class Notification:
         
         self.functions = Functions()
 
+        self.is_in_config = False
+
     def handler_statusicon(self, sti):
         self.tray = sti
 
     def handler_play_new_song(self, song):
-        title = song[0]
+        track = song[0]
+        title = song[1]
         artist = song[2]
-        album = song[1]
-        track = song[3]
-        length = song[4]
+        album = song[3]
+        genre = song[4]
+        length = song[5]
 
         def parse(str_):
             str_ = str_replace(str_, '{title}', title)
             str_ = str_replace(str_, '{artist}', artist)
             str_ = str_replace(str_, '{album}', album)
             str_ = str_replace(str_, '{track}', str(track))
-            str_ = str_replace(str_, '{length}',
-                                    str(self.functions.great_length(length)))
+            str_ = str_replace(str_, '{length}', length)
+            str_ = str_replace(str_, '{genre}', genre)
 
             return str_
         
@@ -127,36 +130,44 @@ class Notification:
 
         self.notif.show()
 
-    def loadconfig(self, module):
-        if module == self.plugin['name']:
+    # This function shows the configuration and interface
+    def loadconfig(self, (module, confglade)):
+        if module == self.plugin['name'] and not self.is_in_config:
+            # Load the glade and put the vertical box in the module's
+            # configuration one
+            widgets = glade_XML('modules/notification.glade',
+                                'vbox1', domain='bluemindo')
+
+            hbox = confglade.get_widget('hbox1')
+
+            try:
+                kids = hbox.get_children()
+                hbox.remove(kids[2])
+            except:
+                pass
+
+            hbox.add(widgets.get_widget('vbox1'))
+
+            self.is_in_config = widgets
+
             try:
                 self.configfile.read(join(self.plugin_conf, self.configfile_))
                 form0 = self.configfile.get(self.plugin['name'], 'title')
                 form1 = self.configfile.get(self.plugin['name'], 'text')
                 form2 = self.configfile.get(self.plugin['name'], 'timeout')
+
                 file_exist = True
             except:
                 file_exist = False
 
-            widgets = glade_XML('modules/notification.glade', 'window1',
-                                domain='bluemindo')
-            
-            window = widgets.get_widget('window1')
-            window.set_position(WIN_POS_CENTER_ALWAYS)
-            window.set_title(_('Notification preferences'))
-            
-            widgets.get_widget('label2').set_alignment(0, 0.5)
-            widgets.get_widget('label4').set_alignment(0, 0.5)
-            widgets.get_widget('label5').set_alignment(0, 0.5)
-            widgets.get_widget('label6').set_alignment(0, 0.5)
-        
             widgets.get_widget('label6').set_markup(
                 _('Available tags:\n <b><tt>{title}</tt></b> - '
                   'Insert the title\n <b><tt>{artist}</tt></b> - '
                   'Insert the artist\n <b><tt>{album}</tt></b> - '
                   'Insert the album\n <b><tt>{track}</tt></b> - '
                   'Insert the track number\n <b><tt>{length}</tt></b> - '
-                  'Insert the length'))
+                  'Insert the length\n <b><tt>{genre}</tt></b> - '
+                  'Insert the genre'))
 
             textentry = widgets.get_widget('entry1')
             spinbutton = widgets.get_widget('spinbutton1')
@@ -170,35 +181,45 @@ class Notification:
                 spinbutton.set_value(float(form2))
                 textview.set_text(form1)
 
-            widgets.get_widget('button-validate').connect('clicked',
-                                                          self.writeconfig,
-                                                          window, textentry,
-                                                          spinbutton, textview)
+    # This function saves the configuration
+    def saveconfig(self):
+        if self.is_in_config:
+            try:
+                textentry = widgets.get_widget('entry1')
+                spinbutton = widgets.get_widget('spinbutton1')
+                textview = widgets.get_widget('textview1')
 
-    def writeconfig(self, widget, window, textentry, spinbutton, textview):
-        window.hide()
-        form0 = textentry.get_text()
-        form1 = textview.get_text(textview.get_start_iter(),
-                                  textview.get_end_iter())
-        form2 = spinbutton.get_value()
+                form0 = textentry.get_text()
+                form1 = textview.get_text(textview.get_start_iter(),
+                                          textview.get_end_iter())
+                form2 = spinbutton.get_value()
 
-        try:
-            self.configfile.add_section(self.plugin['name'])
-        except:
-            pass
-        self.configfile.set(self.plugin['name'], 'title', form0)
-        self.configfile.set(self.plugin['name'], 'text', form1)
-        self.configfile.set(self.plugin['name'], 'timeout', form2)
+                widgets_retrieved = True
+            except:
+                widgets_retrieved = False
 
-        self.configfile.write(open(join(self.plugin_conf, self.configfile_),
-                                   'w'))
+            if widgets_retrieved:
+                self.is_in_config = False
 
+                try:
+                    self.configfile.add_section(self.plugin['name'])
+                except:
+                    pass
+
+                self.configfile.set(self.plugin['name'], 'title', form0)
+                self.configfile.set(self.plugin['name'], 'text', form1)
+                self.configfile.set(self.plugin['name'], 'timeout', form2)
+
+                self.configfile.write(open(join(self.plugin_conf,
+                                                self.configfile_), 'w'))
+
+    # This function writes the default configuration
     def write_default_config(self):
         self.configfile.add_section(self.plugin['name'])
         self.configfile.set(self.plugin['name'], 'title', self.default_title)
         self.configfile.set(self.plugin['name'], 'text', self.default_text)
-        self.configfile.set(self.plugin['name'], 'timeout',
-                            self.default_timeout)
+        self.configfile.set(self.plugin['name'],
+                                        'timeout', self.default_timeout)
 
-        self.configfile.write(open(join(self.plugin_conf, self.configfile_),
-                                   'w'))
+        self.configfile.write(open(join(self.plugin_conf,
+                                        self.configfile_), 'w'))

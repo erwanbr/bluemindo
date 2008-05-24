@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 
 #  Bluemindo
-#  config.py
+#  functions.py
 
 #    Bluemindo: A really simple and powerfull audio player in GTK.
 #    Copyright (C) 2007-2008  Erwan Briand

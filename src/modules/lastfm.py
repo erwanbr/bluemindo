@@ -20,7 +20,7 @@
 
 from gettext import gettext as _
 from gtk import WIN_POS_CENTER_ALWAYS
-from threading import Thread as pythread
+from thread import start_new_thread
 from base64 import b64decode, b64encode
 from gtk.glade import XML as glade_XML
 from os.path import join, isdir, isfile, expanduser
@@ -40,6 +40,7 @@ class Lastfm:
                             'configurable': True})
 
         plugin.connect('OnModuleConfiguration', self.loadconfig)
+        plugin.connect('OnModuleConfigurationSave', self.saveconfig)
         plugin.connect('OnPlayNewSong', self.handler_play_new_song)
         
         config = ConfigLoader()
@@ -50,9 +51,10 @@ class Lastfm:
         self.configfile = ConfigParser.ConfigParser()
         self.configfile_ = self.plugin['name'] + '.cfg'
 
+        self.is_in_config = False
+
     def handler_play_new_song(self, song):
-        pythread(None, self.lasfm_query, None,
-                 (song[0], song[2], song[1], song[4]), {}).start()
+        start_new_thread(self.lasfm_query, (song[1], song[2], song[3], song[7]))
 
     def lasfm_query(self, title, artist, album, length):
         try:
@@ -78,50 +80,64 @@ class Lastfm:
             post = AudioScrobblerPost(form0, b64decode(form1))
             post(**track)
 
-    def loadconfig(self, module):
-        if module == self.plugin['name']:
+    # This function shows the configuration and interface
+    def loadconfig(self, (module, confglade)):
+        if module == self.plugin['name'] and not self.is_in_config:
+            # Load the glade and put the vertical box in the module's
+            # configuration one
+            widgets = glade_XML('modules/lastfm.glade',
+                                'vbox1', domain='bluemindo')
+
+            hbox = confglade.get_widget('hbox1')
+
+            try:
+                kids = hbox.get_children()
+                hbox.remove(kids[2])
+            except:
+                pass
+
+            hbox.add(widgets.get_widget('vbox1'))
+
+            self.is_in_config = widgets
+
             try:
                 self.configfile.read(join(self.plugin_conf, self.configfile_))
                 form0 = self.configfile.get(self.plugin['name'], 'username')
                 form1 = self.configfile.get(self.plugin['name'], 'password')
+
                 file_exist = True
             except:
                 file_exist = False
 
-            widgets = glade_XML('modules/lastfm.glade', 'window1',
-                                domain='bluemindo')
-            
-            window = widgets.get_widget('window1')
-            window.set_position(WIN_POS_CENTER_ALWAYS)
-            window.set_title(_('Last.fm preferences'))
-            
-            widgets.get_widget('label2').set_alignment(0, 0.5)
-            widgets.get_widget('label4').set_alignment(0, 0.5)
-            
-            field0 = widgets.get_widget('entry1')
-            field1 = widgets.get_widget('entry2')
-            
             if file_exist:
-                field0.set_text(form0)
-                field1.set_text(b64decode(form1))
+                self.is_in_config.get_widget('entry1').set_text(form0)
+                self.is_in_config.get_widget('entry2').set_text(b64decode(form1))
 
-            widgets.get_widget('button-validate').connect('clicked',
-                                                          self.writeconfig,
-                                                          window, field0,
-                                                          field1)
+    # This function saves the configuration
+    def saveconfig(self):
+        if self.is_in_config:
+            try:
+                field0 = self.is_in_config.get_widget('entry1')
+                field1 = self.is_in_config.get_widget('entry2')
+                widgets_retrieved = True
+            except:
+                widgets_retrieved = False
 
-    def writeconfig(self, widget, window, field0, field1):
-        window.hide()
-        form0 = field0.get_text()
-        form1 = field1.get_text()
+            if widgets_retrieved:
+                self.is_in_config = False
 
-        try:
-            self.configfile.add_section(self.plugin['name'])
-        except:
-            pass
-        self.configfile.set(self.plugin['name'], 'username', form0)
-        self.configfile.set(self.plugin['name'], 'password', b64encode(form1))
+                try:
+                    self.configfile.add_section(self.plugin['name'])
+                except:
+                    pass
 
-        self.configfile.write(open(join(self.plugin_conf, self.configfile_),
-                                   'w'))
-        chmod(join(self.plugin_conf, self.configfile_), 0600)
+                form0 = field0.get_text()
+                form1 = field1.get_text()
+
+                self.configfile.set(self.plugin['name'], 'username', form0)
+                self.configfile.set(self.plugin['name'],
+                                    'password', b64encode(form1))
+
+                self.configfile.write(open(join(self.plugin_conf,
+                                                self.configfile_), 'w'))
+                chmod(join(self.plugin_conf, self.configfile_), 0600)

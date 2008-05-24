@@ -42,6 +42,7 @@ class Lyrics:
 
         plugin.connect('OnBluemindoStarted', self.loadplugin)
         plugin.connect('OnModuleConfiguration', self.loadconfig)
+        plugin.connect('OnModuleConfigurationSave', self.saveconfig)
         plugin.connect('OnPlayNewSong', self.handler_play_new_song)
         plugin.connect('OnToolLyricsPressed', self.hideorshow)
         plugin.connect('OnToolReloadLyricsPressed', self.handler_reload_lyrics)
@@ -66,6 +67,8 @@ class Lyrics:
             makedirs(self.plugin_data)
 
         self.functions = Functions()
+        
+        self.is_in_config = False
 
     def loadplugin(self, glade):
         self.glade = glade
@@ -95,7 +98,7 @@ class Lyrics:
             self.toolbarplaylist.show()
 
     def handler_play_new_song(self, song):
-        title = song[0]
+        title = song[1]
         artist = song[2]
         pythread(None, self.download_lyrics, None, (title, artist), {}).start()
 
@@ -200,62 +203,81 @@ class Lyrics:
             file_.write(lyrics)
             file_.close()
 
-    def loadconfig(self, module):
-        if module == self.plugin['name']:
-            self.configfile.read(join(self.plugin_conf, self.configfile_))
-            form0 = self.configfile.get(self.plugin['name'], 'active')
-            form1 = self.configfile.get(self.plugin['name'], 'server')
+    # This function shows the configuration and interface
+    def loadconfig(self, (module, confglade)):
+        if module == self.plugin['name'] and not self.is_in_config:
+            # Load the glade and put the vertical box in the module's
+            # configuration one
+            widgets = glade_XML('modules/lyrics.glade',
+                                'vbox1', domain='bluemindo')
 
-            widgets = glade_XML('modules/lyrics.glade', 'window1',
-                                domain='bluemindo')
-            
-            window = widgets.get_widget('window1')
-            window.set_position(WIN_POS_CENTER_ALWAYS)
-            window.set_title(_('Lyrics preferences'))
-            
-            widgets.get_widget('label2').set_alignment(0, 0.5)
-            widgets.get_widget('label3').set_alignment(0, 0.5)
+            hbox = confglade.get_widget('hbox1')
 
-            combo = widgets.get_widget('combobox1')
-            chkbox = widgets.get_widget('checkbutton1')
+            try:
+                kids = hbox.get_children()
+                hbox.remove(kids[2])
+            except:
+                pass
 
-            if form1 == self.default_server:
-                combo.set_active(0)
-            elif form1 == 'lyrc.com.ar':
-                combo.set_active(1)
-            elif form1 == 'lyriki.com':
-                combo.set_active(2)
+            hbox.add(widgets.get_widget('vbox1'))
 
-            if form0 == self.default_active:
-                chkbox.set_active(True)
-            else:
-                chkbox.set_active(False)
+            self.is_in_config = widgets
 
-            widgets.get_widget('button-validate').connect('clicked',
-                                                          self.writeconfig,
-                                                          window, combo,
-                                                          chkbox)
+            try:
+                self.configfile.read(join(self.plugin_conf, self.configfile_))
+                form0 = self.configfile.get(self.plugin['name'], 'active')
+                form1 = self.configfile.get(self.plugin['name'], 'server')
 
-    def writeconfig(self, widget, window, combo, chkbox):
-        window.hide()
-        form0 = chkbox.get_active()
-        form1 = combo.get_model()[combo.get_active()][0]
+                file_exist = True
+            except:
+                file_exist = False
 
-        try:
-            self.configfile.add_section(self.plugin['name'])
-        except:
-            pass
-        
-        self.configfile.set(self.plugin['name'], 'active', form0)
-        self.configfile.set(self.plugin['name'], 'server', form1)
+            if file_exist:
+                combo = widgets.get_widget('combobox1')
+                chkbox = widgets.get_widget('checkbutton1')
 
-        self.configfile.write(open(join(self.plugin_conf, self.configfile_),
-                                   'w'))
+                if form1 == self.default_server:
+                    combo.set_active(0)
+                elif form1 == 'lyrc.com.ar':
+                    combo.set_active(1)
+                elif form1 == 'lyriki.com':
+                    combo.set_active(2)
 
+                if form0 == self.default_active:
+                    chkbox.set_active(True)
+
+    # This function saves the configuration
+    def saveconfig(self):
+        if self.is_in_config:
+            try:
+                field0 = self.is_in_config.get_widget('combobox1')
+                field1 = self.is_in_config.get_widget('checkbutton1')
+                widgets_retrieved = True
+            except:
+                widgets_retrieved = False
+
+            if widgets_retrieved:
+                self.is_in_config = False
+
+                try:
+                    self.configfile.add_section(self.plugin['name'])
+                except:
+                    pass
+
+                form0 = field1.get_active()
+                form1 = field0.get_model()[field0.get_active()][0]
+
+                self.configfile.set(self.plugin['name'], 'active', form0)
+                self.configfile.set(self.plugin['name'], 'server', form1)
+
+                self.configfile.write(open(join(self.plugin_conf,
+                                                self.configfile_), 'w'))
+
+    # This function writes the default configuration
     def write_default_config(self):
         self.configfile.add_section(self.plugin['name'])
         self.configfile.set(self.plugin['name'], 'active', self.default_active)
         self.configfile.set(self.plugin['name'], 'server', self.default_server)
 
-        self.configfile.write(open(join(self.plugin_conf, self.configfile_),
-                                   'w'))
+        self.configfile.write(open(join(self.plugin_conf,
+                                        self.configfile_), 'w'))

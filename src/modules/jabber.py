@@ -25,9 +25,10 @@ except ImportError:
     xmpp_imported = False
 
 from gettext import gettext as _
-from gtk import WIN_POS_CENTER_ALWAYS
+from gtk import (WIN_POS_CENTER_ALWAYS, MessageDialog, DIALOG_MODAL,
+                 MESSAGE_INFO, BUTTONS_OK)
 from gtk.glade import XML as glade_XML
-from threading import Thread as pythread
+from thread import start_new_thread
 from base64 import b64decode, b64encode
 from os.path import isdir, join
 from os import makedirs, chmod
@@ -46,6 +47,7 @@ class Jabber:
              'configurable': True})
 
         plugin.connect('OnModuleConfiguration', self.loadconfig)
+        plugin.connect('OnModuleConfigurationSave', self.saveconfig)
         plugin.connect('OnPlayNewSong', self.handler_play_new_song)
         plugin.connect('OnBluemindoQuitted', self.close_jabber_connection)
         
@@ -59,6 +61,8 @@ class Jabber:
         
         self.functions = Functions()
 
+        self.is_in_config = False
+
         # Get config
         try:
             self.configfile.read(join(self.plugin_conf, self.configfile_))
@@ -70,11 +74,16 @@ class Jabber:
 
         # Get Jabber account
         if file_exist and not form0 == '' and not form1 == '':
+            self.is_jabber_account = False
             self.jid = form0
 
             pwd = b64decode(form1)
-            user = self.jid.split('@')[0]
-            server = self.jid.split('@')[1]
+
+            try:
+                user = self.jid.split('@')[0]
+                server = self.jid.split('@')[1]
+            except IndexError:
+                return
 
             # Start the connection to the Jabber server
             self.connection = Client(server)
@@ -102,17 +111,16 @@ class Jabber:
                         exit(0)
 
             # Thread the conection
-            pythread(None, connect_to_account, None, (server, user, pwd), 
-                                                                     {}).start()
+            start_new_thread(connect_to_account, (server, user, pwd))
         else:
             self.is_jabber_account = False
 
     def handler_play_new_song(self, song):
-        title = song[0]
+        title = song[1]
         artist = song[2]
-        album = song[1]
-        track = song[3]
-        length = song[4]
+        album = song[3]
+        track = song[0]
+        length = song[7]
 
         if self.is_jabber_account:
             # Test if connection is active, if not, reconnect and reauth
@@ -146,56 +154,79 @@ class Jabber:
             # Send the PEP notification
             self.connection.send(query)
 
-    def loadconfig(self, module):
-        if module == self.plugin['name']:
+    # This function disconnects from the Jabber account
+    def close_jabber_connection(self):
+        if self.is_jabber_account:
+            self.is_jabber_account = False
+            self.connection.send(Presence(frm=self.jid, typ='unavailable'))
+            del self.connection
+
+    # This function shows the configuration and interface
+    def loadconfig(self, (module, confglade)):
+        if module == self.plugin['name'] and not self.is_in_config:
+            # Load the glade and put the vertical box in the module's
+            # configuration one
+            widgets = glade_XML('modules/jabber.glade',
+                                'vbox1', domain='bluemindo')
+
+            hbox = confglade.get_widget('hbox1')
+
+            try:
+                kids = hbox.get_children()
+                hbox.remove(kids[2])
+            except:
+                pass
+
+            hbox.add(widgets.get_widget('vbox1'))
+
+            self.is_in_config = widgets
+
             try:
                 self.configfile.read(join(self.plugin_conf, self.configfile_))
                 form0 = self.configfile.get(self.plugin['name'], 'username')
                 form1 = self.configfile.get(self.plugin['name'], 'password')
+
                 file_exist = True
             except:
                 file_exist = False
 
-            widgets = glade_XML('modules/jabber.glade', 'window1',
-                                                        domain='bluemindo')
-            
-            window = widgets.get_widget('window1')
-            window.set_position(WIN_POS_CENTER_ALWAYS)
-            window.set_title(_('Jabber account'))
-            
-            widgets.get_widget('label2').set_alignment(0, 0.5)
-            widgets.get_widget('label4').set_alignment(0, 0.5)
-            
-            field0 = widgets.get_widget('entry1')
-            field1 = widgets.get_widget('entry2')
-            
             if file_exist:
-                field0.set_text(form0)
-                field1.set_text(b64decode(form1))
+                self.is_in_config.get_widget('entry1').set_text(form0)
+                self.is_in_config.get_widget('entry2').set_text(b64decode(form1))
 
-            widgets.get_widget('button-validate').connect('clicked',
-                                                          self.writeconfig,
-                                                          window, field0,
-                                                          field1)
+    # This function saves the configuration
+    def saveconfig(self):
+        if self.is_in_config:
+            try:
+                field0 = self.is_in_config.get_widget('entry1')
+                field1 = self.is_in_config.get_widget('entry2')
+                widgets_retrieved = True
+            except:
+                widgets_retrieved = False
 
-    def writeconfig(self, widget, window, field0, field1):
-        window.hide()
-        form0 = field0.get_text()
-        form1 = field1.get_text()
+            if widgets_retrieved:
+                self.is_in_config = False
 
-        try:
-            self.configfile.add_section(self.plugin['name'])
-        except:
-            pass
-        self.configfile.set(self.plugin['name'], 'username', form0)
-        self.configfile.set(self.plugin['name'], 'password', b64encode(form1))
+                try:
+                    self.configfile.add_section(self.plugin['name'])
+                except:
+                    pass
 
-        self.configfile.write(open(join(self.plugin_conf, self.configfile_),
-                                   'w'))
-        chmod(join(self.plugin_conf, self.configfile_), 0600)
+                form0 = field0.get_text()
+                form1 = field1.get_text()
 
-    def close_jabber_connection(self):
-        if self.is_jabber_account:
-            is_jabber_account = False
-            self.connection.send(Presence(frm=self.jid, typ='unavailable'))
-            del self.connection
+                self.configfile.set(self.plugin['name'], 'username', form0)
+                self.configfile.set(self.plugin['name'],
+                                    'password', b64encode(form1))
+
+                self.configfile.write(open(join(self.plugin_conf,
+                                                self.configfile_), 'w'))
+                chmod(join(self.plugin_conf, self.configfile_), 0600)
+
+                msgbox = MessageDialog(None, DIALOG_MODAL, MESSAGE_INFO,
+                                       BUTTONS_OK, _('You need to restart '
+                                                     'Bluemindo to see the '
+                                                     'changes.'))
+                msgbox.set_title(_('Configuration saved!'))
+                msgbox.run()
+                msgbox.destroy()

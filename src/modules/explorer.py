@@ -20,7 +20,7 @@
 
 from gettext import gettext as _
 from thread import start_new_thread
-from gobject import (idle_add, timeout_add, TYPE_STRING as gString,
+from gobject import (timeout_add, TYPE_STRING as gString,
                      TYPE_INT as gInt)
 from gtk.gdk import Pixbuf as gPixbuf, pixbuf_new_from_file, INTERP_BILINEAR
 from gtk import (STOCK_DIRECTORY, STOCK_CDROM, STOCK_FILE, TreeStore,
@@ -122,11 +122,6 @@ class Explorer:
             start_new_thread(timeout_add, (100, self.timeout, pbar))
 
             self.load_songs(music_folder, scan_at_startup, view)
-            """
-            start_new_thread(self.load_songs, (music_folder,
-                                               scan_at_startup,
-                                               view))
-            """
         else:
             self.widgets.get_widget('hpaned1').hide()
             self.widgets.get_widget('hbox4').hide()
@@ -151,7 +146,7 @@ class Explorer:
 
     # This function makes pulse the progressbar
     def timeout(self, pbar):
-        idle_add(pbar.pulse)
+        pbar.pulse()
         return True
 
     # Load songs in memory
@@ -159,7 +154,7 @@ class Explorer:
         # Connect to SQLite database
         sqlite = SQLite()
 
-        idle_add(self.widgets.get_widget('label4').hide)
+        self.widgets.get_widget('label4').hide()
 
         # GTK widgets for the left
         left_box = self.widgets.get_widget('vbox2')
@@ -204,8 +199,8 @@ class Explorer:
                                 reload_list_songs.append(song)
 
                                 i += 1
-                                idle_add(self.widgets.get_widget(
-                                'progressbar1').set_text,
+                                self.widgets.get_widget(
+                                'progressbar1').set_text(
                                 _('Song #%s') % str(i))
 
                 return reload_list_songs
@@ -240,7 +235,7 @@ class Explorer:
                     'txt': txt
                    })
 
-        idle_add(self.widgets.get_widget('statusbar1').push, 0, text)
+        self.widgets.get_widget('statusbar1').push(0, text)
 
         # We can close database connection, now
         sqlite.close()
@@ -508,8 +503,8 @@ class Explorer:
 
         # We want the `LIGHTWEIGHT` view
         if view == 'lightweight':
-            idle_add(left_box.hide)
-            idle_add(center_box.hide)
+            left_box.hide()
+            center_box.hide()
 
             clear_playlist(42)
             start_new_thread(self.add_songs_in_playlist, (self.list_songs,))
@@ -566,7 +561,7 @@ class Explorer:
 
             # We want the `BASIC` view
             if view == 'basic':
-                idle_add(center_box.hide)
+                center_box.hide()
 
                 # This function handles row activation
                 def add_to_playlist(tview, path, column):
@@ -657,8 +652,8 @@ class Explorer:
 
             # We want the `NORMAL` view
             elif view == 'normal':
-                idle_add(left_box.hide)
-                idle_add(third_win.hide)
+                left_box.hide()
+                third_win.hide()
 
                 # This function show albums by artist
                 def browse_artist(selection, treestore, column):
@@ -847,7 +842,7 @@ class Explorer:
             pass
 
         # Hide progress bar
-        idle_add(self.widgets.get_widget('progressbar1').hide)
+        self.widgets.get_widget('progressbar1').hide()
 
     # This function fills the playlist
     def add_songs_in_playlist(self, songs_list):
@@ -883,7 +878,7 @@ class Explorer:
                 n_length += reallength
 
         # Tell user the work is completed
-        idle_add(self.widgets.get_widget('statusbar1').push,
+        self.widgets.get_widget('statusbar1').push(
                  0, _('Added %(songs)s songs (%(length)s).') %
                  {'songs': n_occurs,
                   'length': self.functions.great_length(n_length)

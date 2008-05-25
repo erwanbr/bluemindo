@@ -3,7 +3,6 @@
 <!--*- mode: xml -*-->
 <glade-interface>
   <widget class="GtkWindow" id="window1">
-    <property name="width_request">800</property>
     <property name="visible">True</property>
     <property name="title">window1</property>
     <child>
@@ -39,19 +38,34 @@
                     <child>
                       <widget class="GtkImageMenuItem" id="menu-playlist">
                         <property name="visible">True</property>
-                        <property name="events">GDK_POINTER_MOTION_MASK | GDK_POINTER_MOTION_HINT_MASK | GDK_BUTTON_PRESS_MASK | GDK_BUTTON_RELEASE_MASK</property>
                         <property name="label" translatable="yes">Load a playlist</property>
                         <property name="use_underline">True</property>
                         <child>
                           <widget class="GtkMenu" id="submenu-playlist">
-                            <property name="visible">True</property>
-                            <property name="events">GDK_POINTER_MOTION_MASK | GDK_POINTER_MOTION_HINT_MASK | GDK_BUTTON_PRESS_MASK | GDK_BUTTON_RELEASE_MASK</property>
+                            <child>
+                              <widget class="GtkImageMenuItem" id="menu-playlist-import">
+                                <property name="visible">True</property>
+                                <property name="label" translatable="yes">Import a playlist</property>
+                                <property name="use_underline">True</property>
+                                <child internal-child="image">
+                                  <widget class="GtkImage" id="image3">
+                                    <property name="visible">True</property>
+                                    <property name="stock">gtk-revert-to-saved</property>
+                                    <property name="icon_size">1</property>
+                                  </widget>
+                                </child>
+                              </widget>
+                            </child>
+                            <child>
+                              <widget class="GtkSeparatorMenuItem" id="&lt;séparateur&gt;">
+                                <property name="visible">True</property>
+                              </widget>
+                            </child>
                           </widget>
                         </child>
                         <child internal-child="image">
-                          <widget class="GtkImage" id="menu-item-image1">
+                          <widget class="GtkImage" id="image2">
                             <property name="visible">True</property>
-                            <property name="events">GDK_POINTER_MOTION_MASK | GDK_POINTER_MOTION_HINT_MASK | GDK_BUTTON_PRESS_MASK | GDK_BUTTON_RELEASE_MASK</property>
                             <property name="stock">gtk-open</property>
                             <property name="icon_size">1</property>
                           </widget>
@@ -441,7 +455,7 @@
                         <property name="visible">True</property>
                         <child>
                           <widget class="GtkScrolledWindow" id="scrolledwindow4">
-                            <property name="width_request">300</property>
+                            <property name="width_request">100</property>
                             <property name="visible">True</property>
                             <property name="can_focus">True</property>
                             <property name="hscrollbar_policy">GTK_POLICY_NEVER</property>
@@ -458,7 +472,7 @@
                         </child>
                         <child>
                           <widget class="GtkScrolledWindow" id="scrolledwindow5">
-                            <property name="width_request">300</property>
+                            <property name="width_request">100</property>
                             <property name="visible">True</property>
                             <property name="can_focus">True</property>
                             <property name="hscrollbar_policy">GTK_POLICY_NEVER</property>
@@ -478,7 +492,7 @@
                         </child>
                         <child>
                           <widget class="GtkScrolledWindow" id="scrolledwindow7">
-                            <property name="width_request">300</property>
+                            <property name="width_request">100</property>
                             <property name="visible">True</property>
                             <property name="can_focus">True</property>
                             <property name="hscrollbar_policy">GTK_POLICY_NEVER</property>
@@ -504,6 +518,7 @@
                     </child>
                     <child>
                       <widget class="GtkScrolledWindow" id="scrolledwindow3">
+                        <property name="width_request">600</property>
                         <property name="visible">True</property>
                         <property name="can_focus">True</property>
                         <property name="hscrollbar_policy">GTK_POLICY_NEVER</property>
@@ -580,7 +595,6 @@
                           <widget class="GtkComboBox" id="combobox1">
                             <property name="width_request">100</property>
                             <property name="visible">True</property>
-                            <property name="events">GDK_POINTER_MOTION_MASK | GDK_POINTER_MOTION_HINT_MASK | GDK_BUTTON_PRESS_MASK | GDK_BUTTON_RELEASE_MASK</property>
                             <property name="items"></property>
                           </widget>
                         </child>
@@ -593,7 +607,6 @@
                     <child>
                       <widget class="GtkToolItem" id="toolbutton6">
                         <property name="visible">True</property>
-                        <property name="events">GDK_POINTER_MOTION_MASK | GDK_POINTER_MOTION_HINT_MASK | GDK_BUTTON_PRESS_MASK | GDK_BUTTON_RELEASE_MASK</property>
                         <child>
                           <widget class="GtkEntry" id="entry1">
                             <property name="width_request">150</property>
@@ -699,8 +712,14 @@
         </child>
         <child>
           <widget class="GtkLabel" id="label4">
+            <property name="width_request">400</property>
             <property name="visible">True</property>
             <property name="label">label</property>
+            <property name="use_markup">True</property>
+            <property name="justify">GTK_JUSTIFY_CENTER</property>
+            <property name="wrap">True</property>
+            <property name="width_chars">0</property>
+            <property name="max_width_chars">0</property>
           </widget>
           <packing>
             <property name="position">3</property>

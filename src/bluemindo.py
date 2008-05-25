@@ -55,7 +55,9 @@ from atexit import register as atexit_register
 from gobject import threads_init, idle_add
 from gtk.glade import XML as glade_XML
 from gtk.gdk import pixbuf_new_from_file
-from gtk import ICON_SIZE_LARGE_TOOLBAR, MenuItem
+from gtk import (ICON_SIZE_LARGE_TOOLBAR, MenuItem, FileChooserDialog,
+                 FILE_CHOOSER_ACTION_OPEN, STOCK_CANCEL, RESPONSE_CANCEL,
+                 STOCK_OPEN, RESPONSE_OK, FileFilter)
 from os import remove
 from sys import argv, exit
 from socket import socket, AF_UNIX, SOCK_DGRAM, error as socket_error
@@ -220,6 +222,32 @@ class Bluemindo:
         # This function opens the playlist
         def open_playlist(widgetmenu, playlist_name):
             plugin.load_event('OnPlaylistRequested', playlist_name)
+
+        # This function imports a playlist file into `datadir`
+        def import_playlist(widgetmenu):
+            fcd_filter = FileFilter()
+            fcd_filter.add_mime_type('audio/x-mpegurl')
+            fcd_filter.set_name(_('Winamp-like playlists'))
+
+            fcd_playlist = FileChooserDialog(_('Choose a playlist'), window,
+                           FILE_CHOOSER_ACTION_OPEN,
+                             (STOCK_CANCEL, RESPONSE_CANCEL,
+                              STOCK_OPEN, RESPONSE_OK
+                             ))
+            fcd_playlist.add_filter(fcd_filter)
+            playlist = fcd_playlist.run()
+
+            if playlist == RESPONSE_OK:
+                filename = fcd_playlist.get_filename()
+                playlist_name = playlists_management.import_playlist(filename)
+
+                plugin.load_event('OnPlaylistRequested', playlist_name)
+
+            fcd_playlist.destroy()
+
+        # Import a playlist
+        widgets.get_widget('menu-playlist-import').connect(
+                           'activate', import_playlist)
 
         # Saved Playlists
         playlists_list = playlists_management.get_playlists_list()

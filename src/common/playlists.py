@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 
 #  Bluemindo
-#  playlist.py
+#  playlists.py
 
 #    Bluemindo: A really simple and powerfull audio player in GTK.
 #    Copyright (C) 2007-2008  Erwan Briand
@@ -18,7 +18,7 @@
 #    You should have received a copy of the GNU General Public License
 #    along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
-from os.path import join, isdir, isfile
+from os.path import join, isdir, isfile, basename
 from os import makedirs, listdir, remove
 
 from common.config import ConfigLoader
@@ -46,6 +46,33 @@ class Playlists:
 
         return files
 
+    # This function imports a playlist and store it in the playlists folder
+    def import_playlist(self, filename):
+        # Get the real filename
+        file_name = basename(filename)
+        if file_name.endswith('.m3u'):
+            file_name = file_name.split('.m3u')
+            file_name = file_name[0]
+        elif file_name.endswith('.m3u8'):
+            file_name = file_name.split('.m3u8')
+            file_name = file_name[0]
+
+        # Create the playlist
+        self.create_new_playlist(file_name)
+
+        # Get all songs
+        import_file = open(filename, 'r')
+        import_songs = import_file.readlines()
+        import_file.close()
+
+        # Add the songs
+        for song in import_songs:
+            if isfile(song[:-1]):
+                self.add_item_to_playlist(song[:-1], file_name)
+
+        # Return the playlist name
+        return file_name
+
     # This function creates a new playlist
     def create_new_playlist(self, name):
         playlist_file = open(join(self.datadir, name + '.m3u8'), 'w')
@@ -72,10 +99,8 @@ class Playlists:
 
         songs = []
         for song in songs_list:
-            song = song.split('\n')
-            song = song[0]
-            if song != filename:
-                songs.append(song)
+            if song[:-1] != filename:
+                songs.append(song[:-1])
 
         remove(join(self.datadir, name + '.m3u8'))
 

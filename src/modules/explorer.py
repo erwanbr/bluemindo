@@ -79,24 +79,28 @@ class Explorer:
 
         self.functions = Functions()
 
-        self.configfile.read(join(self.module_conf, self.configfile_))
-        _rpt_ = self.configfile.get(self.plugin['name'], 'repeat')
+        try:
+            self.configfile.read(join(self.module_conf, self.configfile_))
+            _rpt_ = self.configfile.get(self.plugin['name'], 'repeat')
 
-        self.is_in_config = False
-
-        if _rpt_ == 'True':
-            self.is_repeat = True
-        elif _rpt_ == 'False':
+            if _rpt_ == 'True':
+                self.is_repeat = True
+            elif _rpt_ == 'False':
+                self.is_repeat = False
+        except:
             self.is_repeat = False
 
+
+        self.is_in_config = False
         self.playlist_loaded_name = False
 
     # This function is called when Bluemindo is starting
     def loadplugin(self, glade):
+        self.widgets = glade
+
         if isfile(join(self.module_conf, self.configfile_)):
             self.list_songs = []
 
-            self.widgets = glade
             self.widgets.get_widget('label4').hide()
             pbar = self.widgets.get_widget('progressbar1')
             pbar.set_text(_('Loading music'))
@@ -128,8 +132,13 @@ class Explorer:
             self.widgets.get_widget('hpaned1').hide()
             self.widgets.get_widget('hbox4').hide()
             self.widgets.get_widget('menu-refresh').set_sensitive(False)
-            self.widgets.get_widget('label4').set_text(
-                _('You should configure the Explorer module.'))
+            self.widgets.get_widget('menu-playlist').set_sensitive(False)
+            self.widgets.get_widget('label4').set_markup(
+                _('<b>Welcome in Bluemindo!</b>\n\n'
+                  'First of all, you need to configure the explorer module '
+                  'in order to choose your root music directory. This is easy! '
+                  'Go in the File menu, click on Preferences and you will be '
+                  'able to configure all Bluemindo\'s modules.'))
 
     # This function start a new thread and reload songs
     def refresh(self, glade):
@@ -157,6 +166,8 @@ class Explorer:
         sqlite = SQLite()
 
         self.widgets.get_widget('label4').hide()
+        self.widgets.get_widget('menu-refresh').set_sensitive(True)
+        self.widgets.get_widget('menu-playlist').set_sensitive(True)
 
         # GTK widgets for the left
         left_box = self.widgets.get_widget('vbox2')
@@ -176,38 +187,34 @@ class Explorer:
 
         # Load music from music_folder
         if reload_songs:
-            # This function does the hard work of reloading the
-            # complete music's folder
-            def load_songs_list():
-                i = 0
-                reload_list_songs = list()
-                for extension in ('flac', 'ogg', 'oga', 'mp3', 'mpc'):
-                    fileregxp = re_compile('.+\.' + extension + '$')
-                    for (dir_, rep, files) in walk(music_folder):
-                        for file_ in files:
-                            if fileregxp.match(file_):
-                                filename = join(dir_, file_)
+            # The hard work of reloading the complete music's folder
+            i = 0
+            reload_list_songs = list()
+            fileregxp = re_compile('.+\.(flac|ogg|oga|mp3|mpc)$')
+            for (dir_, rep, files) in walk(music_folder):
+                for file_ in files:
+                    if fileregxp.match(file_):
+                        filename = join(dir_, file_)
 
-                                filetags = tagpy.FileRef(filename)
+                        filetags = tagpy.FileRef(filename)
 
-                                tags_ = filetags.tag()
-                                audi_ = filetags.audioProperties()
+                        tags_ = filetags.tag()
+                        audi_ = filetags.audioProperties()
 
-                                song = [tags_.title, tags_.artist, tags_.album,
-                                        tags_.track, self.functions.great_length(
-                                        audi_.length), tags_.genre, filename,
-                                        audi_.length]
+                        if tags_ is None:
+                            continue
 
-                                reload_list_songs.append(song)
+                        song = [tags_.title, tags_.artist, tags_.album,
+                                tags_.track, self.functions.great_length(
+                                audi_.length), tags_.genre, filename,
+                                audi_.length]
 
-                                i += 1
-                                self.widgets.get_widget(
-                                'progressbar1').set_text(
-                                _('Song #%s') % str(i))
+                        reload_list_songs.append(song)
 
-                return reload_list_songs
-
-            reload_list_songs = load_songs_list()
+                        i += 1
+                        self.widgets.get_widget(
+                        'progressbar1').set_text(
+                        _('Song #%s') % str(i))
 
             # Delete previous songs list
             sqlite.execute('delete from songs')
@@ -218,11 +225,6 @@ class Explorer:
                                'filename, reallength) values (?,?,?,?,?,?,?,?)',
                                reload_list_songs)
 
-            # Advise
-            txt = _("It's safe to relaunch Bluemindo, now.")
-        else:
-            txt = ""
-
         # Get list of music in the database
         cursor = sqlite.execute('select * from songs order by '
                                 'artist, album, title')
@@ -232,10 +234,8 @@ class Explorer:
         if len(self.list_songs) == 0:
             text = _('No songs found.')
         else:
-            text = (_('All your %(songs)u songs have been imported! %(txt)s') %
-                   {'songs': len(self.list_songs) - 1,
-                    'txt': txt
-                   })
+            text = (_('All your %u songs have been imported!') %
+                     (len(self.list_songs) - 1))
 
         self.widgets.get_widget('statusbar1').push(0, text)
 
@@ -300,7 +300,8 @@ class Explorer:
                     def remove_item(widgetmenu):
                         if self.playlist_loaded_name:
                             playlists_management.remove_item_from_playlist(
-                                                 filename, self.playlist_loaded_name)
+                                                 filename,
+                                                 self.playlist_loaded_name)
 
                         del mod[iter_]
 
@@ -350,29 +351,6 @@ class Explorer:
                         menu_item.show_all()
                         menu_item.connect('activate', add_to_playlist, plist)
 
-        # GTK widgets for the playlist
-        playlist_win = self.widgets.get_widget('scrolledwindow3')
-        playlist_win_tree = self.widgets.get_widget('treeview2')
-        playlist_win_tree.set_rules_hint(True)
-        playlist_win_tree.connect('row-activated', select_song_in_playlist)
-        playlist_win_tree.connect('button-press-event', right_click_context,
-                                   playlist_win_tree.get_selection())
-
-        # Drag'n'Drop
-        # WE WANT TO DRAG'N'DROP SONGS FROM TREEVIEWS TO PLAYLIST.
-
-        # Create the TreeStore
-        self.liststore = ListStore(gInt, gString, gString, gString, gString,
-                                   gString, gString, gInt)
-
-        # Create the TreeModelFilter
-        self.liststore_filter = self.liststore.filter_new(None)
-        self.liststore_filter.set_visible_func(visible_function)
-
-        # Set this model
-        playlist_win_tree.set_model(self.liststore_filter)
-        playlist_win_tree.set_headers_clickable(True)
-
         # This function clears all songs in the playlist
         def clear_playlist(widget):
             self.liststore.clear()
@@ -415,92 +393,122 @@ class Explorer:
             self.widgets.get_widget('entry1').set_text('')
             self.liststore_filter.refilter()
 
-        # Playlist buttons
-        btn_clear = self.widgets.get_widget('tool-clear')
-        btn_shuffle = self.widgets.get_widget('tool-shuffle')
-        btn_repeat = self.widgets.get_widget('tool-repeat')
+        # GTK widgets for the playlist
+        playlist_win = self.widgets.get_widget('scrolledwindow3')
+        playlist_win_tree = self.widgets.get_widget('treeview2')
 
-        # Playlist filter
-        combo = self.widgets.get_widget('combobox1')
-        combo.append_text(_('Title'))
-        combo.append_text(_('Artist'))
-        combo.append_text(_('Album'))
-        combo.set_active(0)
+        # Drag'n'Drop
+        # WE WANT TO DRAG'N'DROP SONGS FROM TREEVIEWS TO PLAYLIST.
 
-        self.widgets.get_widget('entry1').connect('key-press-event',
-                                                  playlistfilter)
-        self.widgets.get_widget('toolbutton5').connect('clicked', clearfilter)
+        try:
+            print '%s reloaded.' % self.liststore
+        except AttributeError:
+            # Customize the TreeView
+            playlist_win_tree.set_rules_hint(True)
+            playlist_win_tree.connect('row-activated', select_song_in_playlist)
+            playlist_win_tree.connect('button-press-event', right_click_context,
+                                       playlist_win_tree.get_selection())
 
-        # GTK handlers
-        btn_clear.connect('clicked', clear_playlist)
-        btn_shuffle.connect('clicked', shuffle_playlist)
-        btn_repeat.connect('clicked', repeat)
+            # Create the TreeStore
+            self.liststore = ListStore(gInt, gString, gString, gString, gString,
+                                       gString, gString, gInt)
 
-        # Active or deactive repeat button
-        if self.is_repeat:
-            btn_repeat.set_active(True)
-        else:
-            btn_repeat.set_active(False)
+            # Create the TreeModelFilter
+            self.liststore_filter = self.liststore.filter_new(None)
+            self.liststore_filter.set_visible_func(visible_function)
 
-        # This function add a column to the playlist treeview
-        def add_column(infos, show):
+            # Set this model
+            playlist_win_tree.set_model(self.liststore_filter)
+            playlist_win_tree.set_headers_clickable(True)
+
+
+            # Playlist buttons
+            btn_clear = self.widgets.get_widget('tool-clear')
+            btn_shuffle = self.widgets.get_widget('tool-shuffle')
+            btn_repeat = self.widgets.get_widget('tool-repeat')
+
+            # Playlist filter
+            combo = self.widgets.get_widget('combobox1')
+            combo.append_text(_('Title'))
+            combo.append_text(_('Artist'))
+            combo.append_text(_('Album'))
+            combo.set_active(0)
+
+            self.widgets.get_widget('entry1').connect('key-press-event',
+                                                      playlistfilter)
+            self.widgets.get_widget('toolbutton5').connect(
+                                    'clicked', clearfilter)
+
+            # GTK handlers
+            btn_clear.connect('clicked', clear_playlist)
+            btn_shuffle.connect('clicked', shuffle_playlist)
+            btn_repeat.connect('clicked', repeat)
+
+            # Active or deactive repeat button
+            if self.is_repeat:
+                btn_repeat.set_active(True)
+            else:
+                btn_repeat.set_active(False)
+
+            # This function add a column to the playlist treeview
+            def add_column(infos, show):
         
-            # This function calculate the real width of a column
-            def width_calculator(percent):
-                return int(
-                playlist_win_tree.get_allocation().width / 100. * percent)
+                # This function calculate the real width of a column
+                def width_calculator(percent):
+                    return int(
+                    playlist_win_tree.get_allocation().width / 100. * percent)
 
-            title = infos[0]
-            expand = infos[1]
-            width = width_calculator(infos[2])
-            position = infos[3]
+                title = infos[0]
+                expand = infos[1]
+                width = width_calculator(infos[2])
+                position = infos[3]
 
-            column = TreeViewColumn()
-            column.set_title(title)
+                column = TreeViewColumn()
+                column.set_title(title)
 
-            if expand:
-                column.set_min_width(width)
-                column.set_expand(True)
-                column.set_sizing(TREE_VIEW_COLUMN_FIXED)
-            else:
-                column.set_max_width(width)
+                if expand:
+                    column.set_min_width(width)
+                    column.set_expand(True)
+                    column.set_sizing(TREE_VIEW_COLUMN_FIXED)
+                else:
+                    column.set_max_width(width)
 
-            render_text = CellRendererText()
-            column.pack_start(render_text, expand=True)
-            column.add_attribute(render_text, 'markup', position)
-            column.set_clickable(True)
-            column.connect('clicked', reorderbycolumn, position,
-                           self.liststore_filter, self.liststore)
+                render_text = CellRendererText()
+                column.pack_start(render_text, expand=True)
+                column.add_attribute(render_text, 'markup', position)
+                column.set_clickable(True)
+                column.connect('clicked', reorderbycolumn, position,
+                               self.liststore_filter, self.liststore)
 
-            if not show:
-                column.set_visible(False)
+                if not show:
+                    column.set_visible(False)
 
-            playlist_win_tree.append_column(column)
+                playlist_win_tree.append_column(column)
 
-        # Get playlist configuration
-        columns_ = self.configfile.get(self.plugin['name'], 'columns')
-        show_columns = columns_.split(',')
+            # Get playlist configuration
+            columns_ = self.configfile.get(self.plugin['name'], 'columns')
+            show_columns = columns_.split(',')
 
-        # Column settings
-        # For each colum, a list contains: title, expand, width and position
-        columns_infos = {'track': [_('#'), False, 4, 0],
-                         'title': [_('Title'), True, 31, 1],
-                         'artist': [_('Artist'), True, 20, 2],
-                         'album': [_('Album'), True, 20, 3],
-                         'genre': [_('Genre'), True, 14, 4],
-                         'length': [_('Length'), False, 9, 5],
-                         'filename': ['', False, 0, 6],
-                         'reallength': ['', False, 0, 7]
-                        }
-        columns_list = ['track', 'title', 'artist', 'album',
-                        'genre', 'length', 'filename', 'reallength']
+            # Column settings
+            # For each colum, a list contains: title, expand, width and position
+            columns_infos = {'track': [_('#'), False, 4, 0],
+                             'title': [_('Title'), True, 31, 1],
+                             'artist': [_('Artist'), True, 20, 2],
+                             'album': [_('Album'), True, 20, 3],
+                             'genre': [_('Genre'), True, 14, 4],
+                             'length': [_('Length'), False, 9, 5],
+                             'filename': ['', False, 0, 6],
+                             'reallength': ['', False, 0, 7]
+                            }
+            columns_list = ['track', 'title', 'artist', 'album',
+                            'genre', 'length', 'filename', 'reallength']
 
-        # Add columns
-        for column in columns_list:
-            if column in show_columns:
-                add_column(columns_infos[column], True)
-            else:
-                add_column(columns_infos[column], False)
+            # Add columns
+            for column in columns_list:
+                if column in show_columns:
+                    add_column(columns_infos[column], True)
+                else:
+                    add_column(columns_infos[column], False)
 
         # ----------------------------------------------------------------------
         # ENDS PLAYLIST
@@ -772,53 +780,58 @@ class Explorer:
                 render_pixbuf_ = CellRendererPixbuf()
                 render_text_ = CellRendererText()
 
-                # Album
-                treestore_ = ListStore(gPixbuf, gString, gString)
-                albumview = self.widgets.get_widget('treeview4')
-                albumview.set_model(treestore_)
-                albumview.set_rules_hint(True)
-                albumview.connect('row-activated', load_album)
+                if self.widgets.get_widget('treeview4').get_model() is None:
+                    # Album
+                    treestore_ = ListStore(gPixbuf, gString, gString)
+                    albumview = self.widgets.get_widget('treeview4')
+                    albumview.set_model(treestore_)
+                    albumview.set_rules_hint(True)
+                    albumview.connect('row-activated', load_album)
 
-                column0 = TreeViewColumn()
-                column0.pack_start(render_pixbuf_, expand=False)
-                column0.add_attribute(render_pixbuf_, 'pixbuf', 0)
-                albumview.append_column(column0)
+                    column0 = TreeViewColumn()
+                    column0.pack_start(render_pixbuf_, expand=False)
+                    column0.add_attribute(render_pixbuf_, 'pixbuf', 0)
+                    albumview.append_column(column0)
                 
-                column1 = TreeViewColumn()
-                column1.pack_start(render_text_, expand=True)
-                column1.add_attribute(render_text_, 'markup', 1)
-                column1.set_min_width(250)
-                column1.set_expand(True)
-                column1.set_sizing(TREE_VIEW_COLUMN_FIXED)
-                albumview.append_column(column1)
-                col = column1
+                    column1 = TreeViewColumn()
+                    column1.pack_start(render_text_, expand=True)
+                    column1.add_attribute(render_text_, 'markup', 1)
+                    column1.set_min_width(250)
+                    column1.set_expand(True)
+                    column1.set_sizing(TREE_VIEW_COLUMN_FIXED)
+                    albumview.append_column(column1)
+                    self.basic_view_col = column1
 
-                column2 = TreeViewColumn()
-                column2.pack_start(render_text_, expand=False)
-                column2.add_attribute(render_text_, 'markup', 2)
-                albumview.append_column(column2)
+                    column2 = TreeViewColumn()
+                    column2.pack_start(render_text_, expand=False)
+                    column2.add_attribute(render_text_, 'markup', 2)
+                    albumview.append_column(column2)
 
-                # Artist
-                treestore = ListStore(gString, gString)
-                artistview = self.widgets.get_widget('treeview3')
-                artistview.set_model(treestore)
-                artistview.set_rules_hint(True)
-                artistview.connect('row-activated', load_artist)
-                artistview.get_selection().connect('changed', browse_artist,
-                                                   treestore_, column1)
+                    # Artist
+                    treestore = ListStore(gString, gString)
+                    artistview = self.widgets.get_widget('treeview3')
+                    artistview.set_model(treestore)
+                    artistview.set_rules_hint(True)
+                    artistview.connect('row-activated', load_artist)
+                    artistview.get_selection().connect('changed', browse_artist,
+                                                       treestore_, column1)
 
-                column0 = TreeViewColumn()
-                column0.pack_start(render_text_, expand=True)
-                column0.add_attribute(render_text_, 'markup', 0)
-                column0.set_min_width(280)
-                column0.set_expand(True)
-                column0.set_sizing(TREE_VIEW_COLUMN_FIXED)
-                artistview.append_column(column0)
+                    column0 = TreeViewColumn()
+                    column0.pack_start(render_text_, expand=True)
+                    column0.add_attribute(render_text_, 'markup', 0)
+                    column0.set_min_width(280)
+                    column0.set_expand(True)
+                    column0.set_sizing(TREE_VIEW_COLUMN_FIXED)
+                    artistview.append_column(column0)
+                    self.basic_view_col_ = column0
 
-                column1 = TreeViewColumn()
-                column1.pack_start(render_text_, expand=False)
-                column1.add_attribute(render_text_, 'markup', 1)
-                artistview.append_column(column1)
+                    column1 = TreeViewColumn()
+                    column1.pack_start(render_text_, expand=False)
+                    column1.add_attribute(render_text_, 'markup', 1)
+                    artistview.append_column(column1)
+                else:
+                    treestore = self.widgets.get_widget('treeview3').get_model()
+                    treestore_ = self.widgets.get_widget('treeview4').get_model()
 
                 # Clear all treestore
                 treestore.clear()
@@ -838,9 +851,11 @@ class Explorer:
                                       '<b>%s</b>' % nb))
                     ni = ni + nb
 
-                column0.set_title('%s artists (%s songs)' %
+                self.basic_view_col_.set_title('%s artists (%s songs)' %
                                  (len(songs_tree), ni))
-                start_new_thread(browse_artist, (None, treestore_, col))
+                start_new_thread(browse_artist, (None,
+                                                 treestore_,
+                                                 self.basic_view_col))
 
         # We want the `FULL` view
         elif view == 'full':
@@ -856,8 +871,7 @@ class Explorer:
         songs_for_playlist = playlists_management.load_playlist(playlist_name)
 
         for filesong in songs_for_playlist:
-            filesong = filesong.split('\n')
-            filesong = filesong[0]
+            filesong = filesong[:-1]
 
             if isfile(filesong):
                 tag = tagpy.FileRef(filesong)

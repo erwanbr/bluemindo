@@ -42,7 +42,6 @@ from common.sqlite import SQLite
 from common.playlists import Playlists
 
 playlists_management = Playlists()
-playlist_loaded_name = None
 
 class Explorer:
     def __init__(self, plugin):
@@ -56,6 +55,7 @@ class Explorer:
         plugin.connect('OnBluemindoStarted', self.loadplugin)
         plugin.connect('OnModuleConfiguration', self.loadconfig)
         plugin.connect('OnModuleConfigurationSave', self.saveconfig)
+        plugin.connect('OnPlaylistRequested', self.openplaylist)
         #plugin.connect('OnBluemindoQuitted', self.dump_playlist)
 
         plugin.connect('OnMenuRefreshPressed', self.refresh)
@@ -88,6 +88,8 @@ class Explorer:
             self.is_repeat = True
         elif _rpt_ == 'False':
             self.is_repeat = False
+
+        self.playlist_loaded_name = False
 
     # This function is called when Bluemindo is starting
     def loadplugin(self, glade):
@@ -296,9 +298,9 @@ class Explorer:
 
                     # This function removes the song from playlist
                     def remove_item(widgetmenu):
-                        if playlist_loaded_name:
+                        if self.playlist_loaded_name:
                             playlists_management.remove_item_from_playlist(
-                                                 filename, playlist_loaded_name)
+                                                 filename, self.playlist_loaded_name)
 
                         del mod[iter_]
 
@@ -374,6 +376,9 @@ class Explorer:
         # This function clears all songs in the playlist
         def clear_playlist(widget):
             self.liststore.clear()
+
+            if self.playlist_loaded_name:
+                self.playlist_loaded_name = False
 
         # This function shuffles all songs in the playlist
         def shuffle_playlist(widget):
@@ -843,6 +848,32 @@ class Explorer:
 
         # Hide progress bar
         self.widgets.get_widget('progressbar1').hide()
+
+    # This function opens a playlist
+    def openplaylist(self, playlist_name):
+        self.liststore.clear()
+        self.playlist_loaded_name = playlist_name
+        songs_for_playlist = playlists_management.load_playlist(playlist_name)
+
+        for filesong in songs_for_playlist:
+            filesong = filesong.split('\n')
+            filesong = filesong[0]
+
+            if isfile(filesong):
+                tag = tagpy.FileRef(filesong)
+                tags = tag.tag()
+                audi = tag.audioProperties()
+
+                track = tags.track
+                title = tags.title
+                artist = tags.artist
+                album = tags.album
+                genre = tags.genre
+                length = self.functions.great_length(audi.length)
+                reallength = audi.length
+
+                self.liststore.append((track, title, artist, album, genre,
+                                       length, filesong, reallength))
 
     # This function fills the playlist
     def add_songs_in_playlist(self, songs_list):

@@ -60,10 +60,34 @@ class Playlists:
 
     # This function adds an item to a playlist
     def add_item_to_playlist(self, filename, name):
-        # NOT YET WRITTEN
-        print '>> ADD TO PLAYLIST %s ITEM: %s' % (name, filename)
+        playlist_file = open(join(self.datadir, name + '.m3u8'), 'a')
+        playlist_file.write(filename.encode('utf-8') + '\n')
+        playlist_file.close()
 
     # This function removes an item from the playlist
     def remove_item_from_playlist(self, filename, name):
-        # NOT YET WRITTEN
-        print '>> REMOVE FROM PLAYLIST %s ITEM: %s' % (name, filename)
+        playlist_file = open(join(self.datadir, name + '.m3u8'), 'r')
+        songs_list = playlist_file.readlines()
+        playlist_file.close()
+
+        songs = []
+        for song in songs_list:
+            song = song.split('\n')
+            song = song[0]
+            if song != filename:
+                songs.append(song)
+
+        remove(join(self.datadir, name + '.m3u8'))
+
+        playlist_file = open(join(self.datadir, name + '.m3u8'), 'w')
+        for song in songs:
+            playlist_file.write(song.encode('utf-8') + '\n')
+        playlist_file.close()
+
+    # This function loads a playlist
+    def load_playlist(self, name):
+        playlist_file = open(join(self.datadir, name + '.m3u8'), 'r')
+        songs = playlist_file.readlines()
+        playlist_file.close()
+
+        return songs

@@ -55,7 +55,7 @@ from atexit import register as atexit_register
 from gobject import threads_init, idle_add
 from gtk.glade import XML as glade_XML
 from gtk.gdk import pixbuf_new_from_file
-from gtk import ICON_SIZE_LARGE_TOOLBAR
+from gtk import ICON_SIZE_LARGE_TOOLBAR, MenuItem
 from os import remove
 from sys import argv, exit
 from socket import socket, AF_UNIX, SOCK_DGRAM, error as socket_error
@@ -92,12 +92,14 @@ if len(argv) > 1 and argv[1] in ('-h', '--help'):
 from handlers import main as hmain
 from common.config import ConfigLoader
 from common.functions import Functions
+from common.playlists import Playlists
 from media.gstreamer import GStreamer
 from modules import PluginsLoader
 config = ConfigLoader()
 functions = Functions()
 gst = GStreamer()
 plugin = PluginsLoader()
+playlists_management = Playlists()
 
 class Bluemindo:
     def __init__(self):
@@ -214,6 +216,20 @@ class Bluemindo:
         window_set_default_icon_list(pixbuf)
         window.set_icon(pixbuf)
         window.set_title('Bluemindo')
+
+        # This function opens the playlist
+        def open_playlist(widgetmenu, playlist_name):
+            plugin.load_event('OnPlaylistRequested', playlist_name)
+
+        # Saved Playlists
+        playlists_list = playlists_management.get_playlists_list()
+        playlists_menu = widgets.get_widget('submenu-playlist')
+
+        for playlist_name in playlists_list:
+            menu_item = MenuItem(label=playlist_name, use_underline=False)
+            playlists_menu.append(menu_item)
+            menu_item.show_all()
+            menu_item.connect('activate', open_playlist, playlist_name)
 
         # Volume
         self.show_volume = False

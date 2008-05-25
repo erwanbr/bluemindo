@@ -2,6 +2,11 @@ Bluemindo 0.1
 A really simple but powerful audio player in Python/PyGTK, using Gstreamer.
 Bluemindo is a free (as in freedom) software, released under GPLv3, only.
 
+Bluemindo works better with tagged songs. Be cool, add tags!
+Moreover, Bluemindo isn't designed to retag all your librairy: you can 
+just change tags for the listenning song. There are specialized software 
+to do that, take a look at: http://easytag.sourceforge.net/
+
 Project site:
  * http://bluemindo.codingteam.net
 

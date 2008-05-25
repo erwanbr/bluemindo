@@ -41,6 +41,7 @@ class PluginsLoader:
             'OnModuleConfiguration':     list(), # When: A module is waiting for configuration  Args: (module, confglade)
             'OnModuleConfigurationSave': list(), # When: Exit from module's configuration       Args:
             'OnStatusIconAnswer':        list(), # When: We send the gtk.StatusIcon             Args: status_icon_id
+            'OnPlaylistRequested':       list(), # When: Open a playlist                        Args: playlist_name
             'OnPreviousPressed':         list(), # When: Previous is pressed                    Args:
             'OnStopPressed':             list(), # When: Stop is pressed                        Args:
             'OnPlayPressed':             list(), # When: Play is pressed                        Args:

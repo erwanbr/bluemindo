@@ -43,7 +43,7 @@ Bluemindo's sources include these libs:
  ************
  
  → Create the POT model:
-    xgettext -o locale/bluemindo.pot src/*.py src/gui/*.py src/modules/*.py data/glade/*.glade --from-code=utf-8 --keyword=_
+    xgettext src/*.py src/gui/*.py src/modules/*.py src/modules/*.glade data/glade/*.glade --from-code=utf-8 --keyword=_ -output=locale/bluemindo.pot
 
  → Create a PO file for your language:
     msginit -i locale/bluemindo.pot -o locale/$LANG/LC_MESSAGES/bluemindo.po --locale=$LL_CC

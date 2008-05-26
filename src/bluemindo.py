@@ -24,11 +24,15 @@ from os.path import isdir, exists, join
 # Gettext internationalization
 from gettext import (bindtextdomain, textdomain, bind_textdomain_codeset,
                      gettext as _)
+from gtk.glade import (bindtextdomain as gtk_glade_bindtextdomain,
+                       XML as glade_XML)
 
 if isdir('../locale'):
     bindtextdomain('bluemindo', '../locale')
+    gtk_glade_bindtextdomain('bluemindo', '../locale')
 else:
     bindtextdomain('bluemindo')
+    gtk_glade_bindtextdomain('bluemindo', '../locale')
 
 textdomain('bluemindo')
 bind_textdomain_codeset('bluemindo', 'UTF-8')
@@ -55,7 +59,6 @@ if pygtk_version < (2, 10) or gtk_version < (2, 10):
 
 from atexit import register as atexit_register
 from gobject import threads_init, idle_add
-from gtk.glade import XML as glade_XML
 from gtk.gdk import pixbuf_new_from_file
 from os import remove
 from sys import argv, exit

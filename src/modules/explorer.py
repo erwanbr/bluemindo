@@ -1043,8 +1043,6 @@ class Explorer:
                             # GTK handlers for the context menu
                             widgets.get_widget('menu-playlist-play').connect(
                                     'activate', ct_playlist_play, value)
-                            widgets.get_widget('menu-playlist-rename').connect(
-                                    'activate', ct_playlist_rename, value)
                             widgets.get_widget('menu-playlist-delete').connect(
                                     'activate', ct_playlist_delete, value)
                             widgets.get_widget('menu-playlist-export').connect(

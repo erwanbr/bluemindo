@@ -45,7 +45,9 @@ if dbus_imported:
     my_native_main_loop = DBusGMainLoop(set_as_default=True)
 
 from gtk import (main as gtk_main, window_set_default_icon_list, pygtk_version,
-                 gtk_version)
+                 gtk_version, ICON_SIZE_LARGE_TOOLBAR, MenuItem,
+                 FileChooserDialog, FILE_CHOOSER_ACTION_OPEN, STOCK_CANCEL,
+                 RESPONSE_CANCEL, STOCK_OPEN, RESPONSE_OK, FileFilter)
 
 # Raise if GTK is not up-to-date
 if pygtk_version < (2, 10) or gtk_version < (2, 10):
@@ -55,9 +57,6 @@ from atexit import register as atexit_register
 from gobject import threads_init, idle_add
 from gtk.glade import XML as glade_XML
 from gtk.gdk import pixbuf_new_from_file
-from gtk import (ICON_SIZE_LARGE_TOOLBAR, MenuItem, FileChooserDialog,
-                 FILE_CHOOSER_ACTION_OPEN, STOCK_CANCEL, RESPONSE_CANCEL,
-                 STOCK_OPEN, RESPONSE_OK, FileFilter)
 from os import remove
 from sys import argv, exit
 from socket import socket, AF_UNIX, SOCK_DGRAM, error as socket_error
@@ -71,6 +70,8 @@ if len(argv) > 1 and argv[1] in ('-h', '--help'):
     "redistribute it under certain conditions.\n\n"
     "Usage: bluemindo.py [options]\n\n"
     "Available options:\n"
+    "--reload\t\t\t"
+     "Reload the songs from your music folder\n"
     "--current\t\t\t"
      "Show the current playing song artist and title\n"
     "--playpause, --play, --pause\t"
@@ -149,24 +150,48 @@ class Bluemindo:
         # Receive args send on the socket
         def start_socket_server(server, plugin):
             while True:
+                # Get the user's command
                 datagram = server.recv(1024)
                 if datagram:
+
+                    # Playpause, play or pause
                     if datagram in ('--playpause', '--play', '--pause'):
                         idle_add(plugin.load_event, 'OnPlayPressed')
+
+                    # Stop
                     elif datagram == '--stop':
                         idle_add(plugin.load_event, 'OnStopPressed')
+
+                    # Next
                     elif datagram == '--next':
                         idle_add(plugin.load_event, 'OnNextPressed')
+
+                    # Previous
                     elif datagram == '--previous':
                         idle_add(plugin.load_event, 'OnPreviousPressed')
+
+                    # More volume
                     elif datagram.startswith('--volume-more'):
                         self.volume_more(datagram)
+
+                    # Less volume
                     elif datagram.startswith('--volume-less'):
                         self.volume_less(datagram)
+
+                    # Set the volume
                     elif datagram.startswith('--volume='):
                         self.volume_set(datagram.split('=')[1])
+
+                    # Reload songs list
+                    elif datagram == '--reload':
+                        idle_add(plugin.load_event, 'OnMenuRefreshPressed',
+                                                     widgets)
+
+                    # Quit Bluemindo
                     elif datagram in ('--quit', '--plunge'):
                         idle_add(handler.on_menu_quit, 'socket')
+
+                    # The command isn't handled by any action
                     else:
                         print 'Receive unknown event `%s`!' % datagram
 
@@ -196,6 +221,7 @@ class Bluemindo:
                 dbi = dbus.Interface(obj, 'org.gnome.SettingsDaemon')
                 dbi.GrabMediaPlayerKeys(application, 0)
                 dbi.connect_to_signal('MediaPlayerKeyPressed', on_dbus_key)
+            # DBus seems to be buggy under a few systems
             except dbus.exceptions.DBusException, error:
                 print 'DBUS error.\n%s' % error
 
@@ -214,6 +240,7 @@ class Bluemindo:
         functions.open_bluemindo(window)
         window.connect('delete_event', handler.on_window_close)
 
+        # Add the pretty logo to all windows
         pixbuf = pixbuf_new_from_file('../data/image/logo_head_small.png')
         window_set_default_icon_list(pixbuf)
         window.set_icon(pixbuf)
@@ -276,6 +303,7 @@ class Bluemindo:
         self.has_left_panel = False
         vbox = widgets.get_widget('vbox2')
 
+        # Swith views
         def change_view(widget, view):
             if view == 'player':
                 if vbox.get_property('visible'):
@@ -342,6 +370,7 @@ class Bluemindo:
         plugin.load_event('OnBluemindoStarted', widgets)
         gtk_main()
 
+    # This function handles the user's command for increase the volume
     def volume_more(self, datagram):
         is_step = datagram.split('--volume-more ')
         if len(is_step) == 2:
@@ -352,6 +381,7 @@ class Bluemindo:
         volume = self.volume + step
         self.change_volume(volume)
 
+    # This function handles the user's command for decrease the volume
     def volume_less(self, datagram):
         is_step = datagram.split('--volume-less ')
         if len(is_step) == 2:
@@ -362,9 +392,11 @@ class Bluemindo:
         volume = self.volume - step
         self.change_volume(volume)
 
+    # This function handles the user's command for change the volume
     def volume_set(self, volume):
         self.change_volume((float(volume) / 100.))
 
+    # This function shows a popup window with a volume scale
     def show_volume_window(self, widget):
         if self.show_volume:
             # Close the window
@@ -408,6 +440,7 @@ class Bluemindo:
             volume_widg.get_widget('vscale1').connect(
                                    'change-value', adapt_volume)
 
+    # This function changes the volume
     def change_volume(self, volume):
         # Verify the volume
         if volume < 0.0:

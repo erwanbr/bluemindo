@@ -42,7 +42,6 @@ class Jabber:
     def __init__(self, plugin):   
         self.plugin = dict(
             {'name': 'Jabber',
-             'description': _('Send PEP notifications via Jabber.'),
              'logo': '../data/image/jabber_small.png',
              'configurable': True})
 

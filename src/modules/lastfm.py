@@ -34,8 +34,6 @@ from common.config import ConfigLoader
 class Lastfm:
     def __init__(self, plugin):   
         self.plugin = dict({'name': 'Last.fm',
-                            'description': _('Send the songs you are playing '
-                                             'to your profile.'),
                             'logo': '../data/image/lastfm_small.png',
                             'configurable': True})
 

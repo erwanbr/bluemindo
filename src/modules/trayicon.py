@@ -27,7 +27,6 @@ from common.functions import Functions
 class Trayicon:
     def __init__(self, plugin):   
         self.plugin = dict({'name': 'Trayicon',
-                            'description': None,
                             'logo': None,
                             'configurable': False})
                           

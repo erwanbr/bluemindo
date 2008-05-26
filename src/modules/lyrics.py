@@ -36,7 +36,6 @@ class Lyrics:
     def __init__(self, plugin):   
         self.plugin = dict(
             {'name': 'Lyrics',
-             'description': _('Configure the lyrics downloader.'),
              'logo': STOCK_FILE,
              'configurable': True})
 

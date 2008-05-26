@@ -46,6 +46,16 @@ class Playlists:
 
         return files
 
+    # This function exports a playlist
+    def export_playlist(self, playlist, new_playlist):
+        songs = self.load_playlist(playlist)
+
+        new_file = open(new_playlist, 'w')
+        for song in songs:
+            if isfile(song[:-1]):
+                new_file.write(song.encode('utf-8'))
+        new_file.close()
+
     # This function imports a playlist and store it in the playlists folder
     def import_playlist(self, filename):
         # Get the real filename

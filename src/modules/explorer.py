@@ -20,21 +20,29 @@
 
 from gettext import gettext as _
 from thread import start_new_thread
-from gobject import (timeout_add, TYPE_STRING as gString,
+from gobject import (idle_add, timeout_add, TYPE_STRING as gString,
                      TYPE_INT as gInt)
 from gtk.gdk import Pixbuf as gPixbuf, pixbuf_new_from_file, INTERP_BILINEAR
 from gtk import (STOCK_DIRECTORY, STOCK_CDROM, STOCK_FILE, TreeStore,
                  CellRendererText, TreeViewColumn, CellRendererPixbuf,
                  ICON_SIZE_MENU, ListStore, TREE_VIEW_COLUMN_FIXED,
                  WIN_POS_CENTER_ALWAYS, TreeStore, MessageDialog, DIALOG_MODAL,
-                 MESSAGE_INFO, BUTTONS_OK, MenuItem)
+                 MESSAGE_INFO, BUTTONS_OK, MenuItem, STOCK_DND_MULTIPLE,
+                 STOCK_ORIENTATION_PORTRAIT, ICON_SIZE_LARGE_TOOLBAR,
+                 FileChooserDialog, FILE_CHOOSER_ACTION_SAVE, STOCK_CANCEL,
+                 RESPONSE_CANCEL, STOCK_SAVE, RESPONSE_OK)
 from gtk.glade import XML as glade_XML
 from os.path import join, isdir, isfile, expanduser
 from os import makedirs, walk
 from re import compile as re_compile
+from urllib import urlopen as urllib_urlopen, urlretrieve
 from random import shuffle as random_shuffle, randrange as random_randrange
+from xml.parsers.expat import ExpatError
+from elementtree import ElementTree
 import tagpy
 import ConfigParser
+
+from libs.audioscrobbler import AudioScrobblerQuery
 
 from common.config import ConfigLoader
 from common.functions import Functions
@@ -46,8 +54,6 @@ playlists_management = Playlists()
 class Explorer:
     def __init__(self, plugin):
         self.plugin = dict({'name': 'Explorer',
-                            'description': _('You can configure here how to '
-                                             'explore your songs.'),
                             'logo': STOCK_DIRECTORY,
                             'configurable': True})
 
@@ -89,7 +95,6 @@ class Explorer:
                 self.is_repeat = False
         except:
             self.is_repeat = False
-
 
         self.is_in_config = False
         self.playlist_loaded_name = False
@@ -182,8 +187,7 @@ class Explorer:
         second_win = self.widgets.get_widget('scrolledwindow5')
         second_win_tree = self.widgets.get_widget('treeview4')
 
-        third_win = self.widgets.get_widget('scrolledwindow7')
-        third_win_tree = self.widgets.get_widget('treeview6')
+        third_win = self.widgets.get_widget('frame2')
 
         # Load music from music_folder
         if reload_songs:
@@ -369,7 +373,7 @@ class Explorer:
 
             # Reorder the TreeModel
             if len(index) > 1:
-                self.liststore.reorder(None, index)
+                self.liststore.reorder(index)
 
         # This function turns on/off repeat mode
         def repeat(widget):
@@ -522,7 +526,7 @@ class Explorer:
             clear_playlist(42)
             start_new_thread(self.add_songs_in_playlist, (self.list_songs,))
 
-        elif view in ('basic', 'normal'):
+        elif view in ('basic', 'normal', 'full'):
             # This function ensures there are only unique values
             def unique(seq, keepstr=True):
                 t = type(seq)
@@ -572,7 +576,9 @@ class Explorer:
                 for album in artist.values():
                     album.sort(song_sort)
 
-            # We want the `BASIC` view
+            # ------------------------------------------------------------------
+            # BASIC VIEW
+            # ------------------------------------------------------------------
             if view == 'basic':
                 center_box.hide()
 
@@ -663,7 +669,9 @@ class Explorer:
                             logo = tview.render_icon(STOCK_FILE, ICON_SIZE_MENU)
                             v = treestore.append(u, (logo, title))
 
-            # We want the `NORMAL` view
+            # ------------------------------------------------------------------
+            # NORMAL VIEW
+            # ------------------------------------------------------------------
             elif view == 'normal':
                 left_box.hide()
                 third_win.hide()
@@ -857,9 +865,270 @@ class Explorer:
                                                  treestore_,
                                                  self.basic_view_col))
 
-        # We want the `FULL` view
-        elif view == 'full':
-            pass
+            # ------------------------------------------------------------------
+            # FULL VIEW
+            # ------------------------------------------------------------------
+            elif view == 'full':
+                first_win.hide()
+                second_win.hide()
+                self.widgets.get_widget('hbox6').hide()
+
+                # This function downloads pictures for an artist
+                def download_artists_picture(artists_list):
+                    pbar = self.widgets.get_widget('progressbar1')
+
+                    # Show the progress bar
+                    idle_add(pbar.show)
+
+                    artistid = 1
+                    artistn = len(artists_list) - 1
+                    for _artist_ in artists_list:
+                        # Tell user what artist are we fetching
+                        idle_add(pbar.set_text,
+                        _('Fetching artist %(id)u/%(n)u') % {'id': artistid,
+                                                             'n': artistn})
+                        artistid += 1
+
+                        # Filename
+                        artist_picture = join(self.module_data,
+                                              self.functions.get_hash(_artist_,
+                                                                     'picture'))
+
+                        # Artist's picture downloading
+                        if not isfile(artist_picture):
+                            artist_url = _artist_.replace(' ',
+                                                          '+').replace('/',
+                                                                       '+')
+
+                            lastfm_ = urllib_urlopen(
+                                      'http://ws.audioscrobbler.com/1.0/artist/'
+                                      + artist_url.encode('iso-8859-15')
+                                      + '/similar.xml')
+                            lastfm = lastfm_.read()
+
+                            try:
+                                tree = ElementTree.fromstring(lastfm)
+                                file_ = tree.attrib.get("picture")
+                                if (file_ != 'http://cdn.last.fm/depth/'
+                                             'catalogue/noimage/noartist_140px'
+                                             '.jpg'):
+                                    urlretrieve(file_, artist_picture)
+                            except (ExpatError, UnicodeError):
+                                pass
+
+                    # Hide the progress bar
+                    idle_add(pbar.hide)
+
+                # This function shows all artist's arts
+                def show_albums_covers(artist):
+                    # This function loads an album in the playlist
+                    def load_album_in_playlist(widget, alb):
+                        songs = []
+                        for song in songs_tree[artist][alb]:
+                            songs.append(song)
+
+                        self.add_songs_in_playlist(songs)
+
+                    # Show the albums container
+                    self.widgets.get_widget('hbox6').show()
+                    self.widgets.get_widget('label7').set_markup(
+                                 '<b>' + artist.replace('&', '&amp;') + '</b>')
+
+                    # Delete all buttons
+                    container = self.widgets.get_widget('hbuttonbox1')
+                    for wdg in container:
+                        container.remove(wdg)
+
+                    # Add a button for each albums, based on the model
+                    for album in songs_tree[artist]:
+                        widgets_ = glade_XML('../data/glade/mainwindow.glade',
+                                            'button2', domain='bluemindo')
+                        album_button = widgets_.get_widget('button2')
+
+                        # Add the album name and the cover
+                        widgets_.get_widget('label8').set_markup(
+                             '<b>' + album.replace('&', '&amp;') + '</b>')
+
+                        _file = join(self.player_data, 
+                        self.functions.get_hash(album, artist) + '.covers')
+
+                        if isfile(_file):
+                            icon = pixbuf_new_from_file(_file)
+                        else:
+                            icon = pixbuf_new_from_file(
+                                   '../data/image/logo_head_big.png')
+
+                        icon = icon.scale_simple(120, 100, INTERP_BILINEAR)
+                        widgets_.get_widget('image5').set_from_pixbuf(icon)
+
+                        album_button.show_all()
+                        self.widgets.get_widget('hbuttonbox1').add(album_button)
+
+                        # GTK handler
+                        album_button.connect('clicked',
+                                             load_album_in_playlist, album)
+
+                # This function handles the artists or playlists loading
+                def load_item(tview, path, column):
+                    (mod, iter_) = tview.get_selection().get_selected()
+
+                    value = mod.get_value(iter_, 1)
+                    typ = mod.get_value(iter_, 2)
+
+                    if typ in 'artist':
+                        show_albums_covers(value.replace('&amp;', '&'))
+
+                        artist = unicode(value).replace('&amp;', '&')
+                        songs = []
+
+                        for sg in self.list_songs:
+                            if artist == sg[1]:
+                                songs.append(sg)
+
+                        self.add_songs_in_playlist(songs)
+
+                    elif typ in 'playlist':
+                        self.widgets.get_widget('hbox6').hide()
+                        self.instance_plugin.load_event('OnPlaylistRequested',
+                                                        value)
+
+                # This function handles right click
+                def click_on_treeview(widget, event, selection):
+                    (mod, iter_) = selection.get_selected()
+
+                    if iter_:
+                        value = mod.get_value(iter_, 1)
+                        typ = mod.get_value(iter_, 2)
+
+                        # Context menu for playlists
+                        if event.button == 3 and typ == 'playlist':
+
+                            # This function loads a playlist
+                            def ct_playlist_play(widgetmenu, playlist):
+                                self.widgets.get_widget('hbox6').hide()
+                                self.instance_plugin.load_event(
+                                              'OnPlaylistRequested', value)
+
+                            # This function deletes a playlist
+                            def ct_playlist_delete(widgetmenu, playlist):
+                                playlists_management.delete_playlist(playlist)
+                                del mod[iter_]
+
+                            # This function exports a playlist
+                            def ct_playlist_export(widgetmenu, playlist):
+                                fcd_playlist = FileChooserDialog(
+                                               _('Export a playlist'), None,
+                                               FILE_CHOOSER_ACTION_SAVE,
+                                                 (STOCK_CANCEL, RESPONSE_CANCEL,
+                                                  STOCK_SAVE, RESPONSE_OK
+                                                 ))
+                                new_playlist = fcd_playlist.run()
+
+                                if new_playlist == RESPONSE_OK:
+                                    filename = fcd_playlist.get_filename()
+                                    playlists_management.export_playlist(
+                                                         playlist, filename)
+
+                                fcd_playlist.destroy()
+
+                            widgets = glade_XML('../data/glade/mainwindow.glade',
+                                      'menu-playlist', domain='bluemindo')
+
+                            menu = widgets.get_widget('menu-playlist')
+                            menu.attach_to_widget(widget, None)
+                            menu.show_all()
+                            menu.popup(None, None, None,
+                                       event.button, event.time)
+
+                            # GTK handlers for the context menu
+                            widgets.get_widget('menu-playlist-play').connect(
+                                    'activate', ct_playlist_play, value)
+                            widgets.get_widget('menu-playlist-rename').connect(
+                                    'activate', ct_playlist_rename, value)
+                            widgets.get_widget('menu-playlist-delete').connect(
+                                    'activate', ct_playlist_delete, value)
+                            widgets.get_widget('menu-playlist-export').connect(
+                                    'activate', ct_playlist_export, value)
+
+                # This function loads covers for an artist
+                def load_artist_covers(selection):
+                    if selection:
+                        (mod, iter_) = selection.get_selected()
+                        if iter_ and mod.get_value(iter_, 2) not in ('title',
+                                                                     'playlist'):
+                            show_albums_covers(unicode(
+                            mod.get_value(iter_, 1).replace('&amp;', '&')))
+
+                # Don't recreate the treestore if we are reloading
+                if self.widgets.get_widget('treeview1').get_model() is None:
+                    treestore = ListStore(gPixbuf, gString, gString)
+                    tview = self.widgets.get_widget('treeview1')
+                    tview.set_model(treestore)
+                    tview.set_rules_hint(True)
+
+                    # GTK Handlers
+                    tview.connect('row-activated', load_item)
+                    tview.connect('button-press-event', click_on_treeview,
+                                  tview.get_selection())
+                    tview.get_selection().connect('changed', load_artist_covers)
+
+                    column = TreeViewColumn()
+                    render_pixbuf = CellRendererPixbuf()
+                    column.pack_start(render_pixbuf, expand=False)
+                    column.add_attribute(render_pixbuf, 'pixbuf', 0)
+                    tview.append_column(column)
+
+                    column = TreeViewColumn()
+                    render_text = CellRendererText()
+                    column.pack_start(render_text, expand=True)
+                    column.add_attribute(render_text, 'markup', 1)
+                    tview.append_column(column)
+
+                    column = TreeViewColumn()
+                    render_text = CellRendererText()
+                    column.pack_start(render_text, expand=False)
+                    column.add_attribute(render_text, 'markup', 2)
+                    column.set_visible(False)
+                    tview.append_column(column)
+
+                # Add playlists
+                logo = tview.render_icon(STOCK_DND_MULTIPLE,
+                                         ICON_SIZE_LARGE_TOOLBAR)
+                treestore.append((logo, _('<b>Playlists</b>'), 'title'))
+
+                playlists_list = playlists_management.get_playlists_list()
+
+                for playlist_name in playlists_list:
+                    treestore.append((None, playlist_name, 'playlist'))
+
+                # Add artists
+                logo = tview.render_icon(STOCK_ORIENTATION_PORTRAIT,
+                                         ICON_SIZE_LARGE_TOOLBAR)
+                treestore.append((logo, _('<b>Artists</b>'), 'title'))
+
+                items = songs_tree.items()
+                items.sort()
+                items_sort = [key for key, value in items]
+
+                artists_list = []
+                for artist in items_sort:
+                    artists_list.append(artist)
+
+                    artist_ = artist.replace('&', '&amp;')
+
+                    artist_picture = join(self.module_data,
+                                          self.functions.get_hash(artist,
+                                                                  'picture'))
+                    if isfile(artist_picture):
+                        logo = pixbuf_new_from_file(artist_picture)
+                        logo = logo.scale_simple(24, 24, INTERP_BILINEAR)
+                    else:
+                        logo = None
+
+                    treestore.append((logo, artist_, 'artist'))
+
+                # Download a picture for each artist
+                start_new_thread(download_artists_picture, (artists_list,))
 
         # Hide progress bar
         self.widgets.get_widget('progressbar1').hide()

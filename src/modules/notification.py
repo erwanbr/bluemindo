@@ -35,7 +35,6 @@ class Notification:
     def __init__(self, plugin):   
         self.plugin = dict(
             {'name': 'Notification',
-             'description': _('Configure playing notifications.'),
              'logo': STOCK_DIALOG_INFO,
              'configurable': True})
 

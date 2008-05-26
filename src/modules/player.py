@@ -45,7 +45,6 @@ class Player:
     def __init__(self, plugin):   
         self.plugin = dict(
             {'name': 'Player',
-             'description': _('Configure how Bluemindo play your songs.'),
              'logo': STOCK_MEDIA_PLAY,
              'configurable': True})
 

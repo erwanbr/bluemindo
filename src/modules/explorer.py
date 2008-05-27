@@ -21,7 +21,7 @@
 from gettext import gettext as _
 from thread import start_new_thread
 from gobject import (idle_add, timeout_add, TYPE_STRING as gString,
-                     TYPE_INT as gInt)
+                     TYPE_INT as gInt, GError)
 from gtk.gdk import Pixbuf as gPixbuf, pixbuf_new_from_file, INTERP_BILINEAR
 from gtk import (STOCK_DIRECTORY, STOCK_CDROM, STOCK_FILE, TreeStore,
                  CellRendererText, TreeViewColumn, CellRendererPixbuf,
@@ -33,7 +33,7 @@ from gtk import (STOCK_DIRECTORY, STOCK_CDROM, STOCK_FILE, TreeStore,
                  RESPONSE_CANCEL, STOCK_SAVE, RESPONSE_OK)
 from gtk.glade import XML as glade_XML
 from os.path import join, isdir, isfile, expanduser
-from os import makedirs, walk
+from os import makedirs, walk, remove
 from re import compile as re_compile
 from urllib import urlopen as urllib_urlopen, urlretrieve
 from random import shuffle as random_shuffle, randrange as random_randrange
@@ -43,7 +43,7 @@ import ConfigParser
 
 try:
     # python 2.5
-	import xml.etree as ElementTree
+	import xml.etree.cElementTree as ElementTree
 except ImportError:
 	try:
 	    # python =< 2.4
@@ -883,15 +883,17 @@ class Explorer:
                 self.widgets.get_widget('hbox6').hide()
 
                 # This function downloads pictures for an artist
-                def download_artists_picture(artists_list):
+                def download_artists_picture(tstore_artists_list, artistn):
                     pbar = self.widgets.get_widget('progressbar1')
 
                     # Show the progress bar
                     idle_add(pbar.show)
 
                     artistid = 1
-                    artistn = len(artists_list) - 1
-                    for _artist_ in artists_list:
+                    for row in tstore_artists_list:
+
+                        _artist_ = row[1].replace('&amp;', '&')
+
                         # Tell user what artist are we fetching
                         idle_add(pbar.set_text,
                         _('Fetching artist %(id)u/%(n)u') % {'id': artistid,
@@ -922,7 +924,24 @@ class Explorer:
                                              'catalogue/noimage/noartist_140px'
                                              '.jpg'):
                                     urlretrieve(file_, artist_picture)
-                            except (ExpatError, UnicodeError):
+
+                                # Show the new picture
+                                try:
+                                    picture = artist_picture
+                                    if isfile(picture):
+                                        logo = pixbuf_new_from_file(picture)
+                                        logo = logo.scale_simple(24, 24,
+                                                                INTERP_BILINEAR)
+                                    else:
+                                        logo = None
+                                except GError:
+                                    logo = None
+                                    if isfile(artist_picture):
+                                        remove(artist_picture)
+
+                                row[0] = logo
+
+                            except (ExpatError, UnicodeError, SyntaxError):
                                 pass
 
                     # Hide the progress bar
@@ -1126,16 +1145,22 @@ class Explorer:
                     artist_picture = join(self.module_data,
                                           self.functions.get_hash(artist,
                                                                   'picture'))
-                    if isfile(artist_picture):
-                        logo = pixbuf_new_from_file(artist_picture)
-                        logo = logo.scale_simple(24, 24, INTERP_BILINEAR)
-                    else:
+                    try:
+                        if isfile(artist_picture):
+                            logo = pixbuf_new_from_file(artist_picture)
+                            logo = logo.scale_simple(24, 24, INTERP_BILINEAR)
+                        else:
+                            logo = None
+                    except GError:
                         logo = None
+                        if isfile(artist_picture):
+                            remove(artist_picture)
 
                     treestore.append((logo, artist_, 'artist'))
 
                 # Download a picture for each artist
-                start_new_thread(download_artists_picture, (artists_list,))
+                start_new_thread(download_artists_picture,
+                                (treestore, len(artists_list) - 1))
 
         # Hide progress bar
         self.widgets.get_widget('progressbar1').hide()

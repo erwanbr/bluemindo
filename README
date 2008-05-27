@@ -22,7 +22,7 @@ Depends:
  * python-tagpy        http://news.tiker.net/software/tagpy
  * python-notify       http://www.galago-project.org
 
-Python <= 2.4 depends:
+Python =< 2.4 depends:
  * python-pysqlite2    http://oss.itsystementwicklung.de/trac/pysqlite
  * python-elementtree  http://effbot.org/zone/element-index.htm
 

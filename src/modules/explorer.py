@@ -38,9 +38,18 @@ from re import compile as re_compile
 from urllib import urlopen as urllib_urlopen, urlretrieve
 from random import shuffle as random_shuffle, randrange as random_randrange
 from xml.parsers.expat import ExpatError
-from elementtree import ElementTree
 import tagpy
 import ConfigParser
+
+try:
+    # python 2.5
+	import xml.etree as ElementTree
+except ImportError:
+	try:
+	    # python =< 2.4
+		from elementtree import ElementTree
+	except ImportError:
+		raise SystemExit('This program needs ElementTree for python.')
 
 from libs.audioscrobbler import AudioScrobblerQuery
 

@@ -99,7 +99,7 @@ msgstr ""
 "<b>Bienvenue dans Bluemindo!</b>\n"
 "\n"
 "Premièrement, vous devez configurer le module d'exploration afin de choisir "
-"votre dossier musical parent. C'est facile ! Allez dans le menu Fichier, "
+"votre dossier musical racine. C'est facile ! Allez dans le menu Fichier, "
 "cliquez sur Préférences et vous serez prêt à configurer tous les modules de "
 "Bluemindo."
 

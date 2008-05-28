@@ -24,6 +24,7 @@ from os import makedirs
 from gtk.glade import XML as glade_XML
 from gtk import STOCK_DIALOG_INFO, WRAP_WORD, WIN_POS_CENTER_ALWAYS
 from gtk.gdk import pixbuf_new_from_file, INTERP_BILINEAR
+from xml.sax.saxutils import escape
 from string import replace as str_replace
 import ConfigParser
 import pynotify
@@ -70,10 +71,10 @@ class Notification:
 
     def handler_play_new_song(self, song):
         track = song[0]
-        title = song[1]
-        artist = song[2]
-        album = song[3]
-        genre = song[4]
+        title = escape(song[1])
+        artist = escape(song[2])
+        album = escape(song[3])
+        genre = escape(song[4])
         length = song[5]
 
         def parse(str_):

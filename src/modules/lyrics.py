@@ -170,10 +170,8 @@ class Lyrics:
         buffer_.set_text(lyrics)
 
     def handler_reload_lyrics(self):
-        title = unicode(self.glade.get_widget(
-            'label1').get_text().replace('<b>', '').replace('</b>', ''))
-        artist = unicode(self.glade.get_widget(
-            'label2').get_text().replace('<i>', '').replace('</i>', ''))
+        title = unicode(self.glade.get_widget('label1').get_text())
+        artist = unicode(self.glade.get_widget('label2').get_text())
         
         if not title == '' and not artist == '':
             lyricsfile = join(self.plugin_data,
@@ -186,10 +184,8 @@ class Lyrics:
                      (title, artist), {}).start()
     
     def handler_save_lyrics(self):
-        title = unicode(self.glade.get_widget(
-            'label1').get_text().replace('<b>', '').replace('</b>', ''))
-        artist = unicode(self.glade.get_widget(
-            'label2').get_text().replace('<i>', '').replace('</i>', ''))
+        title = unicode(self.glade.get_widget('label1').get_text())
+        artist = unicode(self.glade.get_widget('label2').get_text())
         
         if not title == '' and not artist == '':
             lyricsfile = join(self.plugin_data,

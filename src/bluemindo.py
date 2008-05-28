@@ -218,15 +218,22 @@ class Bluemindo:
                             plugin.load_event('OnPreviousPressed')
                         elif key == 'Stop':
                             plugin.load_event('OnStopPressed')
-    
-                obj = bus.get_object('org.gnome.SettingsDaemon',
-                                     '/org/gnome/SettingsDaemon')
-                dbi = dbus.Interface(obj, 'org.gnome.SettingsDaemon')
+
+                # Old API
+                try:
+                    obj = bus.get_object('org.gnome.SettingsDaemon',
+                                         '/org/gnome/SettingsDaemon')
+                    dbi = dbus.Interface(obj, 'org.gnome.SettingsDaemon')
+                # New API
+                except dbus.exceptions.DBusException:
+                    obj = bus.get_object('org.gnome.SettingsDaemon',
+                                         '/org/gnome/SettingsDaemon/MediaKeys')
+                    dbi = dbus.Interface(obj, 'org.gnome.SettingsDaemon.MediaKeys')
+
                 dbi.GrabMediaPlayerKeys(application, 0)
                 dbi.connect_to_signal('MediaPlayerKeyPressed', on_dbus_key)
-            # DBus seems to be buggy under a few systems
             except dbus.exceptions.DBusException, error:
-                print 'DBUS error.\n%s' % error
+                print 'DBus error!\n%s' % error
 
         # Start the main GTK thread
         threads_init()

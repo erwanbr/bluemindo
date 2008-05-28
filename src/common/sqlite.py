@@ -58,7 +58,7 @@ class SQLite(object):
                              ')')
 
     def execute(self, sql, param=None):
-        if param:
+        if param is not None:
             self.cur.execute(sql, param)
         else:
             self.cur.execute(sql)
@@ -66,11 +66,8 @@ class SQLite(object):
         self.cx.commit()
         return self.cur
 
-    def executemany(self, sql, param=None):
-        if param:
-            self.cur.executemany(sql, param)
-        else:
-            self.cur.executemany(sql)
+    def executemany(self, sql, param):
+        self.cur.executemany(sql, param)
 
         self.cx.commit()
         return self.cur

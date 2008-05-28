@@ -21,7 +21,7 @@
 from gettext import gettext as _
 from thread import start_new_thread
 from gobject import (idle_add, timeout_add, TYPE_STRING as gString,
-                     TYPE_INT as gInt, GError)
+                     TYPE_INT as gInt, GError, markup_escape_text)
 from gtk.gdk import Pixbuf as gPixbuf, pixbuf_new_from_file, INTERP_BILINEAR
 from gtk import (STOCK_DIRECTORY, STOCK_CDROM, STOCK_FILE, TreeStore,
                  CellRendererText, TreeViewColumn, CellRendererPixbuf,
@@ -38,6 +38,7 @@ from re import compile as re_compile
 from urllib import urlopen as urllib_urlopen, urlretrieve
 from random import shuffle as random_shuffle, randrange as random_randrange
 from xml.parsers.expat import ExpatError
+from xml.sax.saxutils import escape, unescape
 import tagpy
 import ConfigParser
 
@@ -533,7 +534,7 @@ class Explorer:
             center_box.hide()
 
             clear_playlist(42)
-            start_new_thread(self.add_songs_in_playlist, (self.list_songs,))
+            start_new_thread(self.add_songs_in_playlist, (self.list_songs, True))
 
         elif view in ('basic', 'normal', 'full'):
             # This function ensures there are only unique values
@@ -594,21 +595,11 @@ class Explorer:
                 # This function handles row activation
                 def add_to_playlist(tview, path, column):
 
-                    # This functions remove HTML-style markups
-                    def remove_tags(txt):
-                        txt = txt.replace('<b>', '')
-                        txt = txt.replace('</b>', '')
-                        txt = txt.replace('<i>', '')
-                        txt = txt.replace('</i>', '')
-                        txt = txt.replace('&amp;', '&')
-                        return unicode(txt)
-
                     (mod, iter_) = tview.get_selection().get_selected()
                     iter_has_depth = tview.get_model().iter_depth(iter_)
 
                     if not iter_has_depth:
-                        artist_ = remove_tags(mod.get_value(
-                                  iter_, 1))
+                        artist_ = unescape(mod.get_value(iter_, 1))[3:-4]
 
                         songs = []
                         for album in songs_tree[artist_]:
@@ -617,8 +608,8 @@ class Explorer:
 
                     elif iter_has_depth == 1:
                         artist = tview.get_model().iter_parent(iter_)
-                        artist_ = remove_tags(mod.get_value(artist, 1))
-                        album_ = remove_tags(mod.get_value(iter_, 1))
+                        artist_ = unescape(mod.get_value(artist, 1))[3:-4]
+                        album_ = unescape(mod.get_value(iter_, 1))[3:-4]
 
                         songs = []
                         for sgs in songs_tree[artist_][album_]:
@@ -628,9 +619,9 @@ class Explorer:
                         album = tview.get_model().iter_parent(iter_)
                         artist = tview.get_model().iter_parent(album)
 
-                        song_ = remove_tags(mod.get_value(iter_, 1))
-                        artist_ = remove_tags(mod.get_value(artist, 1))
-                        album_ = remove_tags(mod.get_value(album, 1))
+                        song_ = unescape(mod.get_value(iter_, 1))
+                        artist_ = unescape(mod.get_value(artist, 1))[3:-4]
+                        album_ = unescape(mod.get_value(album, 1))[3:-4]
     
                         songs = []
                         for sgs in songs_tree[artist_][album_]:
@@ -664,19 +655,19 @@ class Explorer:
                 items_sort = [key for key, value in items]
 
                 for artist in items_sort:
-                    artist_ = artist.replace('&', '&amp;')
                     logo = tview.render_icon(STOCK_DIRECTORY, ICON_SIZE_MENU)
-                    t = treestore.append(None, (logo, '<b>%s</b>' % artist_))
+                    t = treestore.append(None, (logo, '<b>%s</b>' %
+                                         escape(artist)))
 
                     for album in songs_tree[artist]:
-                        album_ = album.replace('&', '&amp;')
                         logo = tview.render_icon(STOCK_CDROM, ICON_SIZE_MENU)
-                        u = treestore.append(t, (logo, '<i>%s</i>' % album_))
+                        u = treestore.append(t, (logo, '<i>%s</i>' %
+                                            escape(album)))
 
                         for song in songs_tree[artist][album]:
-                            title = song[0].replace('&', '&amp;')
                             logo = tview.render_icon(STOCK_FILE, ICON_SIZE_MENU)
-                            v = treestore.append(u, (logo, title))
+                            v = treestore.append(u, (logo,
+                                          escape(song[0])))
 
             # ------------------------------------------------------------------
             # NORMAL VIEW
@@ -690,8 +681,7 @@ class Explorer:
                     if selection:
                         (mod, iter_) = selection.get_selected()
                         if iter_:
-                            artist = unicode(mod.get_value(
-                                     iter_, 0)).replace('&amp;', '&')
+                            artist = unescape(mod.get_value(iter_, 0))
 
                         try:
                             treestore_.clear()
@@ -716,7 +706,7 @@ class Explorer:
     
                             icon = icon.scale_simple(32, 32, INTERP_BILINEAR)
                             treestore_.append((icon,
-                            '%s' % album_.replace('&', '&amp;'),
+                            '%s' % markup_escape_text(unicode(album_)),
                             ('<b>%s</b>' % len(songs_tree[artist][album_]))
                             ))
     
@@ -752,15 +742,14 @@ class Explorer:
 
                             icon = icon.scale_simple(32, 32, INTERP_BILINEAR)
                             treestore_.append((icon,
-                            '%s' % album_.replace('&', '&amp;'),
+                            '%s' % markup_escape_text(unicode(album_)),
                             ('<b>%s</b>' % len(songs_tree[artist][album_])
                             )))
 
                 # This function adds artist's songs to playlist
                 def load_artist(tview, path, column):
                     (mod, iter_) = tview.get_selection().get_selected()
-                    artist = unicode(mod.get_value(
-                             iter_, 0)).replace('&amp;', '&')
+                    artist = unescape(mod.get_value(iter_, 0))
                     songs = []
 
                     for sg in self.list_songs:
@@ -774,13 +763,13 @@ class Explorer:
                     try:
                         tart = self.widgets.get_widget('treeview3')
                         (mod, iter_) = tart.get_selection().get_selected()
-                        artist = unicode(mod.get_value(iter_, 0))
+                        artist = unescape(mod.get_value(iter_, 0))
                         by_artist = True
                     except TypeError:
                         by_artist = False
 
                     (mod, iter_) = tview.get_selection().get_selected()
-                    album = unicode(mod.get_value(iter_, 1))
+                    album = unescape(mod.get_value(iter_, 1))
                     songs = []
 
                     for sg in self.list_songs:
@@ -864,7 +853,7 @@ class Explorer:
                     nb = 0
                     for alb in songs_tree[artist]:
                         nb = nb + len(songs_tree[artist][alb])
-                    treestore.append(('%s' % artist.replace('&', '&amp;'),
+                    treestore.append(('%s' % markup_escape_text(unicode(artist)),
                                       '<b>%s</b>' % nb))
                     ni = ni + nb
 
@@ -884,6 +873,9 @@ class Explorer:
 
                 # This function downloads pictures for an artist
                 def download_artists_picture(tstore_artists_list, artistn):
+                    if artistn == -1:
+                        return
+
                     pbar = self.widgets.get_widget('progressbar1')
 
                     # Show the progress bar
@@ -891,8 +883,11 @@ class Explorer:
 
                     artistid = 1
                     for row in tstore_artists_list:
+                        # Only artists
+                        if row[2] != 'artist':
+                            continue
 
-                        _artist_ = row[1].replace('&amp;', '&')
+                        _artist_ = row[1]
 
                         # Tell user what artist are we fetching
                         idle_add(pbar.set_text,
@@ -949,6 +944,8 @@ class Explorer:
 
                 # This function shows all artist's arts
                 def show_albums_covers(artist):
+                    artist = unescape(artist)
+
                     # This function loads an album in the playlist
                     def load_album_in_playlist(widget, alb):
                         songs = []
@@ -960,7 +957,7 @@ class Explorer:
                     # Show the albums container
                     self.widgets.get_widget('hbox6').show()
                     self.widgets.get_widget('label7').set_markup(
-                                 '<b>' + artist.replace('&', '&amp;') + '</b>')
+                           '<b>' + markup_escape_text(unicode(artist)) + '</b>')
 
                     # Delete all buttons
                     container = self.widgets.get_widget('hbuttonbox1')
@@ -975,7 +972,7 @@ class Explorer:
 
                         # Add the album name and the cover
                         widgets_.get_widget('label8').set_markup(
-                             '<b>' + album.replace('&', '&amp;') + '</b>')
+                            '<b>' + markup_escape_text(unicode(album)) + '</b>')
 
                         _file = join(self.player_data, 
                         self.functions.get_hash(album, artist) + '.covers')
@@ -1004,9 +1001,9 @@ class Explorer:
                     typ = mod.get_value(iter_, 2)
 
                     if typ in 'artist':
-                        show_albums_covers(value.replace('&amp;', '&'))
+                        show_albums_covers(value)
 
-                        artist = unicode(value).replace('&amp;', '&')
+                        artist = unescape(value)
                         songs = []
 
                         for sg in self.list_songs:
@@ -1082,8 +1079,7 @@ class Explorer:
                         (mod, iter_) = selection.get_selected()
                         if iter_ and mod.get_value(iter_, 2) not in ('title',
                                                                      'playlist'):
-                            show_albums_covers(unicode(
-                            mod.get_value(iter_, 1).replace('&amp;', '&')))
+                            show_albums_covers(unicode(mod.get_value(iter_, 1)))
 
                 # Don't recreate the treestore if we are reloading
                 if self.widgets.get_widget('treeview1').get_model() is None:
@@ -1140,7 +1136,8 @@ class Explorer:
                 for artist in items_sort:
                     artists_list.append(artist)
 
-                    artist_ = artist.replace('&', '&amp;')
+                    #artist_ = markup_escape_text(unicode(artist))
+                    artist_ = escape(artist)
 
                     artist_picture = join(self.module_data,
                                           self.functions.get_hash(artist,
@@ -1191,7 +1188,7 @@ class Explorer:
                                        length, filesong, reallength))
 
     # This function fills the playlist
-    def add_songs_in_playlist(self, songs_list):
+    def add_songs_in_playlist(self, songs_list, is_in_thread=False):
         tview = self.widgets.get_widget('treeview2')
         tstore = self.liststore
         n_occurs = 0
@@ -1199,17 +1196,14 @@ class Explorer:
 
         for song in songs_list:
             # Database song list to playlist
-            title = song[0].replace('&', '&amp;')
-            artist = song[1].replace('&', '&amp;')
-            album = song[2].replace('&', '&amp;')
+            title = escape(song[0])
+            artist = escape(song[1])
+            album = escape(song[2])
             track = song[3]
             length = song[4]
-            genre = song[5].replace('&', '&amp;')
-            filename = song[6]
+            genre = escape(song[5])
+            filename = escape(song[6])
             reallength = song[7]
-
-            song_ = (track, title, artist, album, genre, length, filename,
-                     reallength)
 
             has_already = False
             for sg in tstore:
@@ -1217,17 +1211,21 @@ class Explorer:
                     has_already = True
 
             if not has_already:
-                iter_ = tstore.append((track, title, artist, album,
-                                       genre, length, filename, reallength))
+                if is_in_thread:
+                    idle_add(tstore.append, (track, title, artist, album, genre,
+                                             length, filename, reallength))
+                else:
+                    tstore.append((track, title, artist, album,
+                                   genre, length, filename, reallength))
 
                 n_occurs += 1
                 n_length += reallength
 
         # Tell user the work is completed
         self.widgets.get_widget('statusbar1').push(
-                 0, _('Added %(songs)s songs (%(length)s).') %
-                 {'songs': n_occurs,
-                  'length': self.functions.great_length(n_length)
+                 0, _('Added %(nbsongs)s songs (%(totalength)s).') %
+                 {'nbsongs': n_occurs,
+                  'totalength': self.functions.great_length(n_length)
                  })
 
     # This function play a song
@@ -1238,12 +1236,12 @@ class Explorer:
         # Test if a song is selected
         if treeview.get_selection().get_selected()[1]:
             track = mod.get_value(iter_, 0)
-            title = mod.get_value(iter_, 1)
-            artist = mod.get_value(iter_, 2)
-            album = mod.get_value(iter_, 3)
-            genre = mod.get_value(iter_, 4)
+            title = unescape(mod.get_value(iter_, 1))
+            artist = unescape(mod.get_value(iter_, 2))
+            album = unescape(mod.get_value(iter_, 3))
+            genre = unescape(mod.get_value(iter_, 4))
             length = mod.get_value(iter_, 5)
-            filename = mod.get_value(iter_, 6)
+            filename = unescape(mod.get_value(iter_, 6))
             reallength = mod.get_value(iter_, 7)
 
             self.widgets.get_widget('hscale1').set_value(0)
@@ -1260,12 +1258,12 @@ class Explorer:
             index = random_randrange(len(self.list_songs) - 1)
             song = self.list_songs[index]
             # Database song list to playlist format
-            title = song[0].replace('&', '&amp;')
-            artist = song[1].replace('&', '&amp;')
-            album = song[2].replace('&', '&amp;')
+            title = song[0]
+            artist = song[1]
+            album = song[2]
             track = song[3]
             length = song[4]
-            genre = song[5].replace('&', '&amp;')
+            genre = song[5]
             filename = song[6]
             reallength = song[7]
 

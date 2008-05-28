@@ -30,7 +30,7 @@ from common.config import ConfigLoader
 class Functions:
 
     def get_hash(self, str1, str2):
-        # Just return the hash for given strings
+        """Just return the hash for given strings"""
         md5 = md5_new()
         md5.update(str1)
         md5.update(str2)
@@ -38,7 +38,7 @@ class Functions:
         return str(md5.hexdigest())
 
     def great_length(self, length):
-        # Return the length in a human-readable way
+        """Return the length in a human-readable way"""
         lg0 = length / 60
         lg1 = length % 60
 
@@ -52,8 +52,8 @@ class Functions:
         return lg
 
     def open_bluemindo(self, window):
-        # Handle the Bluemindo's window open and change width,
-        # height and position on the screen
+        """Handle the Bluemindo's window open and change width,
+        height and position on the screen"""
         config = ConfigLoader()
         configfile = ConfigParser.ConfigParser()
         configfile_ = 'Bluemindo.cfg'
@@ -71,7 +71,7 @@ class Functions:
             pass
 
     def close_bluemindo(self, window, quit=True):
-        # This function is called when the Bluemindo's main window is closed
+        """This function is called when the Bluemindo's main window is closed"""
         config = ConfigLoader()
 
         # Backup window width, height and position

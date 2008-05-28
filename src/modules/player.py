@@ -21,7 +21,7 @@
 from gettext import gettext as _
 from xml.parsers.expat import ExpatError
 from threading import Thread as pythread
-from gobject import idle_add, timeout_add
+from gobject import idle_add, timeout_add, markup_escape_text
 from os.path import join, isdir, isfile, expanduser, exists
 from os import makedirs, remove
 from gtk import (STOCK_MEDIA_PLAY, STOCK_MEDIA_PAUSE, JUSTIFY_LEFT,
@@ -116,9 +116,6 @@ class Player:
         artist = self.glade.get_widget('label2').get_text()
         album = self.glade.get_widget('label3').get_text()
 
-        artist.replace('&amp;', '&')
-        album.replace('&amp;', '&').replace('<i>', '').replace('</i>', '')
-
         # Test if we have succeeded
         if artist and album:
             # Create a popup window with the album cover
@@ -154,8 +151,7 @@ class Player:
     def on_album_clicked(self, widget):
         # Change album artwork
         album = unicode(self.glade.get_widget('label3').get_text())
-        artist = unicode(self.glade.get_widget(
-            'label2').get_text().replace('<i>', '').replace('</i>', ''))
+        artist = unicode(self.glade.get_widget('label2').get_text())
 
         if not album == '' and not artist == '':
             file_selector = FileChooserDialog(_('Change album artwork'), None,
@@ -290,8 +286,10 @@ class Player:
         self.tool.show()
         self.glade.get_widget('toolbutton1').set_expand(True)
         self.glade.get_widget('tool-play').set_stock_id(STOCK_MEDIA_PAUSE)
-        self.glade.get_widget('label1').set_markup('<b>%s</b>' % song[1])
-        self.glade.get_widget('label2').set_markup('<i>%s</i>' % song[2])
+        self.glade.get_widget('label1').set_markup(
+                              '<b>%s</b>' % markup_escape_text(unicode(song[1])))
+        self.glade.get_widget('label2').set_markup(
+                              '<i>%s</i>' % markup_escape_text(unicode(song[2])))
         self.glade.get_widget('label3').set_text(song[3])
         self.glade.get_widget('label5').set_text('00:00')
         self.glade.get_widget('label6').set_text(' - ' + song[5])

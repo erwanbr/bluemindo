@@ -95,6 +95,11 @@ class ExtensionsLoader:
                         print '---------'
                         print ''
 
+                        if exttype == 'modules':
+                            raise SystemExit("Bluemindo's modules are required "
+                                             "to launch the software.\n"
+                                             "Exiting.")
+
     def connect(self, signal, function):
         """Connect a signal with a module's function"""
 

@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 
-#  Bluemindo (Base plugins)
+#  Bluemindo
 #  lastfm.py
 
 #    Bluemindo: A really simple and powerfull audio player in GTK.
@@ -32,24 +32,26 @@ from libs.audioscrobbler import AudioScrobblerPost
 from common.config import ConfigLoader
 
 class Lastfm:
-    def __init__(self, plugin):   
-        self.plugin = dict({'name': 'Last.fm',
-                            'logo': '../data/image/lastfm_small.png',
-                            'configurable': True})
+    def __init__(self, plugin):
+        self.plugin = {'name': 'Last.fm',
+                       'version': 0.1,
+                       'logo': 'plugins/lastfm/lastfm_small.png',
+                       'configurable': True,
+                       'authors': 'Erwan Briand <erwan@codingteam.net>',
+                       'license': 'GNU General Public License 3',
+                       'description': _('Send current song to Last.fm profile')}
 
         plugin.connect('OnModuleConfiguration', self.loadconfig)
         plugin.connect('OnModuleConfigurationSave', self.saveconfig)
         plugin.connect('OnPlayNewSong', self.handler_play_new_song)
         
         config = ConfigLoader()
-        self.plugin_conf = join(config.confdir, 'modules', 'lastfm')
+        self.plugin_conf = join(config.confdir, 'plugins', 'lastfm')
         if not isdir(self.plugin_conf):
             makedirs(self.plugin_conf)
 
         self.configfile = ConfigParser.ConfigParser()
         self.configfile_ = self.plugin['name'] + '.cfg'
-
-        self.is_in_config = False
 
     def handler_play_new_song(self, song):
         start_new_thread(self.lasfm_query, (song[1], song[2], song[3], song[7]))
@@ -79,14 +81,14 @@ class Lastfm:
             post(**track)
 
     # This function shows the configuration and interface
-    def loadconfig(self, (module, confglade)):
-        if module == self.plugin['name'] and not self.is_in_config:
-            # Load the glade and put the vertical box in the module's
+    def loadconfig(self, (plugin, confglade)):
+        if plugin == self.plugin['name']:
+            # Load the glade and put the vertical box in the plugin's
             # configuration one
-            widgets = glade_XML('modules/lastfm.glade',
-                                'vbox1', domain='bluemindo')
+            self.conf_widgets = glade_XML('plugins/lastfm/configuration.glade',
+                                          'vbox1', domain='bluemindo')
 
-            hbox = confglade.get_widget('hbox1')
+            hbox = confglade.get_widget('hbox2')
 
             try:
                 kids = hbox.get_children()
@@ -94,9 +96,7 @@ class Lastfm:
             except:
                 pass
 
-            hbox.add(widgets.get_widget('vbox1'))
-
-            self.is_in_config = widgets
+            hbox.add(self.conf_widgets.get_widget('vbox1'))
 
             try:
                 self.configfile.read(join(self.plugin_conf, self.configfile_))
@@ -108,22 +108,20 @@ class Lastfm:
                 file_exist = False
 
             if file_exist:
-                self.is_in_config.get_widget('entry1').set_text(form0)
-                self.is_in_config.get_widget('entry2').set_text(b64decode(form1))
+                self.conf_widgets.get_widget('entry1').set_text(form0)
+                self.conf_widgets.get_widget('entry2').set_text(b64decode(form1))
 
     # This function saves the configuration
-    def saveconfig(self):
-        if self.is_in_config:
+    def saveconfig(self, extension):
+        if extension == self.plugin['name']:
             try:
-                field0 = self.is_in_config.get_widget('entry1')
-                field1 = self.is_in_config.get_widget('entry2')
+                field0 = self.conf_widgets.get_widget('entry1')
+                field1 = self.conf_widgets.get_widget('entry2')
                 widgets_retrieved = True
             except:
                 widgets_retrieved = False
 
             if widgets_retrieved:
-                self.is_in_config = False
-
                 try:
                     self.configfile.add_section(self.plugin['name'])
                 except:

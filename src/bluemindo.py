@@ -100,12 +100,13 @@ from common.config import ConfigLoader
 from common.functions import Functions
 from common.playlists import Playlists
 from media.gstreamer import GStreamer
-from modules import PluginsLoader
 config = ConfigLoader()
 functions = Functions()
 gst = GStreamer()
-plugin = PluginsLoader()
 playlists_management = Playlists()
+
+from extensionsloader import ExtensionsLoader
+extensions = ExtensionsLoader()
 
 class Bluemindo:
     def __init__(self):
@@ -151,7 +152,7 @@ class Bluemindo:
         atexit_register(server.close)
 
         # Receive args send on the socket
-        def start_socket_server(server, plugin):
+        def start_socket_server(server, extensions):
             while True:
                 # Get the user's command
                 datagram = server.recv(1024)
@@ -159,19 +160,19 @@ class Bluemindo:
 
                     # Playpause, play or pause
                     if datagram in ('--playpause', '--play', '--pause'):
-                        idle_add(plugin.load_event, 'OnPlayPressed')
+                        idle_add(extensions.load_event, 'OnPlayPressed')
 
                     # Stop
                     elif datagram == '--stop':
-                        idle_add(plugin.load_event, 'OnStopPressed')
+                        idle_add(extensions.load_event, 'OnStopPressed')
 
                     # Next
                     elif datagram == '--next':
-                        idle_add(plugin.load_event, 'OnNextPressed')
+                        idle_add(extensions.load_event, 'OnNextPressed')
 
                     # Previous
                     elif datagram == '--previous':
-                        idle_add(plugin.load_event, 'OnPreviousPressed')
+                        idle_add(extensions.load_event, 'OnPreviousPressed')
 
                     # More volume
                     elif datagram.startswith('--volume-more'):
@@ -187,7 +188,7 @@ class Bluemindo:
 
                     # Reload songs list
                     elif datagram == '--reload':
-                        idle_add(plugin.load_event, 'OnMenuRefreshPressed',
+                        idle_add(extensions.load_event, 'OnMenuRefreshPressed',
                                                      widgets)
 
                     # Quit Bluemindo
@@ -199,7 +200,7 @@ class Bluemindo:
                         print 'Receive unknown event `%s`!' % datagram
 
         # Thread the above function
-        thread = start_new_thread(start_socket_server, (server, plugin))
+        thread = start_new_thread(start_socket_server, (server, extensions))
 
         # Handle keyboard if dbus is enabled
         if dbus_imported:
@@ -209,29 +210,34 @@ class Bluemindo:
                 def on_dbus_key(app, key):
                     if app == application:
                         if key == 'Play':
-                            plugin.load_event('OnPlayPressed')
+                            extensions.load_event('OnPlayPressed')
                         elif key == 'PlayPause':
-                            plugin.load_event('OnPlayPressed')
+                            extensions.load_event('OnPlayPressed')
                         elif key == 'Next':
-                            plugin.load_event('OnNextPressed')
+                            extensions.load_event('OnNextPressed')
                         elif key == 'Previous':
-                            plugin.load_event('OnPreviousPressed')
+                            extensions.load_event('OnPreviousPressed')
                         elif key == 'Stop':
-                            plugin.load_event('OnStopPressed')
+                            extensions.load_event('OnStopPressed')
 
                 # Old API
                 try:
                     obj = bus.get_object('org.gnome.SettingsDaemon',
                                          '/org/gnome/SettingsDaemon')
                     dbi = dbus.Interface(obj, 'org.gnome.SettingsDaemon')
+
+                    dbi.GrabMediaPlayerKeys(application, 0)
+                    dbi.connect_to_signal('MediaPlayerKeyPressed', on_dbus_key)
+
                 # New API
                 except dbus.exceptions.DBusException:
                     obj = bus.get_object('org.gnome.SettingsDaemon',
                                          '/org/gnome/SettingsDaemon/MediaKeys')
                     dbi = dbus.Interface(obj, 'org.gnome.SettingsDaemon.MediaKeys')
 
-                dbi.GrabMediaPlayerKeys(application, 0)
-                dbi.connect_to_signal('MediaPlayerKeyPressed', on_dbus_key)
+                    dbi.GrabMediaPlayerKeys(application, 0)
+                    dbi.connect_to_signal('MediaPlayerKeyPressed', on_dbus_key)
+
             except dbus.exceptions.DBusException, error:
                 print 'DBus error!\n%s' % error
 
@@ -245,7 +251,7 @@ class Bluemindo:
         # Use in callback
         self.widgets = widgets
 
-        handler = hmain.MainHandlers(plugin, config, widgets, gst)
+        handler = hmain.MainHandlers(extensions, config, widgets, gst)
         window = widgets.get_widget('window1')
         functions.open_bluemindo(window)
         window.connect('delete_event', handler.on_window_close)
@@ -258,7 +264,7 @@ class Bluemindo:
 
         # This function opens the playlist
         def open_playlist(widgetmenu, playlist_name):
-            plugin.load_event('OnPlaylistRequested', playlist_name)
+            extensions.load_event('OnPlaylistRequested', playlist_name)
 
         # This function imports a playlist file into `datadir`
         def import_playlist(widgetmenu):
@@ -278,7 +284,7 @@ class Bluemindo:
                 filename = fcd_playlist.get_filename()
                 playlist_name = playlists_management.import_playlist(filename)
 
-                plugin.load_event('OnPlaylistRequested', playlist_name)
+                extensions.load_event('OnPlaylistRequested', playlist_name)
 
             fcd_playlist.destroy()
 
@@ -377,7 +383,7 @@ class Bluemindo:
         widgets.get_widget('menu-about').connect('activate',
                                                  handler.on_menu_about)
 
-        plugin.load_event('OnBluemindoStarted', widgets)
+        extensions.load_event('OnBluemindoStarted', widgets)
         gtk_main()
 
     # This function handles the user's command for increase the volume

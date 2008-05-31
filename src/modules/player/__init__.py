@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 
-#  Bluemindo (Base plugins)
+#  Bluemindo (Base modules)
 #  player.py
 
 #    Bluemindo: A really simple and powerfull audio player in GTK.
@@ -42,49 +42,46 @@ from media.gstreamer import GStreamer
 amazonkey('0T1CC8DE1HQGRWEMBG82')
 
 class Player:
-    def __init__(self, plugin):   
-        self.plugin = dict(
-            {'name': 'Player',
-             'logo': STOCK_MEDIA_PLAY,
-             'configurable': True})
+    def __init__(self, module):   
+        self.module = {'name': 'Player',
+                       'logo': STOCK_MEDIA_PLAY,
+                       'configurable': True}
 
-        plugin.connect('OnBluemindoStarted', self.loadplugin)
-        plugin.connect('OnModuleConfiguration', self.loadconfig)
-        plugin.connect('OnModuleConfigurationSave', self.saveconfig)
-        plugin.connect('OnPreviousPressed', self.handler_previous)
-        plugin.connect('OnStopPressed', self.handler_stop)
-        plugin.connect('OnPlayPressed', self.handler_play)
-        plugin.connect('OnNextPressed', self.handler_next)
-        plugin.connect('OnPlayNewSong', self.handler_play_new_song)
+        module.connect('OnBluemindoStarted', self.loadmodule)
+        module.connect('OnModuleConfiguration', self.loadconfig)
+        module.connect('OnModuleConfigurationSave', self.saveconfig)
+        module.connect('OnPreviousPressed', self.handler_previous)
+        module.connect('OnStopPressed', self.handler_stop)
+        module.connect('OnPlayPressed', self.handler_play)
+        module.connect('OnNextPressed', self.handler_next)
+        module.connect('OnPlayNewSong', self.handler_play_new_song)
         
-        self.instance_plugin = plugin
+        self.instance_module = module
         
         config = ConfigLoader()
-        self.plugin_conf = join(config.confdir, 'modules', 'player')
-        if not isdir(self.plugin_conf):
-            makedirs(self.plugin_conf)
+        self.module_conf = join(config.confdir, 'modules', 'player')
+        if not isdir(self.module_conf):
+            makedirs(self.module_conf)
 
         self.configfile = ConfigParser.ConfigParser()
-        self.configfile_ = self.plugin['name'] + '.cfg'
+        self.configfile_ = self.module['name'] + '.cfg'
 
         self.default_artwork = 'True'
         self.default_title = 'True'
 
-        if not isfile(join(self.plugin_conf, self.configfile_)):
+        if not isfile(join(self.module_conf, self.configfile_)):
             self.write_default_config()
 
-        self.plugin_data = join(config.datadir, 'modules', 'player')
-        if not isdir(self.plugin_data):
-            makedirs(self.plugin_data)
+        self.module_data = join(config.datadir, 'modules', 'player')
+        if not isdir(self.module_data):
+            makedirs(self.module_data)
 
         self.gst = GStreamer()
 
         self.functions = Functions()
         self.config = config
 
-        self.is_in_config = False
-
-    def loadplugin(self, glade):
+    def loadmodule(self, glade):
         self.glade = glade
         self.new_album_state = None
 
@@ -130,7 +127,7 @@ class Player:
 
             # Add the album cover
             pimg = widg.get_widget('image1')
-            _file = join(self.plugin_data, self.functions.get_hash(album,
+            _file = join(self.module_data, self.functions.get_hash(album,
                                                                    artist)
                                                                   + '.covers')
             if exists(_file):
@@ -173,7 +170,7 @@ class Player:
                 file_ = file_selector.get_filename()
                 if not file_ == None:
 
-                    _file = join(self.plugin_data,
+                    _file = join(self.module_data,
                                  self.functions.get_hash(album,
                                                          artist) + '.covers')
                     if isfile(_file):
@@ -205,18 +202,18 @@ class Player:
 
             # Load the previous song
             if _n < _p and self.repeat.get_active():
-                self.instance_plugin.load_event('OnPlayNewSong',
+                self.instance_module.load_event('OnPlayNewSong',
                                               playlist[len(playlist) - 1])
             # Don't do anything
             elif _n < _p and not self.repeat.get_active():
                 pass
             # Load the previous song
             else:
-                self.instance_plugin.load_event('OnPlayNewSong',
+                self.instance_module.load_event('OnPlayNewSong',
                                                 playlist[_n])
         else:
             # The playlist is empty but we want another song
-            self.instance_plugin.load_event('OnPlayPressedWithoutQueue')
+            self.instance_module.load_event('OnPlayPressedWithoutQueue')
 
     def handler_next(self):
         # Handle next button
@@ -239,18 +236,18 @@ class Player:
 
             # Load the next song
             if _n > _p and self.repeat.get_active():
-                self.instance_plugin.load_event('OnPlayNewSong',
+                self.instance_module.load_event('OnPlayNewSong',
                                               playlist[0])
             # Don't do anything
             elif _n > _p and not self.repeat.get_active():
                 pass
             # Load the next song
             else:
-                self.instance_plugin.load_event('OnPlayNewSong',
+                self.instance_module.load_event('OnPlayNewSong',
                                                 playlist[_n])
         else:
             # The playlist is empty but we want another song
-            self.instance_plugin.load_event('OnPlayPressedWithoutQueue')
+            self.instance_module.load_event('OnPlayPressedWithoutQueue')
 
     def handler_stop(self):
         # Handle stop button
@@ -273,7 +270,7 @@ class Player:
         rtn = self.gst.playpause(None)
         if rtn == 42:
             # We don't listen anything but we want to listen music
-            self.instance_plugin.load_event('OnPlayPressedWithoutQueue')
+            self.instance_module.load_event('OnPlayPressedWithoutQueue')
 
         # Change button to PAUSE if we are playing and vice-versa
         if rtn == 42 or rtn == 'STOPPED' or rtn == 'PAUSED':
@@ -325,14 +322,14 @@ class Player:
         # Download an album cover via Amazon and store it into `datadir`
         # If we cannot find any cover, we show the beautiful Bluemindo's
         # logo made by terr1en
-        _file = join(self.plugin_data, self.functions.get_hash(album, artist)
+        _file = join(self.module_data, self.functions.get_hash(album, artist)
                                                                     + '.covers')
         pimg = self.glade.get_widget('image1')
         self.image_set(pimg, '../data/image/logo_head_big.png', 85)
 
-        self.configfile.read(join(self.plugin_conf, self.configfile_))
-        _artwork = self.configfile.get(self.plugin['name'], 'artwork')
-        _title = self.configfile.get(self.plugin['name'], 'title')
+        self.configfile.read(join(self.module_conf, self.configfile_))
+        _artwork = self.configfile.get(self.module['name'], 'artwork')
+        _title = self.configfile.get(self.module['name'], 'title')
 
         if _title == self.default_title:
             self.glade.get_widget('window1').set_title(
@@ -377,11 +374,11 @@ class Player:
 
     # This function shows the configuration and interface
     def loadconfig(self, (module, confglade)):
-        if module == self.plugin['name'] and not self.is_in_config:
+        if module == self.module['name']:
             # Load the glade and put the vertical box in the module's
             # configuration one
-            widgets = glade_XML('modules/player.glade',
-                                'vbox1', domain='bluemindo')
+            self.conf_widgets = glade_XML('modules/player/configuration.glade',
+                                          'vbox1', domain='bluemindo')
 
             hbox = confglade.get_widget('hbox1')
 
@@ -391,53 +388,49 @@ class Player:
             except:
                 pass
 
-            hbox.add(widgets.get_widget('vbox1'))
+            hbox.add(self.conf_widgets.get_widget('vbox1'))
 
-            self.is_in_config = widgets
-
-            self.configfile.read(join(self.plugin_conf, self.configfile_))
-            form0 = self.configfile.get(self.plugin['name'], 'artwork')
-            form1 = self.configfile.get(self.plugin['name'], 'title')
+            self.configfile.read(join(self.module_conf, self.configfile_))
+            form0 = self.configfile.get(self.module['name'], 'artwork')
+            form1 = self.configfile.get(self.module['name'], 'title')
 
             if form0 == self.default_artwork:
-                widgets.get_widget('checkbutton1').set_active(True)
+                self.conf_widgets.get_widget('checkbutton1').set_active(True)
 
             if form1 == self.default_title:
-                widgets.get_widget('checkbutton3').set_active(True)
+                self.conf_widgets.get_widget('checkbutton3').set_active(True)
 
     # This function saves the configuration
-    def saveconfig(self):
-        if self.is_in_config:
+    def saveconfig(self, extension):
+        if extension == self.module['name']:
             try:
-                chkbox0 = self.is_in_config.get_widget('checkbutton1')
-                chkbox1 = self.is_in_config.get_widget('checkbutton3')
+                chkbox0 = self.conf_widgets.get_widget('checkbutton1')
+                chkbox1 = self.conf_widgets.get_widget('checkbutton3')
                 widgets_retrieved = True
             except:
                 widgets_retrieved = False
 
             if widgets_retrieved:
-                self.is_in_config = False
-
                 try:
-                    self.configfile.add_section(self.plugin['name'])
+                    self.configfile.add_section(self.module['name'])
                 except:
                     pass
 
                 form0 = chkbox0.get_active()
                 form1 = chkbox1.get_active()
 
-                self.configfile.set(self.plugin['name'], 'artwork', form0)
-                self.configfile.set(self.plugin['name'], 'title', form1)
+                self.configfile.set(self.module['name'], 'artwork', form0)
+                self.configfile.set(self.module['name'], 'title', form1)
 
-                self.configfile.write(open(join(self.plugin_conf,
+                self.configfile.write(open(join(self.module_conf,
                                                 self.configfile_), 'w'))
 
     # This function writes a default configuration
     def write_default_config(self):
-        self.configfile.add_section(self.plugin['name'])
-        self.configfile.set(self.plugin['name'],
+        self.configfile.add_section(self.module['name'])
+        self.configfile.set(self.module['name'],
                             'artwork', self.default_artwork)
-        self.configfile.set(self.plugin['name'], 'title', self.default_title)
+        self.configfile.set(self.module['name'], 'title', self.default_title)
 
-        self.configfile.write(open(join(self.plugin_conf, self.configfile_),
+        self.configfile.write(open(join(self.module_conf, self.configfile_),
                                    'w'))

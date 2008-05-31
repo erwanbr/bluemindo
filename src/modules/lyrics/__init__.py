@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 
-#  Bluemindo (Base plugins)
+#  Bluemindo (Base modules)
 #  lyrics.py
 
 #    Bluemindo: A really simple and powerfull audio player in GTK.
@@ -33,43 +33,40 @@ from common.config import ConfigLoader
 from common.functions import Functions
 
 class Lyrics:
-    def __init__(self, plugin):   
-        self.plugin = dict(
-            {'name': 'Lyrics',
-             'logo': STOCK_FILE,
-             'configurable': True})
+    def __init__(self, module):   
+        self.module = {'name': 'Lyrics',
+                       'logo': STOCK_FILE,
+                       'configurable': True}
 
-        plugin.connect('OnBluemindoStarted', self.loadplugin)
-        plugin.connect('OnModuleConfiguration', self.loadconfig)
-        plugin.connect('OnModuleConfigurationSave', self.saveconfig)
-        plugin.connect('OnPlayNewSong', self.handler_play_new_song)
-        plugin.connect('OnToolLyricsPressed', self.hideorshow)
-        plugin.connect('OnToolReloadLyricsPressed', self.handler_reload_lyrics)
-        plugin.connect('OnToolSaveLyricsPressed', self.handler_save_lyrics)
+        module.connect('OnBluemindoStarted', self.loadmodule)
+        module.connect('OnModuleConfiguration', self.loadconfig)
+        module.connect('OnModuleConfigurationSave', self.saveconfig)
+        module.connect('OnPlayNewSong', self.handler_play_new_song)
+        module.connect('OnToolLyricsPressed', self.hideorshow)
+        module.connect('OnToolReloadLyricsPressed', self.handler_reload_lyrics)
+        module.connect('OnToolSaveLyricsPressed', self.handler_save_lyrics)
         
         config = ConfigLoader()
-        self.plugin_conf = join(config.confdir, 'modules', 'lyrics')
-        if not isdir(self.plugin_conf):
-            makedirs(self.plugin_conf)
+        self.module_conf = join(config.confdir, 'modules', 'lyrics')
+        if not isdir(self.module_conf):
+            makedirs(self.module_conf)
 
         self.configfile = ConfigParser.ConfigParser()
-        self.configfile_ = self.plugin['name'] + '.cfg'
+        self.configfile_ = self.module['name'] + '.cfg'
 
         self.default_server = 'lyricwiki.org'
         self.default_active = 'True'
 
-        if not isfile(join(self.plugin_conf, self.configfile_)):
+        if not isfile(join(self.module_conf, self.configfile_)):
             self.write_default_config()
 
-        self.plugin_data = join(config.datadir, 'modules', 'lyrics')
-        if not isdir(self.plugin_data):
-            makedirs(self.plugin_data)
+        self.module_data = join(config.datadir, 'modules', 'lyrics')
+        if not isdir(self.module_data):
+            makedirs(self.module_data)
 
         self.functions = Functions()
-        
-        self.is_in_config = False
 
-    def loadplugin(self, glade):
+    def loadmodule(self, glade):
         self.glade = glade
         self.lyrics_text = glade.get_widget('hbox3')
         self.lyrics_tool = glade.get_widget('toolbar3')
@@ -102,10 +99,10 @@ class Lyrics:
         pythread(None, self.download_lyrics, None, (title, artist), {}).start()
 
     def download_lyrics(self, title, artist):
-        self.configfile.read(join(self.plugin_conf, self.configfile_))
-        lyricsactive = self.configfile.get(self.plugin['name'], 'active')
-        lyricsserver = self.configfile.get(self.plugin['name'], 'server')
-        lyricsfile = join(self.plugin_data,
+        self.configfile.read(join(self.module_conf, self.configfile_))
+        lyricsactive = self.configfile.get(self.module['name'], 'active')
+        lyricsserver = self.configfile.get(self.module['name'], 'server')
+        lyricsfile = join(self.module_data,
                           self.functions.get_hash(title, artist) + '.lyrics')
 
         lyrics = None
@@ -174,7 +171,7 @@ class Lyrics:
         artist = unicode(self.glade.get_widget('label2').get_text())
         
         if not title == '' and not artist == '':
-            lyricsfile = join(self.plugin_data,
+            lyricsfile = join(self.module_data,
                               self.functions.get_hash(title, artist) + '.lyrics')
         
             if isfile(lyricsfile):
@@ -188,7 +185,7 @@ class Lyrics:
         artist = unicode(self.glade.get_widget('label2').get_text())
         
         if not title == '' and not artist == '':
-            lyricsfile = join(self.plugin_data,
+            lyricsfile = join(self.module_data,
                               self.functions.get_hash(title, artist) + '.lyrics')
             text = self.glade.get_widget('textview1')
             buffer_ = text.get_buffer()
@@ -200,11 +197,11 @@ class Lyrics:
 
     # This function shows the configuration and interface
     def loadconfig(self, (module, confglade)):
-        if module == self.plugin['name'] and not self.is_in_config:
+        if module == self.module['name']:
             # Load the glade and put the vertical box in the module's
             # configuration one
-            widgets = glade_XML('modules/lyrics.glade',
-                                'vbox1', domain='bluemindo')
+            self.conf_widgets = glade_XML('modules/lyrics/configuration.glade',
+                                          'vbox1', domain='bluemindo')
 
             hbox = confglade.get_widget('hbox1')
 
@@ -214,22 +211,20 @@ class Lyrics:
             except:
                 pass
 
-            hbox.add(widgets.get_widget('vbox1'))
-
-            self.is_in_config = widgets
+            hbox.add(self.conf_widgets.get_widget('vbox1'))
 
             try:
-                self.configfile.read(join(self.plugin_conf, self.configfile_))
-                form0 = self.configfile.get(self.plugin['name'], 'active')
-                form1 = self.configfile.get(self.plugin['name'], 'server')
+                self.configfile.read(join(self.module_conf, self.configfile_))
+                form0 = self.configfile.get(self.module['name'], 'active')
+                form1 = self.configfile.get(self.module['name'], 'server')
 
                 file_exist = True
             except:
                 file_exist = False
 
             if file_exist:
-                combo = widgets.get_widget('combobox1')
-                chkbox = widgets.get_widget('checkbutton1')
+                combo = self.conf_widgets.get_widget('combobox1')
+                chkbox = self.conf_widgets.get_widget('checkbutton1')
 
                 if form1 == self.default_server:
                     combo.set_active(0)
@@ -242,37 +237,35 @@ class Lyrics:
                     chkbox.set_active(True)
 
     # This function saves the configuration
-    def saveconfig(self):
-        if self.is_in_config:
+    def saveconfig(self, extension):
+        if extension == self.module['name']:
             try:
-                field0 = self.is_in_config.get_widget('combobox1')
-                field1 = self.is_in_config.get_widget('checkbutton1')
+                field0 = self.conf_widgets.get_widget('combobox1')
+                field1 = self.conf_widgets.get_widget('checkbutton1')
                 widgets_retrieved = True
             except:
                 widgets_retrieved = False
 
             if widgets_retrieved:
-                self.is_in_config = False
-
                 try:
-                    self.configfile.add_section(self.plugin['name'])
+                    self.configfile.add_section(self.module['name'])
                 except:
                     pass
 
                 form0 = field1.get_active()
                 form1 = field0.get_model()[field0.get_active()][0]
 
-                self.configfile.set(self.plugin['name'], 'active', form0)
-                self.configfile.set(self.plugin['name'], 'server', form1)
+                self.configfile.set(self.module['name'], 'active', form0)
+                self.configfile.set(self.module['name'], 'server', form1)
 
-                self.configfile.write(open(join(self.plugin_conf,
+                self.configfile.write(open(join(self.module_conf,
                                                 self.configfile_), 'w'))
 
     # This function writes the default configuration
     def write_default_config(self):
-        self.configfile.add_section(self.plugin['name'])
-        self.configfile.set(self.plugin['name'], 'active', self.default_active)
-        self.configfile.set(self.plugin['name'], 'server', self.default_server)
+        self.configfile.add_section(self.module['name'])
+        self.configfile.set(self.module['name'], 'active', self.default_active)
+        self.configfile.set(self.module['name'], 'server', self.default_server)
 
-        self.configfile.write(open(join(self.plugin_conf,
+        self.configfile.write(open(join(self.module_conf,
                                         self.configfile_), 'w'))

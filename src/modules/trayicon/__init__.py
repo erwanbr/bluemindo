@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 
-#  Bluemindo (Base plugins)
+#  Bluemindo (Base modules)
 #  trayicon.py
 
 #    Bluemindo: A really simple and powerfull audio player in GTK.
@@ -25,19 +25,19 @@ from gtk import status_icon_new_from_file
 from common.functions import Functions
 
 class Trayicon:
-    def __init__(self, plugin):   
-        self.plugin = dict({'name': 'Trayicon',
-                            'logo': None,
-                            'configurable': False})
+    def __init__(self, module):   
+        self.module = {'name': 'Trayicon',
+                       'logo': None,
+                       'configurable': False}
                           
-        self.instance_plugin = plugin
+        self.instance_module = module
 
-        plugin.connect('OnBluemindoStarted', self.loadplugin)
-        plugin.connect('OnBluemindoWindowClosed', self.on_window_close)
+        module.connect('OnBluemindoStarted', self.loadmodule)
+        module.connect('OnBluemindoWindowClosed', self.on_window_close)
         
         self.functions = Functions()
 
-    def loadplugin(self, glade):
+    def loadmodule(self, glade):
         # Add Bluemindo's icon to the tray
         self.window = glade.get_widget('window1')
     
@@ -46,7 +46,7 @@ class Trayicon:
         gti.connect('popup-menu', self.tray_icon_menu)
         gti.connect('activate', self.tray_icon_click)
         
-        self.instance_plugin.load_event('OnStatusIconAnswer', gti)
+        self.instance_module.load_event('OnStatusIconAnswer', gti)
 
     def hideshow(self):
         # Hide or show Bluemindo's main window
@@ -65,12 +65,12 @@ class Trayicon:
 
     def on_quit_activate(self, widget):
         # Quit Bluemindo :'(
-        self.instance_plugin.load_event('OnBluemindoQuitted')
+        self.instance_module.load_event('OnBluemindoQuitted')
         self.functions.close_bluemindo(self.window)
         
     def tray_icon_menu(self, status_icon, button, activate_time):
         # Create the right-click menu on the trayicon
-        widget = glade_XML('modules/trayicon.glade', 'menu1',
+        widget = glade_XML('modules/trayicon/traycontext.glade', 'menu1',
                            domain='bluemindo')
         widget.get_widget('menu1').popup(None, None, None, button,
                                          activate_time)
@@ -84,10 +84,10 @@ class Trayicon:
         widget.get_widget('menu-next').connect('activate', self.on_next)
 
     def on_play(self, wdg):
-        self.instance_plugin.load_event('OnPlayPressed')
+        self.instance_module.load_event('OnPlayPressed')
 
     def on_previous(self, wdg):
-        self.instance_plugin.load_event('OnPreviousPressed')
+        self.instance_module.load_event('OnPreviousPressed')
 
     def on_next(self, wdg):
-        self.instance_plugin.load_event('OnNextPressed')
+        self.instance_module.load_event('OnNextPressed')

@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 
-#  Bluemindo (Base plugins)
+#  Bluemindo
 #  explorer.py
 
 #    Bluemindo: A really simple and powerfull audio player in GTK.
@@ -26,8 +26,7 @@ from gtk.gdk import Pixbuf as gPixbuf, pixbuf_new_from_file, INTERP_BILINEAR
 from gtk import (STOCK_DIRECTORY, STOCK_CDROM, STOCK_FILE, TreeStore,
                  CellRendererText, TreeViewColumn, CellRendererPixbuf,
                  ICON_SIZE_MENU, ListStore, TREE_VIEW_COLUMN_FIXED,
-                 WIN_POS_CENTER_ALWAYS, TreeStore, MessageDialog, DIALOG_MODAL,
-                 MESSAGE_INFO, BUTTONS_OK, MenuItem, STOCK_DND_MULTIPLE,
+                 WIN_POS_CENTER_ALWAYS, TreeStore, MenuItem, STOCK_DND_MULTIPLE,
                  STOCK_ORIENTATION_PORTRAIT, ICON_SIZE_LARGE_TOOLBAR,
                  FileChooserDialog, FILE_CHOOSER_ACTION_SAVE, STOCK_CANCEL,
                  RESPONSE_CANCEL, STOCK_SAVE, RESPONSE_OK)
@@ -62,22 +61,23 @@ from common.playlists import Playlists
 playlists_management = Playlists()
 
 class Explorer:
-    def __init__(self, plugin):
-        self.plugin = dict({'name': 'Explorer',
-                            'logo': STOCK_DIRECTORY,
-                            'configurable': True})
+    def __init__(self, module):
+        self.module = {'name': 'Explorer',
+                       'description': _('toto'),
+                       'logo': STOCK_DIRECTORY,
+                       'configurable': True}
 
         # Global hooks
-        plugin.connect('OnBluemindoStarted', self.loadplugin)
-        plugin.connect('OnModuleConfiguration', self.loadconfig)
-        plugin.connect('OnModuleConfigurationSave', self.saveconfig)
-        plugin.connect('OnPlaylistRequested', self.openplaylist)
-        #plugin.connect('OnBluemindoQuitted', self.dump_playlist)
+        module.connect('OnBluemindoStarted', self.loadmodule)
+        module.connect('OnModuleConfiguration', self.loadconfig)
+        module.connect('OnModuleConfigurationSave', self.saveconfig)
+        module.connect('OnPlaylistRequested', self.openplaylist)
+        #module.connect('OnBluemindoQuitted', self.dump_playlist)
 
-        plugin.connect('OnMenuRefreshPressed', self.refresh)
-        plugin.connect('OnPlayPressedWithoutQueue', self.play_item)
+        module.connect('OnMenuRefreshPressed', self.refresh)
+        module.connect('OnPlayPressedWithoutQueue', self.play_item)
 
-        self.instance_plugin = plugin
+        self.instance_module = module
         
         config = ConfigLoader()
         self.module_conf = join(config.confdir, 'modules', 'explorer')
@@ -85,7 +85,7 @@ class Explorer:
             makedirs(self.module_conf)
 
         self.configfile = ConfigParser.ConfigParser()
-        self.configfile_ = self.plugin['name'] + '.cfg'
+        self.configfile_ = self.module['name'] + '.cfg'
 
         self.module_data = join(config.datadir, 'modules', 'explorer')
         if not isdir(self.module_data):
@@ -97,7 +97,7 @@ class Explorer:
 
         try:
             self.configfile.read(join(self.module_conf, self.configfile_))
-            _rpt_ = self.configfile.get(self.plugin['name'], 'repeat')
+            _rpt_ = self.configfile.get(self.module['name'], 'repeat')
 
             if _rpt_ == 'True':
                 self.is_repeat = True
@@ -106,11 +106,10 @@ class Explorer:
         except:
             self.is_repeat = False
 
-        self.is_in_config = False
         self.playlist_loaded_name = False
 
     # This function is called when Bluemindo is starting
-    def loadplugin(self, glade):
+    def loadmodule(self, glade):
         self.widgets = glade
 
         if isfile(join(self.module_conf, self.configfile_)):
@@ -121,17 +120,17 @@ class Explorer:
             pbar.set_text(_('Loading music'))
 
             # The folder that contains all music
-            music_folder = self.configfile.get(self.plugin['name'], 'folder')
+            music_folder = self.configfile.get(self.module['name'], 'folder')
 
             # Scan music at each startup
-            scan_at_startup = self.configfile.get(self.plugin['name'], 'scan')
+            scan_at_startup = self.configfile.get(self.module['name'], 'scan')
             if scan_at_startup == 'False':
                 scan_at_startup = False
             else:
                 scan_at_startup = True
 
             # Type of view
-            view = self.configfile.get(self.plugin['name'], 'mode')
+            view = self.configfile.get(self.module['name'], 'mode')
 
             if view not in ('lightweight', 'basic', 'normal', 'full'):
                 raise SystemExit('~/.config/ is not a playground.')
@@ -158,8 +157,8 @@ class Explorer:
     # This function start a new thread and reload songs
     def refresh(self, glade):
         # Configuration
-        music_folder = self.configfile.get(self.plugin['name'], 'folder')
-        view = self.configfile.get(self.plugin['name'], 'mode')
+        music_folder = self.configfile.get(self.module['name'], 'folder')
+        view = self.configfile.get(self.module['name'], 'mode')
 
         # Show a progress bar
         pbar = self.widgets.get_widget('progressbar1')
@@ -389,7 +388,7 @@ class Explorer:
         def repeat(widget):
             _repeat = widget.get_active()
         
-            self.configfile.set(self.plugin['name'], 'repeat', _repeat)
+            self.configfile.set(self.module['name'], 'repeat', _repeat)
             self.configfile.write(open(join(self.module_conf, self.configfile_),
                                        'w'))
         
@@ -500,7 +499,7 @@ class Explorer:
                 playlist_win_tree.append_column(column)
 
             # Get playlist configuration
-            columns_ = self.configfile.get(self.plugin['name'], 'columns')
+            columns_ = self.configfile.get(self.module['name'], 'columns')
             show_columns = columns_.split(',')
 
             # Column settings
@@ -1014,7 +1013,7 @@ class Explorer:
 
                     elif typ in 'playlist':
                         self.widgets.get_widget('hbox6').hide()
-                        self.instance_plugin.load_event('OnPlaylistRequested',
+                        self.instance_module.load_event('OnPlaylistRequested',
                                                         value)
 
                 # This function handles right click
@@ -1031,7 +1030,7 @@ class Explorer:
                             # This function loads a playlist
                             def ct_playlist_play(widgetmenu, playlist):
                                 self.widgets.get_widget('hbox6').hide()
-                                self.instance_plugin.load_event(
+                                self.instance_module.load_event(
                                               'OnPlaylistRequested', value)
 
                             # This function deletes a playlist
@@ -1136,7 +1135,6 @@ class Explorer:
                 for artist in items_sort:
                     artists_list.append(artist)
 
-                    #artist_ = markup_escape_text(unicode(artist))
                     artist_ = escape(artist)
 
                     artist_picture = join(self.module_data,
@@ -1246,7 +1244,7 @@ class Explorer:
 
             self.widgets.get_widget('hscale1').set_value(0)
             self.widgets.get_widget('hscale1').set_range(0, float(reallength))
-            self.instance_plugin.load_event('OnPlayNewSong', (track, title,
+            self.instance_module.load_event('OnPlayNewSong', (track, title,
                                                               artist, album,
                                                               genre, length,
                                                               filename,
@@ -1271,7 +1269,7 @@ class Explorer:
             self.widgets.get_widget('hscale1').set_range(0, float(reallength))
 
             # Sending start song event
-            self.instance_plugin.load_event('OnPlayNewSong', (track, title,
+            self.instance_module.load_event('OnPlayNewSong', (track, title,
                                                               artist, album,
                                                               genre, length,
                                                               filename,
@@ -1279,11 +1277,11 @@ class Explorer:
 
     # This function loads the configuration interface for explorer and playlist
     def loadconfig(self, (module, confglade)):
-        if module == self.plugin['name'] and not self.is_in_config:
+        if module == self.module['name']:
             # Load the glade and put the vertical box in the module's
             # configuration one
-            widgets = glade_XML('modules/explorer.glade',
-                                'vbox1', domain='bluemindo')
+            self.conf_widgets = glade_XML('modules/explorer/configuration.glade',
+                                          'vbox1', domain='bluemindo')
 
             hbox = confglade.get_widget('hbox1')
 
@@ -1293,24 +1291,22 @@ class Explorer:
             except:
                 pass
 
-            hbox.add(widgets.get_widget('vbox1'))
-
-            self.is_in_config = widgets
+            hbox.add(self.conf_widgets.get_widget('vbox1'))
 
             # Add view's icon
-            widgets.get_widget('image-l').set_from_file(
-                               '../data/image/view_lightweight.png')
-            widgets.get_widget('image-b').set_from_file(
-                               '../data/image/view_basic.png')
-            widgets.get_widget('image-n').set_from_file(
-                               '../data/image/view_normal.png')
-            widgets.get_widget('image-f').set_from_file(
-                               '../data/image/view_full.png')
+            self.conf_widgets.get_widget('image-l').set_from_file(
+                               'modules/explorer/views/view_lightweight.png')
+            self.conf_widgets.get_widget('image-b').set_from_file(
+                               'modules/explorer/views/view_basic.png')
+            self.conf_widgets.get_widget('image-n').set_from_file(
+                               'modules/explorer/views/view_normal.png')
+            self.conf_widgets.get_widget('image-f').set_from_file(
+                               'modules/explorer/views/view_full.png')
 
-            radio_l = widgets.get_widget('radio-view-lightweight')
-            radio_b = widgets.get_widget('radio-view-basic')
-            radio_n = widgets.get_widget('radio-view-normal')
-            radio_f = widgets.get_widget('radio-view-full')
+            radio_l = self.conf_widgets.get_widget('radio-view-lightweight')
+            radio_b = self.conf_widgets.get_widget('radio-view-basic')
+            radio_n = self.conf_widgets.get_widget('radio-view-normal')
+            radio_f = self.conf_widgets.get_widget('radio-view-full')
 
             radio_l.set_active(False)
             radio_b.set_group(radio_l)
@@ -1321,58 +1317,58 @@ class Explorer:
             radio_f.set_active(False)
 
             # Adapt GUI to configuration
+            self.configfile.read(join(self.module_conf, self.configfile_))
             try:
-                folder = self.configfile.get(self.plugin['name'], 'folder')
-                scan = self.configfile.get(self.plugin['name'], 'scan')
-                viewmode = self.configfile.get(self.plugin['name'], 'mode')
-                columns_ = self.configfile.get(self.plugin['name'], 'columns')
+                folder = self.configfile.get(self.module['name'], 'folder')
+                scan = self.configfile.get(self.module['name'], 'scan')
+                viewmode = self.configfile.get(self.module['name'], 'mode')
+                columns_ = self.configfile.get(self.module['name'], 'columns')
                 file_exist = True
             except:
                 file_exist = False
 
             if file_exist:
-                widgets.get_widget(
+                self.conf_widgets.get_widget(
                        'filechooserbutton1').set_current_folder(folder)
 
                 if scan == 'True':
-                    widgets.get_widget('check-scan').set_active(True)
+                    self.conf_widgets.get_widget('check-scan').set_active(True)
 
                 columns = columns_.split(',')
                 for column in columns:
-                    widgets.get_widget('check-column-' +
+                    self.conf_widgets.get_widget('check-column-' +
                                         column).set_active(True)
 
-                widgets.get_widget('radio-view-' + viewmode).set_active(True)
+                self.conf_widgets.get_widget('radio-view-' +
+                                             viewmode).set_active(True)
 
     # This functions saves the module configuration
-    def saveconfig(self):
-        if self.is_in_config:
+    def saveconfig(self, extension):
+        if extension == self.module['name']:
             try:
-                radio_l = self.is_in_config.get_widget('radio-view-lightweight')
-                radio_b = self.is_in_config.get_widget('radio-view-basic')
-                radio_n = self.is_in_config.get_widget('radio-view-normal')
-                radio_f = self.is_in_config.get_widget('radio-view-full')
+                radio_l = self.conf_widgets.get_widget('radio-view-lightweight')
+                radio_b = self.conf_widgets.get_widget('radio-view-basic')
+                radio_n = self.conf_widgets.get_widget('radio-view-normal')
+                radio_f = self.conf_widgets.get_widget('radio-view-full')
 
-                check_track = self.is_in_config.get_widget('check-column-track')
-                check_title = self.is_in_config.get_widget('check-column-title')
-                check_artist = self.is_in_config.get_widget('check-column-artist')
-                check_album = self.is_in_config.get_widget('check-column-album')
-                check_genre = self.is_in_config.get_widget('check-column-genre')
-                check_length = self.is_in_config.get_widget('check-column-length')
+                check_track = self.conf_widgets.get_widget('check-column-track')
+                check_title = self.conf_widgets.get_widget('check-column-title')
+                check_artist = self.conf_widgets.get_widget('check-column-artist')
+                check_album = self.conf_widgets.get_widget('check-column-album')
+                check_genre = self.conf_widgets.get_widget('check-column-genre')
+                check_length = self.conf_widgets.get_widget('check-column-length')
 
-                check_scan = self.is_in_config.get_widget('check-scan')
+                check_scan = self.conf_widgets.get_widget('check-scan')
 
-                file_chooser = self.is_in_config.get_widget('filechooserbutton1')
+                file_chooser = self.conf_widgets.get_widget('filechooserbutton1')
 
                 widgets_retrieved = True
             except:
                 widgets_retrieved = False
 
             if widgets_retrieved:
-                self.is_in_config = False
-
                 try:
-                    self.configfile.add_section(self.plugin['name'])
+                    self.configfile.add_section(self.module['name'])
                 except:
                     pass
 
@@ -1411,18 +1407,10 @@ class Explorer:
                     if i < len(form3_):
                         form3 += ','
 
-                self.configfile.set(self.plugin['name'], 'folder', form0)
-                self.configfile.set(self.plugin['name'], 'scan', form1)
-                self.configfile.set(self.plugin['name'], 'mode', form2)
-                self.configfile.set(self.plugin['name'], 'columns', form3)
+                self.configfile.set(self.module['name'], 'folder', form0)
+                self.configfile.set(self.module['name'], 'scan', form1)
+                self.configfile.set(self.module['name'], 'mode', form2)
+                self.configfile.set(self.module['name'], 'columns', form3)
 
                 self.configfile.write(open(join(self.module_conf,
                                                 self.configfile_), 'w'))
-
-                msgbox = MessageDialog(None, DIALOG_MODAL, MESSAGE_INFO,
-                                       BUTTONS_OK, _('You need to restart '
-                                                     'Bluemindo to see the '
-                                                     'changes.'))
-                msgbox.set_title(_('Configuration saved!'))
-                msgbox.run()
-                msgbox.destroy()

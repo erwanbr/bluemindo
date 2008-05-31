@@ -23,8 +23,8 @@ from gui.editsong import EditSong
 from common.functions import Functions
 
 class MainHandlers:
-    def __init__(self, plugin, config, widgets, gst):
-        self.plugin = plugin
+    def __init__(self, extensions, config, widgets, gst):
+        self.extensions = extensions
         self.config = config
         self.widgets = widgets
         self.gst = gst
@@ -42,42 +42,42 @@ class MainHandlers:
         self.fullscreen = not self.fullscreen
 
     def on_menu_refresh(self, widget):
-        self.plugin.load_event('OnMenuRefreshPressed', self.widgets)
+        self.extensions.load_event('OnMenuRefreshPressed', self.widgets)
 
     def on_menu_quit(self, widget):
-        self.plugin.load_event('OnBluemindoQuitted')
+        self.extensions.load_event('OnBluemindoQuitted')
         self.functions.close_bluemindo(self.widgets.get_widget('window1'))
 
     def on_window_close(self, widget, event):
-        self.plugin.load_event('OnBluemindoWindowClosed')
+        self.extensions.load_event('OnBluemindoWindowClosed')
         return True
 
     def on_tool_previous(self, widget):
-        self.plugin.load_event('OnPreviousPressed')
+        self.extensions.load_event('OnPreviousPressed')
 
     def on_tool_stop(self, widget):
-        self.plugin.load_event('OnStopPressed')
+        self.extensions.load_event('OnStopPressed')
 
     def on_tool_play(self, widget):
-        self.plugin.load_event('OnPlayPressed')
+        self.extensions.load_event('OnPlayPressed')
 
     def on_tool_next(self, widget):
-        self.plugin.load_event('OnNextPressed')
+        self.extensions.load_event('OnNextPressed')
 
     def on_tool_edit(self, widget):
         EditSong(self.widgets, self.gst)
 
     def on_tool_lyrics(self, widget):
-        self.plugin.load_event('OnToolLyricsPressed')
+        self.extensions.load_event('OnToolLyricsPressed')
 
     def on_tool_reloadlyrics(self, widget):
-        self.plugin.load_event('OnToolReloadLyricsPressed')
+        self.extensions.load_event('OnToolReloadLyricsPressed')
 
     def on_tool_savelyrics(self, widget):
-        self.plugin.load_event('OnToolSaveLyricsPressed')
+        self.extensions.load_event('OnToolSaveLyricsPressed')
 
     def on_menu_prefs(self, widget):
-        self.plugin.configure()
+        self.extensions.configure()
 
     def on_menu_about(self, widget):
         AboutDialog()

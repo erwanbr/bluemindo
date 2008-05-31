@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 
-#  Bluemindo (Base plugins)
+#  Bluemindo
 #  jabber.py
 
 #    Bluemindo: A really simple and powerfull audio player in GTK.
@@ -25,8 +25,7 @@ except ImportError:
     xmpp_imported = False
 
 from gettext import gettext as _
-from gtk import (WIN_POS_CENTER_ALWAYS, MessageDialog, DIALOG_MODAL,
-                 MESSAGE_INFO, BUTTONS_OK)
+from gtk import WIN_POS_CENTER_ALWAYS
 from gtk.glade import XML as glade_XML
 from thread import start_new_thread
 from base64 import b64decode, b64encode
@@ -40,10 +39,14 @@ from common.functions import Functions
 
 class Jabber:
     def __init__(self, plugin):   
-        self.plugin = dict(
-            {'name': 'Jabber',
-             'logo': '../data/image/jabber_small.png',
-             'configurable': True})
+        self.plugin = {'name': 'Jabber',
+                       'version': 0.1,
+                       'logo': 'plugins/jabber/jabber_small.png',
+                       'configurable': True,
+                       'authors': 'Erwan Briand <erwan@codingteam.net>',
+                       'license': 'GNU General Public License 3',
+                       'description': _('Send PEP notifications via your '
+                                        'Jabber account.')}
 
         plugin.connect('OnModuleConfiguration', self.loadconfig)
         plugin.connect('OnModuleConfigurationSave', self.saveconfig)
@@ -51,7 +54,7 @@ class Jabber:
         plugin.connect('OnBluemindoQuitted', self.close_jabber_connection)
         
         config = ConfigLoader()
-        self.plugin_conf = join(config.confdir, 'modules', 'jabber')
+        self.plugin_conf = join(config.confdir, 'plugins', 'jabber')
         if not isdir(self.plugin_conf):
             makedirs(self.plugin_conf)
 
@@ -59,8 +62,6 @@ class Jabber:
         self.configfile_ = self.plugin['name'] + '.cfg'
         
         self.functions = Functions()
-
-        self.is_in_config = False
 
         # Get config
         try:
@@ -162,13 +163,13 @@ class Jabber:
 
     # This function shows the configuration and interface
     def loadconfig(self, (module, confglade)):
-        if module == self.plugin['name'] and not self.is_in_config:
-            # Load the glade and put the vertical box in the module's
+        if module == self.plugin['name']:
+            # Load the glade and put the vertical box in the plugin's
             # configuration one
-            widgets = glade_XML('modules/jabber.glade',
-                                'vbox1', domain='bluemindo')
+            self.conf_widgets = glade_XML('plugins/jabber/configuration.glade',
+                                          'vbox1', domain='bluemindo')
 
-            hbox = confglade.get_widget('hbox1')
+            hbox = confglade.get_widget('hbox2')
 
             try:
                 kids = hbox.get_children()
@@ -176,9 +177,7 @@ class Jabber:
             except:
                 pass
 
-            hbox.add(widgets.get_widget('vbox1'))
-
-            self.is_in_config = widgets
+            hbox.add(self.conf_widgets.get_widget('vbox1'))
 
             try:
                 self.configfile.read(join(self.plugin_conf, self.configfile_))
@@ -190,22 +189,20 @@ class Jabber:
                 file_exist = False
 
             if file_exist:
-                self.is_in_config.get_widget('entry1').set_text(form0)
-                self.is_in_config.get_widget('entry2').set_text(b64decode(form1))
+                self.conf_widgets.get_widget('entry1').set_text(form0)
+                self.conf_widgets.get_widget('entry2').set_text(b64decode(form1))
 
     # This function saves the configuration
-    def saveconfig(self):
-        if self.is_in_config:
+    def saveconfig(self, extension):
+        if extension == self.plugin['name']:
             try:
-                field0 = self.is_in_config.get_widget('entry1')
-                field1 = self.is_in_config.get_widget('entry2')
+                field0 = self.conf_widgets.get_widget('entry1')
+                field1 = self.conf_widgets.get_widget('entry2')
                 widgets_retrieved = True
             except:
                 widgets_retrieved = False
 
             if widgets_retrieved:
-                self.is_in_config = False
-
                 try:
                     self.configfile.add_section(self.plugin['name'])
                 except:
@@ -221,11 +218,3 @@ class Jabber:
                 self.configfile.write(open(join(self.plugin_conf,
                                                 self.configfile_), 'w'))
                 chmod(join(self.plugin_conf, self.configfile_), 0600)
-
-                msgbox = MessageDialog(None, DIALOG_MODAL, MESSAGE_INFO,
-                                       BUTTONS_OK, _('You need to restart '
-                                                     'Bluemindo to see the '
-                                                     'changes.'))
-                msgbox.set_title(_('Configuration saved!'))
-                msgbox.run()
-                msgbox.destroy()

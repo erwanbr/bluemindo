@@ -601,8 +601,8 @@ class Explorer:
                         artist_ = unescape(mod.get_value(iter_, 1))[3:-4]
 
                         songs = []
-                        for album in songs_tree[artist_]:
-                            for sgs in songs_tree[artist_][album]:
+                        for album in songs_tree[unicode(artist_)]:
+                            for sgs in songs_tree[unicode(artist_)][album]:
                                 songs.append(sgs)
 
                     elif iter_has_depth == 1:
@@ -611,7 +611,7 @@ class Explorer:
                         album_ = unescape(mod.get_value(iter_, 1))[3:-4]
 
                         songs = []
-                        for sgs in songs_tree[artist_][album_]:
+                        for sgs in songs_tree[unicode(artist_)][unicode(album_)]:
                             songs.append(sgs)
 
                     elif iter_has_depth == 2:
@@ -623,7 +623,7 @@ class Explorer:
                         album_ = unescape(mod.get_value(album, 1))[3:-4]
     
                         songs = []
-                        for sgs in songs_tree[artist_][album_]:
+                        for sgs in songs_tree[unicode(artist_)][unicode(album_)]:
                             if song_ == sgs[0]:
                                 songs.append(sgs)
 
@@ -684,7 +684,7 @@ class Explorer:
 
                         try:
                             treestore_.clear()
-                            items = songs_tree[artist].items()
+                            items = songs_tree[unicode(artist)].items()
                             items.sort()
                             items_sort = [key for key, value in items]
                         except UnboundLocalError:
@@ -692,7 +692,7 @@ class Explorer:
 
                         nb = 0
                         for album_ in items_sort:
-                            nb = nb + len(songs_tree[artist][album_])
+                            nb = nb + len(songs_tree[unicode(artist)][album_])
 
                             _file = join(self.player_data,
                                          self.functions.get_hash(album_, artist)
@@ -706,11 +706,12 @@ class Explorer:
                             icon = icon.scale_simple(32, 32, INTERP_BILINEAR)
                             treestore_.append((icon,
                             '%s' % markup_escape_text(unicode(album_)),
-                            ('<b>%s</b>' % len(songs_tree[artist][album_]))
+                            ('<b>%s</b>' %
+                            len(songs_tree[unicode(artist)][album_]))
                             ))
     
                         column.set_title('%s albums (%s songs)' %
-                                        (len(songs_tree[artist]), nb))
+                                        (len(songs_tree[unicode(artist)]), nb))
                     else:
                         albums = []
 
@@ -964,7 +965,7 @@ class Explorer:
                         container.remove(wdg)
 
                     # Add a button for each albums, based on the model
-                    for album in songs_tree[artist]:
+                    for album in songs_tree[unicode(artist)]:
                         widgets_ = glade_XML('../data/glade/mainwindow.glade',
                                             'button2', domain='bluemindo')
                         album_button = widgets_.get_widget('button2')
@@ -1111,6 +1112,10 @@ class Explorer:
                     column.add_attribute(render_text, 'markup', 2)
                     column.set_visible(False)
                     tview.append_column(column)
+                else:
+                    tview = self.widgets.get_widget('treeview1')
+                    treestore = tview.get_model()
+                    treestore.clear()
 
                 # Add playlists
                 logo = tview.render_icon(STOCK_DND_MULTIPLE,

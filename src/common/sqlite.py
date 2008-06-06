@@ -44,6 +44,10 @@ class SQLite(object):
             self.cx = sqlite.connect(sqlfile)
             self.cur = self.cx.cursor()
 
+            # Seems to fix the issue #233:
+            # http://www.codingteam.net/bluemindo-bugs-affiche-233.html
+            self.cx.text_factory = str
+
             if not database_exist:
                 self.execute('create table songs '
                              '('

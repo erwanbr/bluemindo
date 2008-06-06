@@ -217,9 +217,10 @@ class Explorer:
                         if tags_ is None:
                             continue
 
-                        song = [tags_.title, tags_.artist, tags_.album,
-                                tags_.track, self.functions.great_length(
-                                audi_.length), tags_.genre, filename,
+                        song = [unicode(tags_.title), unicode(tags_.artist),
+                                unicode(tags_.album), tags_.track,
+                                self.functions.great_length(audi_.length),
+                                unicode(tags_.genre), unicode(filename),
                                 audi_.length]
 
                         reload_list_songs.append(song)
@@ -934,7 +935,11 @@ class Explorer:
                                     if isfile(artist_picture):
                                         remove(artist_picture)
 
-                                row[0] = logo
+                                def add_logo(row, logo):
+                                    row = logo
+
+                                if logo is not None:
+                                    idle_add(add_logo, (row[0], logo))
 
                             except (ExpatError, UnicodeError, SyntaxError):
                                 pass

@@ -217,10 +217,9 @@ class Explorer:
                         if tags_ is None:
                             continue
 
-                        song = [unicode(tags_.title), unicode(tags_.artist),
-                                unicode(tags_.album), tags_.track,
-                                self.functions.great_length(audi_.length),
-                                unicode(tags_.genre), unicode(filename),
+                        song = [tags_.title, tags_.artist, tags_.album,
+                                tags_.track, self.functions.great_length(
+                                audi_.length), tags_.genre, filename,
                                 audi_.length]
 
                         reload_list_songs.append(song)
@@ -970,7 +969,7 @@ class Explorer:
                         container.remove(wdg)
 
                     # Add a button for each albums, based on the model
-                    for album in songs_tree[unicode(artist)]:
+                    for album in songs_tree[artist]:
                         widgets_ = glade_XML('../data/glade/mainwindow.glade',
                                             'button2', domain='bluemindo')
                         album_button = widgets_.get_widget('button2')
@@ -1084,7 +1083,7 @@ class Explorer:
                         (mod, iter_) = selection.get_selected()
                         if iter_ and mod.get_value(iter_, 2) not in ('title',
                                                                      'playlist'):
-                            show_albums_covers(unicode(mod.get_value(iter_, 1)))
+                            show_albums_covers(mod.get_value(iter_, 1))
 
                 # Don't recreate the treestore if we are reloading
                 if self.widgets.get_widget('treeview1').get_model() is None:

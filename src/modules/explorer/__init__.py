@@ -3,7 +3,7 @@
 #  Bluemindo
 #  explorer.py
 
-#    Bluemindo: A really simple and powerfull audio player in GTK.
+#    Bluemindo: A really simple but powerful audio player in Python/PyGTK.
 #    Copyright (C) 2007-2008  Erwan Briand
 
 #    This program is free software: you can redistribute it and/or modify
@@ -63,7 +63,6 @@ playlists_management = Playlists()
 class Explorer:
     def __init__(self, module):
         self.module = {'name': 'Explorer',
-                       'description': _('toto'),
                        'logo': STOCK_DIRECTORY,
                        'configurable': True}
 
@@ -72,7 +71,6 @@ class Explorer:
         module.connect('OnModuleConfiguration', self.loadconfig)
         module.connect('OnModuleConfigurationSave', self.saveconfig)
         module.connect('OnPlaylistRequested', self.openplaylist)
-        #module.connect('OnBluemindoQuitted', self.dump_playlist)
 
         module.connect('OnMenuRefreshPressed', self.refresh)
         module.connect('OnPlayPressedWithoutQueue', self.play_item)
@@ -423,8 +421,8 @@ class Explorer:
                                        playlist_win_tree.get_selection())
 
             # Create the TreeStore
-            self.liststore = ListStore(gInt, gString, gString, gString, gString,
-                                       gString, gString, gInt)
+            self.liststore = ListStore(gString, gString, gString, gString,
+                                       gString, gString, gString, gInt)
 
             # Create the TreeModelFilter
             self.liststore_filter = self.liststore.filter_new(None)
@@ -906,11 +904,14 @@ class Explorer:
                                                           '+').replace('/',
                                                                        '+')
 
-                            lastfm_ = urllib_urlopen(
+                            try:
+                                lastfm_ = urllib_urlopen(
                                       'http://ws.audioscrobbler.com/1.0/artist/'
                                       + artist_url.encode('iso-8859-15')
                                       + '/similar.xml')
-                            lastfm = lastfm_.read()
+                                lastfm = lastfm_.read()
+                            except UnicodeEncodeError:
+                                pass
 
                             try:
                                 tree = ElementTree.fromstring(lastfm)
@@ -1010,10 +1011,25 @@ class Explorer:
                         artist = unescape(value)
                         songs = []
 
+                        _alb = {}
+
                         for sg in self.list_songs:
+                            # Create a list of albums
                             if artist == sg[1]:
+                                if sg[2] not in _alb:
+                                    _alb[sg[2]] = []
+
+                                _alb[sg[2]].append(sg)
+
+                        # Order songs by track number and by albums
+                        for alb in _alb:
+                            _alb[alb].sort(lambda x,y:cmp(x[3],y[3]))
+
+                            # Add songs in the list
+                            for sg in _alb[alb]:
                                 songs.append(sg)
 
+                        # Finally insert songs in playlist :)
                         self.add_songs_in_playlist(songs)
 
                     elif typ in 'playlist':
@@ -1242,12 +1258,12 @@ class Explorer:
 
         # Test if a song is selected
         if treeview.get_selection().get_selected()[1]:
-            track = mod.get_value(iter_, 0)
-            title = unescape(mod.get_value(iter_, 1))
-            artist = unescape(mod.get_value(iter_, 2))
-            album = unescape(mod.get_value(iter_, 3))
-            genre = unescape(mod.get_value(iter_, 4))
-            length = mod.get_value(iter_, 5)
+            track = self.functions.clear_bold(unescape(mod.get_value(iter_, 0)))
+            title = self.functions.clear_bold(unescape(mod.get_value(iter_, 1)))
+            artist = self.functions.clear_bold(unescape(mod.get_value(iter_, 2)))
+            album = self.functions.clear_bold(unescape(mod.get_value(iter_, 3)))
+            genre = self.functions.clear_bold(unescape(mod.get_value(iter_, 4)))
+            length = self.functions.clear_bold(unescape(mod.get_value(iter_, 5)))
             filename = unescape(mod.get_value(iter_, 6))
             reallength = mod.get_value(iter_, 7)
 

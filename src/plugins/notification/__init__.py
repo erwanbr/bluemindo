@@ -3,7 +3,7 @@
 #  Bluemindo
 #  notification.py
 
-#    Bluemindo: A really simple and powerfull audio player in GTK.
+#    Bluemindo: A really simple but powerful audio player in Python/PyGTK.
 #    Copyright (C) 2007-2008  Erwan Briand
 
 #    This program is free software: you can redistribute it and/or modify
@@ -74,16 +74,16 @@ class Notification:
 
     def handler_play_new_song(self, song):
         track = song[0]
-        title = escape(song[1])
-        artist = escape(song[2])
-        album = escape(song[3])
-        genre = escape(song[4])
+        title = song[1]
+        artist = song[2]
+        album = song[3]
+        genre = song[4]
         length = song[5]
 
         def parse(str_):
             str_ = str_replace(str_, '{title}', title)
-            str_ = str_replace(str_, '{artist}', artist)
-            str_ = str_replace(str_, '{album}', album)
+            str_ = str_replace(str_, '{artist}', escape(artist))
+            str_ = str_replace(str_, '{album}', escape(album))
             str_ = str_replace(str_, '{track}', str(track))
             str_ = str_replace(str_, '{length}', length)
             str_ = str_replace(str_, '{genre}', genre)

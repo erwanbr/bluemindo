@@ -13,7 +13,7 @@
     <property name="program_name">Bluemindo</property>
     <property name="version">trunk</property>
     <property name="copyright">Copyright © 2007-2008 Erwan Briand</property>
-    <property name="comments" translatable="yes">A really simple and powerful audio player in GTK.</property>
+    <property name="comments" translatable="yes">A really simple but powerful audio player in Python/PyGTK.</property>
     <property name="website">http://bluemindo.codingteam.net</property>
     <property name="license">                    GNU GENERAL PUBLIC LICENSE
                        Version 3, 29 June 2007

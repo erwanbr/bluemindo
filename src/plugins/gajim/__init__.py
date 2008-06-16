@@ -3,7 +3,7 @@
 #  Bluemindo
 #  gajim.py
 
-#    Bluemindo: A really simple and powerfull audio player in GTK.
+#    Bluemindo: A really simple but powerful audio player in Python/PyGTK.
 #    Copyright (C) 2008  Ľubomír Remák
 #    Copyright (C) 2008  Erwan Briand
 

@@ -46,6 +46,10 @@ Bluemindo's sources include these libs:
  ************
  
  → Create the POT model:
+    find . -name '*.py' | grep -v '.svn/' | grep -v './src/libs/' > file_list.txt && find . -name '*.glade' | grep -v '.svn/' >> file_list.txt
+    xgettext -f file_list.txt --from-code=utf-8 --keyword=_ -o locale/bluemindo.pot
+    rm file_list.txt
+
     xgettext src/*.py src/gui/*.py src/modules/*.py src/modules/*.glade data/glade/*.glade --from-code=utf-8 --keyword=_ -output=locale/bluemindo.pot
 
  → Create a PO file for your language:

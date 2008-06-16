@@ -3,7 +3,7 @@
 #  Bluemindo
 #  functions.py
 
-#    Bluemindo: A really simple and powerfull audio player in GTK.
+#    Bluemindo: A really simple but powerful audio player in Python/PyGTK.
 #    Copyright (C) 2007-2008  Erwan Briand
 
 #    This program is free software: you can redistribute it and/or modify
@@ -50,6 +50,13 @@ class Functions:
 
         lg = str(lg0) + ':' + str(lg1)
         return lg
+
+    def clear_bold(self, text):
+        """Return the text without <b> and </b>"""
+        if text.startswith('<b>') and text.endswith('</b>'):
+            return text[3:-4]
+        else:
+            return text
 
     def open_bluemindo(self, window):
         """Handle the Bluemindo's window open and change width,

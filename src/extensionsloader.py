@@ -3,7 +3,7 @@
 #  Bluemindo
 #  __init__.py
 
-#    Bluemindo: A really simple and powerfull audio player in GTK.
+#    Bluemindo: A really simple but powerful audio player in Python/PyGTK.
 #    Copyright (C) 2007-2008  Erwan Briand
 
 #    This program is free software: you can redistribute it and/or modify
@@ -36,24 +36,64 @@ class ExtensionsLoader:
         # All available signals
         # If you think you need another signal, please report a bug.
         self.signals = {
-            'OnBluemindoStarted':        list(), # When: Bluemindo is starting                  Args: glade
-            'OnBluemindoWindowClosed':   list(), # When: Bluemindo's main window is closed      Args:
-            'OnBluemindoQuitted':        list(), # When: Bluemindo is quitted                   Args:
-            'OnMenuRefreshPressed':      list(), # When: Refresh database is requested          Args: glade
-            'OnToolLyricsPressed':       list(), # When: Lyrics button is pressed               Args:
-            'OnToolReloadLyricsPressed': list(), # When: Reload lyrics button is pressed        Args:
-            'OnToolSaveLyricsPressed':   list(), # When: Save lyrics button is pressed          Args:
-            'OnModuleConfiguration':     list(), # When: A module is waiting for configuration  Args: (module, confglade)
-            'OnModuleConfigurationSave': list(), # When: Exit from module's configuration       Args: module
-            'OnStatusIconAnswer':        list(), # When: We send the gtk.StatusIcon             Args: status_icon_id
-            'OnPlaylistRequested':       list(), # When: Open a playlist                        Args: playlist_name
-            'OnPreviousPressed':         list(), # When: Previous is pressed                    Args:
-            'OnStopPressed':             list(), # When: Stop is pressed                        Args:
-            'OnPlayPressed':             list(), # When: Play is pressed                        Args:
-            'OnNextPressed':             list(), # When: Next is pressed                        Args:
-            'OnPlayPressedWithoutQueue': list(), # When: Play is pressed with an empty playlist Args:
-            'OnPlayNewSong':             list()  # When: A new song have to be launched         Args: (track, title, artist, album, genre, length, filename, reallength)
-            }
+            'OnBluemindoStarted': list(),
+            # When Bluemindo is starting
+            # glade
+
+            'OnBluemindoWindowClosed': list(),
+            # When Bluemindo main window is closed
+
+            'OnBluemindoQuitted': list(),
+            # When Bluemindo is quitted
+
+            'OnMenuRefreshPressed': list(),
+            # When database refresh is requested
+            # glade
+
+            'OnToolLyricsPressed': list(),
+            # When lyrics button is pressed
+
+            'OnToolReloadLyricsPressed': list(),
+            # When lyrics reload button is pressed
+
+            'OnToolSaveLyricsPressed': list(),
+            # When lyrics save button is pressed
+
+            'OnModuleConfiguration': list(),
+            # When a module is waiting for configuration
+            # (module, confglade)
+
+            'OnModuleConfigurationSave': list(),
+            # When: Exit from module's configuration
+            # module
+
+            'OnStatusIconAnswer': list(),
+            # We send the gtk.StatusIcon
+            # status_icon_id
+
+            'OnPlaylistRequested': list(),
+            # When we open a playlist
+            # playlist_name
+
+            'OnPreviousPressed': list(),
+            # When previous button is pressed
+
+            'OnStopPressed': list(),
+            # When stop button is pressed
+
+            'OnPlayPressed': list(),
+            # When play button is pressed
+
+            'OnNextPressed': list(),
+            # When next button is pressed
+
+            'OnPlayPressedWithoutQueue': list(),
+            # When play is pressed with an empty playlist
+
+            'OnPlayNewSong': list() 
+            # When a new song have to be launched
+            # (track, title, artist, album, genre, length, filename, reallength)
+        }
 
         # Starting
         self.modules = []

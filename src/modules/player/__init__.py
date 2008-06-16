@@ -3,7 +3,7 @@
 #  Bluemindo (Base modules)
 #  player.py
 
-#    Bluemindo: A really simple and powerfull audio player in GTK.
+#    Bluemindo: A really simple but powerful audio player in Python/PyGTK.
 #    Copyright (C) 2007-2008  Erwan Briand
 
 #    This program is free software: you can redistribute it and/or modify
@@ -30,6 +30,7 @@ from gtk import (STOCK_MEDIA_PLAY, STOCK_MEDIA_PAUSE, JUSTIFY_LEFT,
                  WIN_POS_CENTER_ALWAYS)
 from gtk.gdk import INTERP_BILINEAR, pixbuf_new_from_file
 from gtk.glade import XML as glade_XML
+from xml.sax.saxutils import unescape, escape
 from urllib import urlretrieve
 from shutil import copyfile
 import ConfigParser
@@ -193,7 +194,7 @@ class Player:
             n = 0
             id_in_playlist = 0
             for song in playlist:
-                if song[6] == cur:
+                if unescape(song[6]) == cur:
                     id_in_playlist = n
                 n = n + 1
 
@@ -202,15 +203,40 @@ class Player:
 
             # Load the previous song
             if _n < _p and self.repeat.get_active():
-                self.instance_module.load_event('OnPlayNewSong',
-                                              playlist[len(playlist) - 1])
+                id_ = len(playlist) - 1
+                track = self.functions.clear_bold(unescape(playlist[id_][0]))
+                title = self.functions.clear_bold(unescape(playlist[id_][1]))
+                artist = self.functions.clear_bold(unescape(playlist[id_][2]))
+                album = self.functions.clear_bold(unescape(playlist[id_][3]))
+                genre = self.functions.clear_bold(unescape(playlist[id_][4]))
+                length = self.functions.clear_bold(unescape(playlist[id_][5]))
+                filename = unescape(playlist[id_][6])
+                reallength = playlist[id_][7]
+
+                self.instance_module.load_event('OnPlayNewSong', (track, title,
+                                                                  artist, album,
+                                                                  genre, length,
+                                                                  filename,
+                                                                  reallength))
             # Don't do anything
             elif _n < _p and not self.repeat.get_active():
                 pass
             # Load the previous song
             else:
-                self.instance_module.load_event('OnPlayNewSong',
-                                                playlist[_n])
+                track = self.functions.clear_bold(unescape(playlist[_n][0]))
+                title = self.functions.clear_bold(unescape(playlist[_n][1]))
+                artist = self.functions.clear_bold(unescape(playlist[_n][2]))
+                album = self.functions.clear_bold(unescape(playlist[_n][3]))
+                genre = self.functions.clear_bold(unescape(playlist[_n][4]))
+                length = self.functions.clear_bold(unescape(playlist[_n][5]))
+                filename = unescape(playlist[_n][6])
+                reallength = playlist[_n][7]
+
+                self.instance_module.load_event('OnPlayNewSong', (track, title,
+                                                                  artist, album,
+                                                                  genre, length,
+                                                                  filename,
+                                                                  reallength))
         else:
             # The playlist is empty but we want another song
             self.instance_module.load_event('OnPlayPressedWithoutQueue')
@@ -227,7 +253,7 @@ class Player:
             n = 0
             id_in_playlist = 0
             for song in playlist:
-                if song[6] == cur:
+                if unescape(song[6]) == cur:
                     id_in_playlist = n
                 n = n + 1
 
@@ -236,15 +262,39 @@ class Player:
 
             # Load the next song
             if _n > _p and self.repeat.get_active():
-                self.instance_module.load_event('OnPlayNewSong',
-                                              playlist[0])
+                track = self.functions.clear_bold(unescape(playlist[0][0]))
+                title = self.functions.clear_bold(unescape(playlist[0][1]))
+                artist = self.functions.clear_bold(unescape(playlist[0][2]))
+                album = self.functions.clear_bold(unescape(playlist[0][3]))
+                genre = self.functions.clear_bold(unescape(playlist[0][4]))
+                length = self.functions.clear_bold(unescape(playlist[0][5]))
+                filename = unescape(playlist[0][6])
+                reallength = playlist[0][7]
+
+                self.instance_module.load_event('OnPlayNewSong', (track, title,
+                                                                  artist, album,
+                                                                  genre, length,
+                                                                  filename,
+                                                                  reallength))
             # Don't do anything
             elif _n > _p and not self.repeat.get_active():
                 pass
             # Load the next song
             else:
-                self.instance_module.load_event('OnPlayNewSong',
-                                                playlist[_n])
+                track = self.functions.clear_bold(unescape(playlist[_n][0]))
+                title = self.functions.clear_bold(unescape(playlist[_n][1]))
+                artist = self.functions.clear_bold(unescape(playlist[_n][2]))
+                album = self.functions.clear_bold(unescape(playlist[_n][3]))
+                genre = self.functions.clear_bold(unescape(playlist[_n][4]))
+                length = self.functions.clear_bold(unescape(playlist[_n][5]))
+                filename = unescape(playlist[_n][6])
+                reallength = playlist[_n][7]
+
+                self.instance_module.load_event('OnPlayNewSong', (track, title,
+                                                                  artist, album,
+                                                                  genre, length,
+                                                                  filename,
+                                                                  reallength))
         else:
             # The playlist is empty but we want another song
             self.instance_module.load_event('OnPlayPressedWithoutQueue')
@@ -266,10 +316,30 @@ class Player:
         self.current_playing_file('')
 
     def handler_play(self):
-        # Handle play button
+        """Handle play button"""
+        # Get status
         rtn = self.gst.playpause(None)
-        if rtn == 42:
-            # We don't listen anything but we want to listen music
+        sta = self.gst.getstatus()
+
+        playlist = self.glade.get_widget('treeview2').get_model()
+        # If the playlist is not empty, load the first in
+        if len(playlist) > 0 and (sta == 'NULL' or sta == 'STOP'):
+            track = self.functions.clear_bold(unescape(playlist[0][0]))
+            title = self.functions.clear_bold(unescape(playlist[0][1]))
+            artist = self.functions.clear_bold(unescape(playlist[0][2]))
+            album = self.functions.clear_bold(unescape(playlist[0][3]))
+            genre = self.functions.clear_bold(unescape(playlist[0][4]))
+            length = self.functions.clear_bold(unescape(playlist[0][5]))
+            filename = unescape(playlist[0][6])
+            reallength = playlist[0][7]
+
+            self.instance_module.load_event('OnPlayNewSong', (track, title,
+                                                              artist, album,
+                                                              genre, length,
+                                                              filename,
+                                                              reallength))
+        # We don't listen anything but we want to listen music
+        elif len(playlist) == 0 and (sta == 'NULL' or sta == 'STOP'):
             self.instance_module.load_event('OnPlayPressedWithoutQueue')
 
         # Change button to PAUSE if we are playing and vice-versa
@@ -301,6 +371,43 @@ class Player:
         # Start Gstreamer
         self.gst.playpause(song[6])
         self.current_playing_file(song[2] + ' - ' + song[1])
+
+        # Change emphasis of current playing song
+        playlist = self.glade.get_widget('treeview2').get_model()
+
+        if len(playlist) > 0:
+            # Fetching the playlist and get the current playing song id
+            i = 0
+            for sng in playlist:
+                if unescape(sng[6]) == song[6]:
+                    break
+                i += 1
+
+            sng = playlist[i]
+            if (not playlist[i][0].startswith('<b>')
+                and not playlist[i][0].endswith('</b>')):
+                playlist[i] = ['<b>%s</b>' % sng[0], '<b>%s</b>' % sng[1],
+                               '<b>%s</b>' % sng[2], '<b>%s</b>' % sng[3],
+                               '<b>%s</b>' % sng[4], '<b>%s</b>' % sng[5],
+                               sng[6], sng[7]
+                              ]
+
+            # Get the normal text, without bold emphasis
+            u = 0
+            for sng in playlist:
+                if (sng[1].startswith('<b>') and sng[1].endswith('</b>')
+                    and  i != u):
+                    sng = playlist[u]
+                    playlist[u] = [self.functions.clear_bold(sng[0]),
+                                   self.functions.clear_bold(sng[1]),
+                                   self.functions.clear_bold(sng[2]),
+                                   self.functions.clear_bold(sng[3]),
+                                   self.functions.clear_bold(sng[4]),
+                                   self.functions.clear_bold(sng[5]),
+                                   sng[6], sng[7]
+                                  ]
+
+                u += 1
 
     def scale_timer(self):
         # This function updates the seek bar
@@ -342,7 +449,7 @@ class Player:
                 amazonresult = amazonsearch(album.encode('latin1') + ' ' +
                                             artist.encode('latin1'),
                                             product_line='music')
-            except ExpatError:
+            except (ExpatError, UnicodeEncodeError):
                 # This is an ExpatError in PyAmazon, not in Bluemindo O:-)
                 amazonresult = 'noresult'
 

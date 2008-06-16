@@ -8,15 +8,126 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2008-05-27 02:22+0400\n"
+"POT-Creation-Date: 2008-06-16 16:40+0400\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=CHARSET\n"
+"Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: src/bluemindo.py:69
+#: src/gui/editsong.py:49
+msgid "Edit a song - Bluemindo"
+msgstr ""
+
+#: src/gui/editsong.py:100
+msgid "Audio tags written and database uploaded!"
+msgstr ""
+
+#: src/gui/editsong.py:101
+msgid "Information."
+msgstr ""
+
+#: src/modules/trayicon/__init__.py:45
+msgid "Bluemindo music player"
+msgstr ""
+
+#: src/modules/player/__init__.py:155
+msgid "Change album artwork"
+msgstr ""
+
+#: src/modules/lyrics/__init__.py:151
+#, python-format
+msgid "Lyrics not found (for %(title)s - %(artist)s)."
+msgstr ""
+
+#: src/modules/lyrics/__init__.py:159
+msgid "Lyrics retrieve disabled."
+msgstr ""
+
+#: src/modules/explorer/__init__.py:118
+msgid "Loading music"
+msgstr ""
+
+#: src/modules/explorer/__init__.py:139 src/modules/explorer/__init__.py:164
+msgid "Loading"
+msgstr ""
+
+#: src/modules/explorer/__init__.py:149
+msgid ""
+"<b>Welcome in Bluemindo!</b>\n"
+"\n"
+"First of all, you need to configure the explorer module in order to choose "
+"your root music directory. This is easy! Go in the File menu, click on "
+"Preferences and you will be able to configure all Bluemindo's modules."
+msgstr ""
+
+#: src/modules/explorer/__init__.py:228
+#, python-format
+msgid "Song #%s"
+msgstr ""
+
+#: src/modules/explorer/__init__.py:246
+msgid "No songs found."
+msgstr ""
+
+#: src/modules/explorer/__init__.py:248
+#, python-format
+msgid "All your %u songs have been imported!"
+msgstr ""
+
+#: src/modules/explorer/__init__.py:443 src/modules/explorer/__init__.py:506
+#: src/modules/explorer/configuration.glade:94
+msgid "Title"
+msgstr ""
+
+#: src/modules/explorer/__init__.py:444 src/modules/explorer/__init__.py:507
+#: src/modules/explorer/configuration.glade:80
+msgid "Artist"
+msgstr ""
+
+#: src/modules/explorer/__init__.py:445 src/modules/explorer/__init__.py:508
+#: src/modules/explorer/configuration.glade:34
+msgid "Album"
+msgstr ""
+
+#: src/modules/explorer/__init__.py:505
+msgid "#"
+msgstr ""
+
+#: src/modules/explorer/__init__.py:509
+#: src/modules/explorer/configuration.glade:48
+msgid "Genre"
+msgstr ""
+
+#: src/modules/explorer/__init__.py:510
+#: src/modules/explorer/configuration.glade:64
+msgid "Length"
+msgstr ""
+
+#: src/modules/explorer/__init__.py:892
+#, python-format
+msgid "Fetching artist %(id)u/%(n)u"
+msgstr ""
+
+#: src/modules/explorer/__init__.py:1065
+msgid "Export a playlist"
+msgstr ""
+
+#: src/modules/explorer/__init__.py:1143
+msgid "<b>Playlists</b>"
+msgstr ""
+
+#: src/modules/explorer/__init__.py:1153
+msgid "<b>Artists</b>"
+msgstr ""
+
+#: src/modules/explorer/__init__.py:1249
+#, python-format
+msgid "Added %(nbsongs)s songs (%(totalength)s)."
+msgstr ""
+
+#: src/bluemindo.py:70
 msgid ""
 "Bluemindo  Copyright (C) 2007-2008  Erwan Briand\n"
 "This program comes with ABSOLUTELY NO WARRANTY.\n"
@@ -40,128 +151,19 @@ msgid ""
 "--quit, --plunge\t\tQuit Bluemindo"
 msgstr ""
 
-#: src/bluemindo.py:259
+#: src/bluemindo.py:274
 msgid "Winamp-like playlists"
 msgstr ""
 
-#: src/bluemindo.py:261
+#: src/bluemindo.py:276
 msgid "Choose a playlist"
 msgstr ""
 
-#: src/gui/editsong.py:49
-msgid "Edit a song - Bluemindo"
+#: src/plugins/notification/__init__.py:43
+msgid "Shows desktop notification"
 msgstr ""
 
-#: src/gui/editsong.py:100
-msgid "Audio tags written and database uploaded!"
-msgstr ""
-
-#: src/gui/editsong.py:101
-msgid "Information."
-msgstr ""
-
-#: src/modules/explorer.py:111
-msgid "Loading music"
-msgstr ""
-
-#: src/modules/explorer.py:132 src/modules/explorer.py:157
-msgid "Loading"
-msgstr ""
-
-#: src/modules/explorer.py:142
-msgid ""
-"<b>Welcome in Bluemindo!</b>\n"
-"\n"
-"First of all, you need to configure the explorer module in order to choose "
-"your root music directory. This is easy! Go in the File menu, click on "
-"Preferences and you will be able to configure all Bluemindo's modules."
-msgstr ""
-
-#: src/modules/explorer.py:221
-#, python-format
-msgid "Song #%s"
-msgstr ""
-
-#: src/modules/explorer.py:239
-msgid "No songs found."
-msgstr ""
-
-#: src/modules/explorer.py:241
-#, python-format
-msgid "All your %u songs have been imported!"
-msgstr ""
-
-#: src/modules/explorer.py:436 src/modules/explorer.py:499
-#: src/modules/explorer.glade:312
-msgid "Title"
-msgstr ""
-
-#: src/modules/explorer.py:437 src/modules/explorer.py:500
-#: src/modules/explorer.glade:326
-msgid "Artist"
-msgstr ""
-
-#: src/modules/explorer.py:438 src/modules/explorer.py:501
-#: src/modules/explorer.glade:372
-msgid "Album"
-msgstr ""
-
-#: src/modules/explorer.py:498
-msgid "#"
-msgstr ""
-
-#: src/modules/explorer.py:502 src/modules/explorer.glade:356
-msgid "Genre"
-msgstr ""
-
-#: src/modules/explorer.py:503 src/modules/explorer.glade:340
-msgid "Length"
-msgstr ""
-
-#: src/modules/explorer.py:888
-#, python-format
-msgid "Fetching artist %(id)u/%(n)u"
-msgstr ""
-
-#: src/modules/explorer.py:1020
-msgid "Export a playlist"
-msgstr ""
-
-#: src/modules/explorer.py:1095
-msgid "<b>Playlists</b>"
-msgstr ""
-
-#: src/modules/explorer.py:1105
-msgid "<b>Artists</b>"
-msgstr ""
-
-#: src/modules/explorer.py:1194
-#, python-format
-msgid "Added %(songs)s songs (%(length)s)."
-msgstr ""
-
-#: src/modules/explorer.py:1391 src/modules/jabber.py:226
-msgid "You need to restart Bluemindo to see the changes."
-msgstr ""
-
-#: src/modules/explorer.py:1394 src/modules/jabber.py:229
-msgid "Configuration saved!"
-msgstr ""
-
-#: src/modules/__init__.py:100
-msgid "Preferences"
-msgstr ""
-
-#: src/modules/lyrics.py:154
-#, python-format
-msgid "Lyrics not found (for %(title)s - %(artist)s)."
-msgstr ""
-
-#: src/modules/lyrics.py:162
-msgid "Lyrics retrieve disabled."
-msgstr ""
-
-#: src/modules/notification.py:163
+#: src/plugins/notification/__init__.py:171 src/plugins/gajim/__init__.py:215
 msgid ""
 "Available tags:\n"
 " <b><tt>{title}</tt></b> - Insert the title\n"
@@ -172,109 +174,143 @@ msgid ""
 " <b><tt>{genre}</tt></b> - Insert the genre"
 msgstr ""
 
-#: src/modules/player.py:161
-msgid "Change album artwork"
+#: src/plugins/gajim/__init__.py:53
+msgid "Change Gajim status with the current playing song."
 msgstr ""
 
-#: src/modules/trayicon.py:45
-msgid "Bluemindo music player"
+#: src/plugins/jabber/__init__.py:48
+msgid "Send PEP notifications via your Jabber account."
 msgstr ""
 
-#: src/modules/explorer.glade:32 src/modules/lyrics.glade:39
-#: src/modules/player.glade:39 src/modules/player.glade:72
-msgid "Yes"
+#: src/plugins/lastfm/__init__.py:42
+msgid "Send current song to Last.fm profile"
 msgstr ""
 
-#: src/modules/explorer.glade:69
-msgid "Folder:"
+#: src/extensionsloader.py:173
+msgid "Preferences"
 msgstr ""
 
-#: src/modules/explorer.glade:82
-msgid "Scan at startup:"
-msgstr ""
-
-#: src/modules/explorer.glade:98
-msgid "View mode:"
-msgstr ""
-
-#: src/modules/explorer.glade:114
-msgid "Show columns:"
-msgstr ""
-
-#: src/modules/explorer.glade:154
-msgid "Lightweight"
-msgstr ""
-
-#: src/modules/explorer.glade:189
-msgid "Basic"
-msgstr ""
-
-#: src/modules/explorer.glade:228
-msgid "Normal"
-msgstr ""
-
-#: src/modules/explorer.glade:267
-msgid "Full"
-msgstr ""
-
-#: src/modules/explorer.glade:302
-msgid "Track"
-msgstr ""
-
-#: src/modules/jabber.glade:67
-msgid "Jabber identifiant:"
-msgstr ""
-
-#: src/modules/jabber.glade:80 src/modules/lastfm.glade:80
-msgid "Password:"
-msgstr ""
-
-#: src/modules/lastfm.glade:67
-msgid "Username:"
-msgstr ""
-
-#: src/modules/lyrics.glade:27
-msgid "Active lyrics retrieval:"
-msgstr ""
-
-#: src/modules/lyrics.glade:60
-msgid "Server:"
-msgstr ""
-
-#: src/modules/notification.glade:44
-msgid "<i>ms</i>"
-msgstr ""
-
-#: src/modules/notification.glade:114 data/glade/editsongwindow.glade:123
-msgid "Title:"
-msgstr ""
-
-#: src/modules/notification.glade:128
-msgid "Text:"
-msgstr ""
-
-#: src/modules/notification.glade:143
-msgid "Timeout:"
-msgstr ""
-
-#: src/modules/player.glade:27
-msgid "Active artwork retrieval:"
-msgstr ""
-
-#: src/modules/player.glade:60
-msgid "Change window title:"
-msgstr ""
-
-#: src/modules/trayicon.glade:11
+#: src/modules/trayicon/traycontext.glade:11
 msgid "Bluemindo"
 msgstr ""
 
-#: data/glade/aboutdialog.glade:8
-msgid "About Bluemindo"
+#: src/modules/player/configuration.glade:27
+msgid "Active artwork retrieval:"
 msgstr ""
 
-#: data/glade/aboutdialog.glade:16
-msgid "A really simple and powerful audio player in GTK."
+#: src/modules/player/configuration.glade:39
+#: src/modules/player/configuration.glade:72
+#: src/modules/lyrics/configuration.glade:39
+#: src/modules/explorer/configuration.glade:376
+#: src/plugins/notification/configuration.glade:36
+#: src/plugins/gajim/configuration.glade:87
+msgid "Yes"
+msgstr ""
+
+#: src/modules/player/configuration.glade:60
+msgid "Change window title:"
+msgstr ""
+
+#: src/modules/lyrics/configuration.glade:27
+msgid "Active lyrics retrieval:"
+msgstr ""
+
+#: src/modules/lyrics/configuration.glade:60
+msgid "Server:"
+msgstr ""
+
+#: src/modules/explorer/configuration.glade:108
+msgid "Track"
+msgstr ""
+
+#: src/modules/explorer/configuration.glade:152
+msgid "Full"
+msgstr ""
+
+#: src/modules/explorer/configuration.glade:193
+msgid "Normal"
+msgstr ""
+
+#: src/modules/explorer/configuration.glade:232
+msgid "Basic"
+msgstr ""
+
+#: src/modules/explorer/configuration.glade:271
+msgid "Lightweight"
+msgstr ""
+
+#: src/modules/explorer/configuration.glade:296
+msgid "Show columns:"
+msgstr ""
+
+#: src/modules/explorer/configuration.glade:312
+msgid "View mode:"
+msgstr ""
+
+#: src/modules/explorer/configuration.glade:327
+msgid "Scan at startup:"
+msgstr ""
+
+#: src/modules/explorer/configuration.glade:343
+msgid "Folder:"
+msgstr ""
+
+#: src/modules/explorer/configuration.glade:400
+msgid ""
+"<i>You need to restart Bluemindo to see the changes for this module.</i>"
+msgstr ""
+
+#: src/plugins/notification/configuration.glade:73
+#: data/glade/editsongwindow.glade:123
+msgid "Title:"
+msgstr ""
+
+#: src/plugins/notification/configuration.glade:89
+msgid "Text:"
+msgstr ""
+
+#: src/plugins/notification/configuration.glade:134
+msgid "Timeout:"
+msgstr ""
+
+#: src/plugins/notification/configuration.glade:160
+msgid "<i>ms</i>"
+msgstr ""
+
+#: src/plugins/notification/configuration.glade:183
+#: src/plugins/gajim/configuration.glade:42
+msgid "Activated:"
+msgstr ""
+
+#: src/plugins/gajim/configuration.glade:55
+msgid "Status:"
+msgstr ""
+
+#: src/plugins/gajim/configuration.glade:70
+msgid "Status message:"
+msgstr ""
+
+#: src/plugins/gajim/configuration.glade:106
+msgid ""
+"Current\n"
+"Online\n"
+"Free for chat\n"
+"Away\n"
+"Extended away\n"
+"Do not disturb"
+msgstr ""
+
+#: src/plugins/jabber/configuration.glade:67
+msgid "Jabber identifiant:"
+msgstr ""
+
+#: src/plugins/jabber/configuration.glade:80
+#: src/plugins/lastfm/configuration.glade:80
+msgid "Password:"
+msgstr ""
+
+#: src/plugins/lastfm/configuration.glade:67
+msgid "Username:"
 msgstr ""
 
 #: data/glade/editsongwindow.glade:53
@@ -379,6 +415,22 @@ msgstr ""
 msgid "Export"
 msgstr ""
 
+#: data/glade/prefswindow.glade:70
+msgid "Modules"
+msgstr ""
+
+#: data/glade/prefswindow.glade:130
+msgid "Plugins"
+msgstr ""
+
+#: data/glade/aboutdialog.glade:8
+msgid "About Bluemindo"
+msgstr ""
+
+#: data/glade/aboutdialog.glade:16
+msgid "A really simple but powerful audio player in Python/PyGTK."
+msgstr ""
+
 #: data/glade/playlistmenu.glade:11
 msgid "Play this now"
 msgstr ""
@@ -405,8 +457,4 @@ msgstr ""
 
 #: data/glade/playlistmenu.glade:135
 msgid "<b>Create a new playlist</b>"
-msgstr ""
-
-#: data/glade/prefswindow.glade:78
-msgid "<b>Bluemindo preferences</b>"
 msgstr ""

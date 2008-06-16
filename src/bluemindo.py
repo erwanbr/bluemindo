@@ -4,7 +4,7 @@
 #  Bluemindo
 #  bluemindo.py
 
-#    Bluemindo: A really simple and powerfull audio player in GTK.
+#    Bluemindo: A really simple but powerful audio player in Python/PyGTK.
 #    Copyright (C) 2007-2008  Erwan Briand
 
 #    This program is free software: you can redistribute it and/or modify
@@ -233,7 +233,8 @@ class Bluemindo:
                 except dbus.exceptions.DBusException:
                     obj = bus.get_object('org.gnome.SettingsDaemon',
                                          '/org/gnome/SettingsDaemon/MediaKeys')
-                    dbi = dbus.Interface(obj, 'org.gnome.SettingsDaemon.MediaKeys')
+                    dbi = dbus.Interface(obj,
+                                         'org.gnome.SettingsDaemon.MediaKeys')
 
                     dbi.GrabMediaPlayerKeys(application, 0)
                     dbi.connect_to_signal('MediaPlayerKeyPressed', on_dbus_key)

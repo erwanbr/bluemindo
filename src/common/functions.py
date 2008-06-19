@@ -29,11 +29,13 @@ from common.config import ConfigLoader
 
 class Functions:
     def __init__(self):
-        """Just return the data dir"""
-        if isdir('../data'):
+        """Just set the data and the locale dir"""
+        if isdir('../data') and isfile('../locale/bluemindo.pot'):
             self.datadir = '../data'
+            self.localedir = '../locale'
         else:
             self.datadir = '/usr/share/bluemindo'
+            self.localedir = '/usr/share/locale'
 
     def get_hash(self, str1, str2):
         """Just return the hash for given strings"""

@@ -19,7 +19,7 @@
 #    You should have received a copy of the GNU General Public License
 #    along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
-from os.path import isfile, isdir, exists, join
+from os.path import isfile, exists, join
 
 from common.functions import Functions
 functions = Functions()
@@ -30,12 +30,8 @@ from gettext import (bindtextdomain, textdomain, bind_textdomain_codeset,
 from gtk.glade import (bindtextdomain as gtk_glade_bindtextdomain,
                        XML as glade_XML)
 
-if isdir('../locale'):
-    bindtextdomain('bluemindo', '../locale')
-    gtk_glade_bindtextdomain('bluemindo', '../locale')
-else:
-    bindtextdomain('bluemindo')
-    gtk_glade_bindtextdomain('bluemindo', functions.datadir + '/locale')
+bindtextdomain('bluemindo')
+gtk_glade_bindtextdomain('bluemindo', functions.localedir)
 
 textdomain('bluemindo')
 bind_textdomain_codeset('bluemindo', 'UTF-8')

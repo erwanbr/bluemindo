@@ -19,7 +19,10 @@
 #    You should have received a copy of the GNU General Public License
 #    along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
-from os.path import isdir, exists, join
+from os.path import isfile, isdir, exists, join
+
+from common.functions import Functions
+functions = Functions()
 
 # Gettext internationalization
 from gettext import (bindtextdomain, textdomain, bind_textdomain_codeset,
@@ -32,7 +35,7 @@ if isdir('../locale'):
     gtk_glade_bindtextdomain('bluemindo', '../locale')
 else:
     bindtextdomain('bluemindo')
-    gtk_glade_bindtextdomain('bluemindo', '../locale')
+    gtk_glade_bindtextdomain('bluemindo', functions.datadir + '/locale')
 
 textdomain('bluemindo')
 bind_textdomain_codeset('bluemindo', 'UTF-8')
@@ -55,7 +58,7 @@ from gtk import (main as gtk_main, window_set_default_icon_list, pygtk_version,
 
 # Raise if GTK is not up-to-date
 if pygtk_version < (2, 10) or gtk_version < (2, 10):
-    raise ImportError, 'Bluemindo need GTK >= 2.10'
+    raise ImportError, 'Bluemindo needs GTK >= 2.10'
 
 from atexit import register as atexit_register
 from gobject import threads_init, idle_add
@@ -73,10 +76,12 @@ if len(argv) > 1 and argv[1] in ('-h', '--help'):
     "redistribute it under certain conditions.\n\n"
     "Usage: bluemindo.py [options]\n\n"
     "Available options:\n"
-    "--reload\t\t\t"
-     "Reload the songs from your music folder\n"
     "--current\t\t\t"
-     "Show the current playing song artist and title\n"
+     "Show the current playing song artist, title and album\n"
+    "--current-cover\t\t\t"
+     "Show the path to the album cover of the current playing song\n"
+    "--current-lyrics\t\t"
+     "Show the lyrics for the current playing song\n\n"
     "--playpause, --play, --pause\t"
      "Play or pause a song\n"
     "--stop\t\t\t\t"
@@ -84,24 +89,24 @@ if len(argv) > 1 and argv[1] in ('-h', '--help'):
     "--previous\t\t\t"
      "Jump to the previous song in playlist\n"
     "--next\t\t\t\t"
-     "Jump to the next song in playlist\n"
+     "Jump to the next song in playlist\n\n"
     "--volume-more [STEP]\t\t"
      "Increase the volume, you can specify a step (0 > 100)\n"
     "--volume-less [STEP]\t\t"
      "Decrease the volume, you can specify a step (0 > 100)\n"
     "--volume=VOLUME\t\t\t"
-     "Set the volume: 0 > 100\n"
+     "Set the volume: 0 > 100\n\n"
+    "--reload\t\t\t"
+     "Reload the songs from your music folder\n"
     "--quit, --plunge\t\t"
      "Quit Bluemindo")
     exit(0)
 
 from handlers import main as hmain
 from common.config import ConfigLoader
-from common.functions import Functions
 from common.playlists import Playlists
 from media.gstreamer import GStreamer
 config = ConfigLoader()
-functions = Functions()
 gst = GStreamer()
 playlists_management = Playlists()
 
@@ -115,13 +120,41 @@ class Bluemindo:
 
         # If args
         if len(argv) > 1:
-            if argv[1] == '--current':
-                # Send the current playing song artist and title
+            if argv[1].startswith('--current'):
+                # Get the current song
                 current_playing = join(config.datadir, 'current-playing')
                 if exists(current_playing):
                     file_ = open(current_playing)
-                    print file_.read()
+                    csong = file_.read()
+                    csong_ = csong.split(' (from: ')
+                    calbum = csong_[1][:-1]
+
+                    csong_ = csong_[0].split(' - ')
+                    cartist = csong_[0]
+                    ctitle = csong_[1]
                     file_.close()
+
+                    # Send the current playing song album cover
+                    if argv[1].endswith('-cover'):
+                        file_ = join(config.datadir, 'modules', 'player',
+                                functions.get_hash(calbum, cartist) + '.covers')
+                        if isfile(file_):
+                            print file_
+                        else:
+                            print 'Not found'
+                    # Send the current playing song lyrics                
+                    elif argv[1].endswith('-lyrics'):
+                        file_ = join(config.datadir, 'modules', 'lyrics',
+                                functions.get_hash(ctitle, cartist) + '.lyrics')
+                        if isfile(file_):
+                            lyric = open(file_)
+                            print lyric.read()
+                            lyric.close()
+                        else:
+                            print 'Not found'
+                    # Send the current playing song artist and title
+                    else:
+                        print csong
             else:
                 try:
                     # Create a client and connect to the UNIX socket in
@@ -246,8 +279,8 @@ class Bluemindo:
         threads_init()
 
         # GUI initialization
-        widgets = glade_XML('../data/glade/mainwindow.glade', 'window1',
-                            domain='bluemindo')
+        widgets = glade_XML(functions.datadir + '/glade/mainwindow.glade',
+                                                'window1', domain='bluemindo')
 
         # Use in callback
         self.widgets = widgets
@@ -258,7 +291,8 @@ class Bluemindo:
         window.connect('delete_event', handler.on_window_close)
 
         # Add the pretty logo to all windows
-        pixbuf = pixbuf_new_from_file('../data/image/logo_head_small.png')
+        pixbuf = pixbuf_new_from_file(
+                 functions.datadir + '/image/logo_head_small.png')
         window_set_default_icon_list(pixbuf)
         window.set_icon(pixbuf)
         window.set_title('Bluemindo')
@@ -421,7 +455,8 @@ class Bluemindo:
             self.show_volume = False
         else:
             # Create the popup window and place it near the cursor
-            volume_widg = glade_XML('../data/glade/volumecontrol.glade')
+            volume_widg = glade_XML(
+                          functions.datadir + '/glade/volumecontrol.glade')
             main_window = self.widgets.get_widget('window1')
             volume_window = volume_widg.get_widget('window1')
             self.show_volume = volume_window

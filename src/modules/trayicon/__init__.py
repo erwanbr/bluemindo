@@ -41,7 +41,8 @@ class Trayicon:
         # Add Bluemindo's icon to the tray
         self.window = glade.get_widget('window1')
     
-        gti = status_icon_new_from_file('../data/image/logo_head_small.png')
+        gti = status_icon_new_from_file(
+              self.functions.datadir + '/image/logo_head_small.png')
         gti.set_tooltip(_('Bluemindo music player'))
         gti.connect('popup-menu', self.tray_icon_menu)
         gti.connect('activate', self.tray_icon_click)

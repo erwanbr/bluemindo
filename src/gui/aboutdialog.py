@@ -23,13 +23,17 @@ from gtk.glade import XML as glade_XML
 from gtk import about_dialog_set_url_hook
 from gtk.gdk import pixbuf_new_from_file
 
+from common.functions import Functions
+functions = Functions()
+
 class AboutDialog:
     def __init__(self):
         about_dialog_set_url_hook(self.on_aboutdialog_link, None)
-        xml = glade_XML('../data/glade/aboutdialog.glade', 'aboutdialog1',
-                        domain='bluemindo')
+        xml = glade_XML(functions.datadir + '/glade/aboutdialog.glade',
+                                            'aboutdialog1', domain='bluemindo')
         aboutdialog = xml.get_widget('aboutdialog1')
-        bluemindologo = pixbuf_new_from_file('../data/image/bluemindo.png')
+        bluemindologo = pixbuf_new_from_file(
+                        functions.datadir + '/image/bluemindo.png')
         aboutdialog.set_logo(bluemindologo)
         aboutdialog.run()
         aboutdialog.destroy()

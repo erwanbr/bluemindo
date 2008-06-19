@@ -319,7 +319,8 @@ class Explorer:
                     # This function creates a new playlist and adds the
                     # current item to it
                     def create_and_add(widgetmenu):
-                        newwin = glade_XML('../data/glade/playlistmenu.glade',
+                        newwin = glade_XML(self.functions.datadir +
+                                           '/glade/playlistmenu.glade',
                                            'dialog1', domain='bluemindo')
                         new_win = newwin.get_widget('dialog1')
                         response = new_win.run()
@@ -337,7 +338,8 @@ class Explorer:
                         playlists_management.add_item_to_playlist(filename,
                                                                   playlist_name)
 
-                    widgets = glade_XML('../data/glade/playlistmenu.glade',
+                    widgets = glade_XML(self.functions.datadir + 
+                                        '/glade/playlistmenu.glade',
                                         'menu1', domain='bluemindo')
 
                     menu = widgets.get_widget('menu1')
@@ -699,7 +701,8 @@ class Explorer:
                                 icon = pixbuf_new_from_file(_file)
                             else:
                                 icon = pixbuf_new_from_file(
-                                            '../data/image/logo_head_big.png')
+                                       self.functions.datadir +
+                                       '/image/logo_head_big.png')
     
                             icon = icon.scale_simple(32, 32, INTERP_BILINEAR)
                             treestore_.append((icon,
@@ -736,7 +739,8 @@ class Explorer:
                                 icon = pixbuf_new_from_file(_file)
                             else:
                                 icon = pixbuf_new_from_file(
-                                       '../data/image/logo_head_big.png')
+                                       self.functions.datadir +
+                                       '/image/logo_head_big.png')
 
                             icon = icon.scale_simple(32, 32, INTERP_BILINEAR)
                             treestore_.append((icon,
@@ -971,8 +975,9 @@ class Explorer:
 
                     # Add a button for each albums, based on the model
                     for album in songs_tree[artist]:
-                        widgets_ = glade_XML('../data/glade/mainwindow.glade',
-                                            'button2', domain='bluemindo')
+                        widgets_ = glade_XML(self.functions.datadir +
+                                             '/glade/mainwindow.glade',
+                                             'button2', domain='bluemindo')
                         album_button = widgets_.get_widget('button2')
 
                         # Add the album name and the cover
@@ -985,8 +990,8 @@ class Explorer:
                         if isfile(_file):
                             icon = pixbuf_new_from_file(_file)
                         else:
-                            icon = pixbuf_new_from_file(
-                                   '../data/image/logo_head_big.png')
+                            icon = pixbuf_new_from_file(self.functions.datadir +
+                                                     '/image/logo_head_big.png')
 
                         icon = icon.scale_simple(120, 100, INTERP_BILINEAR)
                         widgets_.get_widget('image5').set_from_pixbuf(icon)
@@ -1076,8 +1081,10 @@ class Explorer:
 
                                 fcd_playlist.destroy()
 
-                            widgets = glade_XML('../data/glade/mainwindow.glade',
-                                      'menu-playlist', domain='bluemindo')
+                            widgets = glade_XML(self.functions.datadir +
+                                                '/glade/mainwindow.glade',
+                                                'menu-playlist',
+                                                domain='bluemindo')
 
                             menu = widgets.get_widget('menu-playlist')
                             menu.attach_to_widget(widget, None)

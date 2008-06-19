@@ -2,11 +2,6 @@ Bluemindo trunk
 A really simple but powerful audio player in Python/PyGTK, using Gstreamer.
 Bluemindo is a free (as in freedom) software, released under GPLv3, only.
 
-Bluemindo works better with tagged songs. Be cool, add tags!
-Moreover, Bluemindo isn't designed to retag all your librairy: you can 
-just change tags for the listenning song. There are specialized software 
-to do that, take a look at: http://easytag.sourceforge.net/
-
 Project site:
  * http://bluemindo.codingteam.net
 
@@ -14,21 +9,12 @@ SVN Browse:
  * http://svn.codingteam.net/code/bluemindo
  * http://www.codingteam.net/websvn/listing.php?repname=bluemindo
 
-Depends:
- * python              http://www.python.org
- * python-gtk2         http://www.pygtk.org
- * python-glade2                    
- * python-gst0.10      http://gstreamer.freedesktop.org/modules/gst-python.html
- * python-tagpy        http://news.tiker.net/software/tagpy
+ ************
+   CREDITS
+ ************
 
-Python =< 2.4 depends:
- * python-elementtree  http://effbot.org/zone/element-index.htm
- * python-pysqlite2    http://oss.itsystementwicklung.de/trac/pysqlite
-
-Optional depends:
- * python-dbus         http://www.freedesktop.org/wiki/Software/DBusBindings
- * python-notify       http://www.galago-project.org
- * python-xmpp         http://xmpppy.sourceforge.net
+Author informations are in the ~/AUTHORS.
+For the list of contributors, see ~/THANKS.
 
 Bluemindo's sources include these libs:
  * PyAmazon            http://www.josephson.org/projects/pyamazon/
@@ -60,3 +46,12 @@ Bluemindo's sources include these libs:
 
  → Compile a MO file:
     msgfmt locale/$LANG/LC_MESSAGES/bluemindo.po -o locale/$LANG/LC_MESSAGES/bluemindo.mo -v
+
+
+
+
+
+Bluemindo works better with tagged songs. Be cool, add tags!
+Moreover, Bluemindo isn't designed to retag all your librairy: you can 
+just change tags for the listenning song. There are specialized software 
+to do that, take a look at: http://easytag.sourceforge.net/

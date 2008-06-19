@@ -28,7 +28,7 @@ from gtk import (STOCK_MEDIA_PLAY, STOCK_MEDIA_PAUSE, JUSTIFY_LEFT,
                  FileChooserDialog, FILE_CHOOSER_ACTION_OPEN, STOCK_CANCEL,
                  RESPONSE_CANCEL, STOCK_OPEN, RESPONSE_OK, FileFilter,
                  WIN_POS_CENTER_ALWAYS)
-from gtk.gdk import INTERP_BILINEAR, pixbuf_new_from_file
+from gtk.gdk import INTERP_BILINEAR, pixbuf_new_from_file, display_get_default
 from gtk.glade import XML as glade_XML
 from xml.sax.saxutils import unescape, escape
 from urllib import urlretrieve
@@ -69,6 +69,7 @@ class Player:
 
         self.default_artwork = 'True'
         self.default_title = 'True'
+        self.default_popup = 'True'
 
         if not isfile(join(self.module_conf, self.configfile_)):
             self.write_default_config()
@@ -91,7 +92,8 @@ class Player:
         self.tool.hide()
     
         album_cover = glade.get_widget('image1')
-        self.image_set(album_cover, '../data/image/logo_head_big.png', 85)
+        self.image_set(album_cover,
+                       self.functions.datadir + '/image/logo_head_big.png', 85)
 
         alb_btn = glade.get_widget('button1')
         alb_btn.connect('clicked', self.on_album_clicked)
@@ -110,36 +112,44 @@ class Player:
         self.gst.seek(seconds)
 
     def on_album_enter(self, widget):
-        # Retrieve album and artist
-        artist = self.glade.get_widget('label2').get_text()
-        album = self.glade.get_widget('label3').get_text()
+        self.configfile.read(join(self.module_conf, self.configfile_))
+        can_show_popup = self.configfile.get(self.module['name'], 'popup')
 
-        # Test if we have succeeded
-        if artist and album:
-            # Create a popup window with the album cover
-            widg = glade_XML('../data/glade/albumpreview.glade')
-            main_window = widg.get_widget('window1')
-            self.new_album_state = main_window
+        if can_show_popup == 'True':
+            # Retrieve album and artist
+            artist = self.glade.get_widget('label2').get_text()
+            album = self.glade.get_widget('label3').get_text()
 
-            # Position
-            x0, y0 = main_window.get_position()
-            x1, y1 = main_window.get_pointer()
-            main_window.move((x0 + x1 + 5), (y0 + y1 + 5))
+            # Test if we have succeeded
+            if artist and album:
+                # Create a popup window with the album cover
+                widg = glade_XML(
+                       self.functions.datadir + '/glade/albumpreview.glade')
+                main_window = widg.get_widget('window1')
+                self.new_album_state = main_window
 
-            # Add the album cover
-            pimg = widg.get_widget('image1')
-            _file = join(self.module_data, self.functions.get_hash(album,
-                                                                   artist)
-                                                                  + '.covers')
-            if exists(_file):
-                image = [_file, 290]
-            else:
-                image = ['../data/image/logo_head_big.png', 285]
+                # Position
+                dsp = display_get_default()
+                scr = dsp.get_default_screen()
+                tmp1, x0, y0, tmp2 = dsp.get_pointer()
+                main_window.move((x0 + 5), (y0 + 5))
 
-            # Change image from pixbuf
-            pixbuf = pixbuf_new_from_file(image[0])
-            pixbuf = pixbuf.scale_simple(image[1], image[1], INTERP_BILINEAR)
-            pimg.set_from_pixbuf(pixbuf)
+                main_window.show()
+
+                # Add the album cover
+                pimg = widg.get_widget('image1')
+                _file = join(self.module_data,
+                             self.functions.get_hash(album, artist) + '.covers')
+                if exists(_file):
+                    image = [_file, 290]
+                else:
+                    image = [self.functions.datadir + '/image/logo_head_big.png',
+                             285]
+
+                # Change image from pixbuf
+                pixbuf = pixbuf_new_from_file(image[0])
+                pixbuf = pixbuf.scale_simple(image[1], image[1], INTERP_BILINEAR)
+                pimg.set_from_pixbuf(pixbuf)
 
     def on_album_leave(self, widget):
         # Delete the popup window if exists
@@ -304,7 +314,7 @@ class Player:
         self.glade.get_widget('tool-play').set_stock_id(STOCK_MEDIA_PLAY)
         self.glade.get_widget('hscale1').set_value(0)
         self.image_set(self.glade.get_widget('image1'),
-                       '../data/image/logo_head_big.png', 85)
+                       self.functions.datadir + '/image/logo_head_big.png', 85)
         self.glade.get_widget('label1').set_text('')
         self.glade.get_widget('label2').set_text('')
         self.glade.get_widget('label3').set_text('')
@@ -370,7 +380,8 @@ class Player:
 
         # Start Gstreamer
         self.gst.playpause(song[6])
-        self.current_playing_file(song[2] + ' - ' + song[1])
+        self.current_playing_file(song[2] + ' - ' + song[1] +
+                                            ' (from: ' + song[3] + ')')
 
         # Change emphasis of current playing song
         playlist = self.glade.get_widget('treeview2').get_model()
@@ -432,7 +443,8 @@ class Player:
         _file = join(self.module_data, self.functions.get_hash(album, artist)
                                                                     + '.covers')
         pimg = self.glade.get_widget('image1')
-        self.image_set(pimg, '../data/image/logo_head_big.png', 85)
+        self.image_set(pimg, 
+                       self.functions.datadir + '/image/logo_head_big.png', 85)
 
         self.configfile.read(join(self.module_conf, self.configfile_))
         _artwork = self.configfile.get(self.module['name'], 'artwork')
@@ -460,9 +472,11 @@ class Player:
                 if exists(_file):
                     self.image_set(pimg, _file, 90)
                 else:
-                    self.image_set(pimg, '../data/image/logo_head_big.png', 85)
+                    self.image_set(pimg, self.functions.datadir + 
+                                         '/image/logo_head_big.png', 85)
             else:
-                self.image_set(pimg, '../data/image/logo_head_big.png', 85)
+                self.image_set(pimg, self.functions.datadir +
+                                     '/image/logo_head_big.png', 85)
 
         elif _artwork == self.default_artwork and isfile(_file):
             self.image_set(pimg, _file, 90)
@@ -500,6 +514,7 @@ class Player:
             self.configfile.read(join(self.module_conf, self.configfile_))
             form0 = self.configfile.get(self.module['name'], 'artwork')
             form1 = self.configfile.get(self.module['name'], 'title')
+            form2 = self.configfile.get(self.module['name'], 'popup')
 
             if form0 == self.default_artwork:
                 self.conf_widgets.get_widget('checkbutton1').set_active(True)
@@ -507,12 +522,16 @@ class Player:
             if form1 == self.default_title:
                 self.conf_widgets.get_widget('checkbutton3').set_active(True)
 
+            if form2 == self.default_popup:
+                self.conf_widgets.get_widget('checkbutton4').set_active(True)
+
     # This function saves the configuration
     def saveconfig(self, extension):
         if extension == self.module['name']:
             try:
                 chkbox0 = self.conf_widgets.get_widget('checkbutton1')
                 chkbox1 = self.conf_widgets.get_widget('checkbutton3')
+                chkbox2 = self.conf_widgets.get_widget('checkbutton4')
                 widgets_retrieved = True
             except:
                 widgets_retrieved = False
@@ -525,9 +544,11 @@ class Player:
 
                 form0 = chkbox0.get_active()
                 form1 = chkbox1.get_active()
+                form2 = chkbox2.get_active()
 
                 self.configfile.set(self.module['name'], 'artwork', form0)
                 self.configfile.set(self.module['name'], 'title', form1)
+                self.configfile.set(self.module['name'], 'popup', form2)
 
                 self.configfile.write(open(join(self.module_conf,
                                                 self.configfile_), 'w'))
@@ -538,6 +559,7 @@ class Player:
         self.configfile.set(self.module['name'],
                             'artwork', self.default_artwork)
         self.configfile.set(self.module['name'], 'title', self.default_title)
+        self.configfile.set(self.module['name'], 'popup', self.default_popup)
 
         self.configfile.write(open(join(self.module_conf, self.configfile_),
                                    'w'))

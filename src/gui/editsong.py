@@ -25,6 +25,9 @@ from gtk.glade import XML as glade_XML
 import tagpy
 
 from common.sqlite import SQLite
+from common.functions import Functions
+
+functions = Functions()
 
 class EditSong:
     def __init__(self, glade, gst):
@@ -42,8 +45,8 @@ class EditSong:
                 self.tags = self.filetag.tag()
 
             # Start the GUI
-            xml = glade_XML('../data/glade/editsongwindow.glade', 'window1',
-                            domain='bluemindo')
+            xml = glade_XML(functions.datadir + '/glade/editsongwindow.glade',
+                                                'window1', domain='bluemindo')
             window = xml.get_widget('window1')
             window.set_position(WIN_POS_CENTER_ALWAYS)
             window.set_title(_('Edit a song - Bluemindo'))

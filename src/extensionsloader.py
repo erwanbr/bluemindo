@@ -29,6 +29,9 @@ from os.path import join, isdir, isfile, realpath
 from os import listdir, getcwd
 
 from gui.aboutdialog import AboutDialog
+from common.functions import Functions
+
+functions = Functions()
 
 class ExtensionsLoader:
     def __init__(self):
@@ -166,7 +169,7 @@ class ExtensionsLoader:
     def configure(self):
         """Create the configuration GUI"""
 
-        self.widgets = glade_XML('../data/glade/prefswindow.glade',
+        self.widgets = glade_XML(functions.datadir + '/glade/prefswindow.glade',
                                  'window1', domain='bluemindo')
         window = self.widgets.get_widget('window1')
         window.set_position(WIN_POS_CENTER_ALWAYS)
@@ -295,8 +298,9 @@ class ExtensionsLoader:
                     logopixbuf = None
 
                 # Construct the AboutDialog
-                about_widgets = glade_XML('../data/glade/prefswindow.glade',
-                                          'aboutdialog1', domain='bluemindo')
+                about_widgets = glade_XML(
+                                functions.datadir + '/glade/prefswindow.glade',
+                                'aboutdialog1', domain='bluemindo')
                 about_dialog = about_widgets.get_widget('aboutdialog1')
 
                 # Add datas
@@ -306,7 +310,7 @@ class ExtensionsLoader:
                 about_dialog.set_logo(logopixbuf)
 
                 if license == 'GNU General Public License 3':
-                    gpl = open('../COPYING', 'r')
+                    gpl = open(functions.datadir + '/COPYING', 'r')
                     about_dialog.set_license(gpl.read())
                     gpl.close()
 

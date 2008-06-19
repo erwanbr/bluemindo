@@ -21,13 +21,19 @@
 from gobject import idle_add
 from gtk import main_quit as gtk_main_quit
 from md5 import new as md5_new
-from os.path import join, isfile
+from os.path import join, isfile, isdir
 from os import remove
 import ConfigParser
 
 from common.config import ConfigLoader
 
 class Functions:
+    def __init__(self):
+        """Just return the data dir"""
+        if isdir('../data'):
+            self.datadir = '../data'
+        else:
+            self.datadir = '/usr/share/bluemindo'
 
     def get_hash(self, str1, str2):
         """Just return the hash for given strings"""

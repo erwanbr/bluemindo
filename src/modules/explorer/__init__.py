@@ -532,7 +532,6 @@ class Explorer:
             left_box.hide()
             center_box.hide()
 
-            clear_playlist(42)
             start_new_thread(self.add_songs_in_playlist, (self.list_songs, True))
 
         elif view in ('basic', 'normal', 'full'):
@@ -601,8 +600,8 @@ class Explorer:
                         artist_ = unescape(mod.get_value(iter_, 1))[3:-4]
 
                         songs = []
-                        for album in songs_tree[unicode(artist_)]:
-                            for sgs in songs_tree[unicode(artist_)][album]:
+                        for album in songs_tree[artist_]:
+                            for sgs in songs_tree[artist_][album]:
                                 songs.append(sgs)
 
                     elif iter_has_depth == 1:
@@ -611,7 +610,7 @@ class Explorer:
                         album_ = unescape(mod.get_value(iter_, 1))[3:-4]
 
                         songs = []
-                        for sgs in songs_tree[unicode(artist_)][unicode(album_)]:
+                        for sgs in songs_tree[artist_][album_]:
                             songs.append(sgs)
 
                     elif iter_has_depth == 2:
@@ -623,7 +622,7 @@ class Explorer:
                         album_ = unescape(mod.get_value(album, 1))[3:-4]
     
                         songs = []
-                        for sgs in songs_tree[unicode(artist_)][unicode(album_)]:
+                        for sgs in songs_tree[artist_][album_]:
                             if song_ == sgs[0]:
                                 songs.append(sgs)
 
@@ -684,7 +683,7 @@ class Explorer:
 
                         try:
                             treestore_.clear()
-                            items = songs_tree[unicode(artist)].items()
+                            items = songs_tree[artist].items()
                             items.sort()
                             items_sort = [key for key, value in items]
                         except UnboundLocalError:
@@ -692,7 +691,7 @@ class Explorer:
 
                         nb = 0
                         for album_ in items_sort:
-                            nb = nb + len(songs_tree[unicode(artist)][album_])
+                            nb = nb + len(songs_tree[artist][album_])
 
                             _file = join(self.player_data,
                                          self.functions.get_hash(album_, artist)
@@ -708,11 +707,11 @@ class Explorer:
                             treestore_.append((icon,
                             '%s' % markup_escape_text(unicode(album_)),
                             ('<b>%s</b>' %
-                            len(songs_tree[unicode(artist)][album_]))
+                            len(songs_tree[artist][album_]))
                             ))
     
                         column.set_title('%s albums (%s songs)' %
-                                        (len(songs_tree[unicode(artist)]), nb))
+                                        (len(songs_tree[artist]), nb))
                     else:
                         albums = []
 
@@ -1241,12 +1240,12 @@ class Explorer:
                     has_already = True
 
             if not has_already:
+
                 if is_in_thread:
-                    idle_add(tstore.append, (track, title, artist, album, genre,
-                                             length, filename, reallength))
-                else:
-                    tstore.append((track, title, artist, album,
-                                   genre, length, filename, reallength))
+                    print n_occurs
+
+                tstore.append((track, title, artist, album,
+                               genre, length, filename, reallength))
 
                 n_occurs += 1
                 n_length += reallength

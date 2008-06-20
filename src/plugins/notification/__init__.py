@@ -21,6 +21,7 @@
 from gettext import gettext as _
 from os.path import join, isdir, isfile, expanduser
 from os import makedirs
+from gobject import markup_escape_text
 from gtk.glade import XML as glade_XML
 from gtk import STOCK_DIALOG_INFO, WRAP_WORD, WIN_POS_CENTER_ALWAYS
 from gtk.gdk import pixbuf_new_from_file, INTERP_BILINEAR
@@ -81,12 +82,12 @@ class Notification:
         length = song[5]
 
         def parse(str_):
-            str_ = str_replace(str_, '{title}', title)
-            str_ = str_replace(str_, '{artist}', escape(artist))
-            str_ = str_replace(str_, '{album}', escape(album))
+            str_ = str_replace(str_, '{title}', markup_escape_text(title))
+            str_ = str_replace(str_, '{artist}', markup_escape_text(artist))
+            str_ = str_replace(str_, '{album}', markup_escape_text(album))
             str_ = str_replace(str_, '{track}', str(track))
             str_ = str_replace(str_, '{length}', length)
-            str_ = str_replace(str_, '{genre}', genre)
+            str_ = str_replace(str_, '{genre}', markup_escape_text(genre))
 
             return str_
         

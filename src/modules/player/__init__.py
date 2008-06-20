@@ -321,6 +321,21 @@ class Player:
         self.glade.get_widget('label5').set_text('')
         self.glade.get_widget('label6').set_text('')
 
+        # If the current playing song is in the playlist, remove emphasis
+        playlist = self.glade.get_widget('treeview2').get_model()
+        u = -1
+        for sng in playlist:
+            u += 1
+            if unescape(sng[6]) == self.gst.getnow():
+                sng = playlist[u]
+                playlist[u] = [self.functions.clear_bold(sng[0]),
+                               self.functions.clear_bold(sng[1]),
+                               self.functions.clear_bold(sng[2]),
+                               self.functions.clear_bold(sng[3]),
+                               self.functions.clear_bold(sng[4]),
+                               self.functions.clear_bold(sng[5]),
+                               sng[6], sng[7]
+                              ]
         # Stop Gstreamer
         self.gst.stop()
         self.current_playing_file('')

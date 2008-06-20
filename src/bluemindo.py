@@ -70,7 +70,7 @@ if len(argv) > 1 and argv[1] in ('-h', '--help'):
     "This program comes with ABSOLUTELY NO WARRANTY.\n"
     "This is free software, and you are welcome to\n"
     "redistribute it under certain conditions.\n\n"
-    "Usage: bluemindo.py [options]\n\n"
+    "Usage: bluemindo[.py] [options]\n\n"
     "Available options:\n"
     "--current\t\t\t"
      "Show the current playing song artist, title and album\n"

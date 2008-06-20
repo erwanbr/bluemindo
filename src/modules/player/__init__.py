@@ -261,7 +261,7 @@ class Player:
 
         if len(playlist) > 0:
             n = 0
-            id_in_playlist = 0
+            id_in_playlist = -1
             for song in playlist:
                 if unescape(song[6]) == cur:
                     id_in_playlist = n

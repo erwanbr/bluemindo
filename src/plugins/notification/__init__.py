@@ -25,7 +25,6 @@ from gobject import markup_escape_text
 from gtk.glade import XML as glade_XML
 from gtk import STOCK_DIALOG_INFO, WRAP_WORD, WIN_POS_CENTER_ALWAYS
 from gtk.gdk import pixbuf_new_from_file, INTERP_BILINEAR
-from xml.sax.saxutils import escape
 from string import replace as str_replace
 import ConfigParser
 import pynotify

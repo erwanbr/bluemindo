@@ -18,7 +18,7 @@ install:
 	for sourcedir in `find src/ -type d | grep -v '.svn' | grep -v '.pyc' | sed 's:src/::g'` ; do \
 		install -d $(LIBDIR)/bluemindo/$$sourcedir; \
 		for sourcefile in `find src/$$sourcedir -maxdepth 1 -type f | grep -v '.svn' | grep -v '.pyc'` ; do \
-		install -m755 $$sourcefile $(LIBDIR)/bluemindo/$$sourcedir; \
+			install -m755 $$sourcefile $(LIBDIR)/bluemindo/$$sourcedir; \
 		done \
 	done
 

@@ -38,6 +38,7 @@ from urllib import urlopen as urllib_urlopen, urlretrieve
 from random import shuffle as random_shuffle, randrange as random_randrange
 from xml.parsers.expat import ExpatError
 from xml.sax.saxutils import escape, unescape
+from string import upper as str_upper
 import tagpy
 import ConfigParser
 
@@ -281,6 +282,15 @@ class Explorer:
 
         # This function reorders the playlist by column
         def reorderbycolumn(treeviewcolumn, columnid, model, model_):
+            def little_int(int_):
+                try:
+                    if int(int_) < 10:
+                        return '0' + int_
+                    else:
+                        return int_
+                # A string, not a int
+                except ValueError:
+                    return str_upper(int_)
 
             # Create a list with all songs
             songs = []
@@ -289,7 +299,10 @@ class Explorer:
                               sg[4], sg[5], sg[6], sg[7]))
 
             # Sort the playlist
-            songs.sort(lambda x,y:cmp(x[columnid],y[columnid]))
+            songs.sort(lambda x,y:cmp(
+                little_int(self.functions.clear_bold(x[columnid])),
+                little_int(self.functions.clear_bold(y[columnid]))
+            ))
 
             # Empty-ise playlist
             model_.clear()

@@ -1263,12 +1263,14 @@ class Explorer:
                 n_occurs += 1
                 n_length += reallength
 
+
+
         # Tell user the work is completed
         self.widgets.get_widget('statusbar1').push(
-                 0, _('Added %(nbsongs)s songs (%(totalength)s).') %
-                 {'nbsongs': n_occurs,
-                  'totalength': self.functions.great_length(n_length)
-                 })
+            0, _('Added %(nbsongs)u songs (%(totalength)s).') %
+            {'nbsongs': n_occurs,
+             'totalength': self.functions.great_length(n_length)
+            })
 
     # This function play a song
     def play_item(self, contextmenu=None):

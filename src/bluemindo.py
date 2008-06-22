@@ -151,6 +151,12 @@ class Bluemindo:
                     # Send the current playing song artist and title
                     else:
                         print csong
+            # Get the volume level
+            elif argv[1] == '--volume':
+                configfile = ConfigParser.ConfigParser()
+                configfile.read(join(config.confdir, 'Bluemindo.cfg'))
+                print int(float(configfile.get('Audio', 'volume')) * 100)
+            # Others commands
             else:
                 try:
                     # Create a client and connect to the UNIX socket in

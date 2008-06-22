@@ -128,9 +128,9 @@ msgid "<b>Artists</b>"
 msgstr "<b>Interpreti</b>"
 
 #: src/modules/explorer/__init__.py:1249
-#, fuzzy, python-format
+#, python-format
 msgid "Added %(nbsongs)s songs (%(totalength)s)."
-msgstr "%(songs)s skladieb pridaných (%(length)s)."
+msgstr "%(nbsongs)s skladieb pridaných (%(totalength)s)."
 
 #: src/bluemindo.py:70
 msgid ""
@@ -185,7 +185,7 @@ msgstr "Vybrať zoznam skladieb"
 
 #: src/plugins/notification/__init__.py:43
 msgid "Shows desktop notification"
-msgstr ""
+msgstr "Zobrazí oznámenia"
 
 #: src/plugins/notification/__init__.py:171 src/plugins/gajim/__init__.py:215
 msgid ""
@@ -207,15 +207,15 @@ msgstr ""
 
 #: src/plugins/gajim/__init__.py:53
 msgid "Change Gajim status with the current playing song."
-msgstr ""
+msgstr "Zmeniť stav Gajimu aktuálne hranou skladbou."
 
 #: src/plugins/jabber/__init__.py:48
 msgid "Send PEP notifications via your Jabber account."
-msgstr ""
+msgstr "Poslať PEP oznámenia cez váš Jabber účet."
 
 #: src/plugins/lastfm/__init__.py:42
 msgid "Send current song to Last.fm profile"
-msgstr ""
+msgstr "Poslať aktuálnu skladbu na Last.fm profil"
 
 #: src/extensionsloader.py:173
 msgid "Preferences"
@@ -287,10 +287,11 @@ msgid "Folder:"
 msgstr "Adresár:"
 
 #: src/modules/explorer/configuration.glade:400
-#, fuzzy
+#
 msgid ""
 "<i>You need to restart Bluemindo to see the changes for this module.</i>"
-msgstr "Musíte reštartovať Bluemindo, aby sa prejavili zmeny."
+msgstr ""
+"<i>Musíte reštartovať Bluemindo, aby sa prejavili zmeny v tomto module.</i>"
 
 #: src/plugins/notification/configuration.glade:73
 #: data/glade/editsongwindow.glade:123
@@ -312,15 +313,15 @@ msgstr "<i>ms</i>"
 #: src/plugins/notification/configuration.glade:183
 #: src/plugins/gajim/configuration.glade:42
 msgid "Activated:"
-msgstr ""
+msgstr "Aktivované:"
 
 #: src/plugins/gajim/configuration.glade:55
 msgid "Status:"
-msgstr ""
+msgstr "Stav:"
 
 #: src/plugins/gajim/configuration.glade:70
 msgid "Status message:"
-msgstr ""
+msgstr "Správa stavu:"
 
 #: src/plugins/gajim/configuration.glade:106
 msgid ""
@@ -331,6 +332,12 @@ msgid ""
 "Extended away\n"
 "Do not disturb"
 msgstr ""
+"Aktuálny\n"
+"Prítomný\n"
+"Mám čas na debatu\n"
+"Preč\n"
+"Neprítomný\n"
+"Zaneprázdnený"
 
 #: src/plugins/jabber/configuration.glade:67
 msgid "Jabber identifiant:"
@@ -451,20 +458,20 @@ msgstr "Exportovať"
 
 #: data/glade/prefswindow.glade:70
 msgid "Modules"
-msgstr ""
+msgstr "Moduly"
 
 #: data/glade/prefswindow.glade:130
 msgid "Plugins"
-msgstr ""
+msgstr "Pluginy"
 
 #: data/glade/aboutdialog.glade:8
 msgid "About Bluemindo"
 msgstr "O Blueminde"
 
 #: data/glade/aboutdialog.glade:16
-#, fuzzy
+#
 msgid "A really simple but powerful audio player in Python/PyGTK."
-msgstr "Skutočne jednoduchý a výkonný prehrávač hudby v GTK+."
+msgstr "Skutočne jednoduchý a výkonný prehrávač hudby v Pythone/PyGTK."
 
 #: data/glade/playlistmenu.glade:11
 msgid "Play this now"
@@ -499,3 +506,4 @@ msgstr "<b>Vytvoriť nový zoznam skladieb</b>"
 
 #~ msgid "<b>Bluemindo preferences</b>"
 #~ msgstr "<b>Bluemindo možnosti</b>"
+

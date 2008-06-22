@@ -1,0 +1,36 @@
+Bluemindo 0.2.1 (21 June 2008)
+
+           * Added Slovak translation
+           * Added a Makefile, .desktop...
+           * Added a plugins management system
+           * Added a plugin to change your status message with your tune (works with Gajim only)
+           * Show the current playing song in bold (if in playlist)
+           * Added three new commands: --volume, --curent-cover and --current-lyrics
+           * Bug fixes related to:
+            * &, < and > in cells
+            * newer GNOME API for media keys
+            * artist fetching
+            * exit if a module can't load
+            * unicode related
+            * previous, next, stop and play buttons
+            * typo 'powerfull'
+            * i18n
+            * desktop notifications
+            * album cover popup
+            * columns ordering
+
+
+Bluemindo 0.2 (27 May 2008)
+
+           * 4 view mode:
+            * Lightweight
+            * Basic
+            * Normal
+            * Full
+           * Ability to download an artist picture
+           * Ability to send your tune via PEP
+
+
+Bluemindo 0.1 (25 December 2007)
+
+           * Initial release.

@@ -1,0 +1,16 @@
+This package contains bluemindo, along with debian patches.
+These patches are stored in debian/patches and applied in alphabetical order.
+
+To produce the full source of the package in a form
+that is ready for editing, please run
+./debian/rules patch
+
+To remove patches that have already been applied, run
+./debian/rules reverse-patches
+
+To make a new patch, you can use cdbs-edit-patch (in 'cdbs' package):
+cdbs-edit-patch patch
+
+To disable a patch, rename it in a way that does not match the following
+shell pattern: .{diff,patch}{,.gz,.bz2,.uu}
+

@@ -1,4 +1,4 @@
 #!/bin/bash
 
-cd /usr/lib/bluemindo
+cd /usr/share/bluemindo/src
 ./bluemindo.py $@

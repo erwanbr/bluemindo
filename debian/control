@@ -1,0 +1,29 @@
+Source: bluemindo
+Section: sound
+Priority: optional
+Maintainer: Thibaut GIRKA <thibaut.girka@gmail.com>
+Build-Depends: cdbs (>= 0.4.49), debhelper (>= 5), python-support (>= 0.5.3), imagemagick, patchutils
+Standards-Version: 3.8.0
+Homepage: http://bluemindo.codingteam.net/
+
+Package: bluemindo
+Architecture: any
+XB-Python-Version: ${python:Versions}
+Depends: ${misc:Depends}, ${python:Depends}, python, python-gst0.10, python-gtk2, python-glade2, python-tagpy
+Recommends: python-dbus, python-notify
+Suggests: python-xmpp
+Description: really simple but powerful audio player
+ Bluemindo is a really simple but powerful audio player in Python/PyGTK,
+ using GStreamer.
+ .
+ Features include:
+   * Download pictures for artists and album or lyrics of the current
+     playing song
+   * Different view modes (lightweight, basic, normal or full)
+   * Plugin support
+   * Desktop notifications
+     (you need the 'python-notify' package)
+   * Change the status message of the Gajim Instant Messenger
+     (you need the 'python-dbus' package)
+   * Send music to your last.fm profile or your Jabber account
+     (for jabber, you need the 'python-xmpp' package)

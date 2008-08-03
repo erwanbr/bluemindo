@@ -1,0 +1,19 @@
+#!/usr/bin/make -f
+
+include /usr/share/cdbs/1/rules/debhelper.mk
+include /usr/share/cdbs/1/rules/simple-patchsys.mk
+include /usr/share/cdbs/1/class/makefile.mk
+
+DEB_MAKE_INSTALL_TARGET  := install DESTDIR="$(DEB_DESTDIR)"
+DEB_INSTALL_MANPAGES_bluemindo := debian/bluemindo.1
+DEB_INSTALL_CHANGELOGS_ALL := CHANGELOG
+
+cleanbuilddir/bluemindo::
+	rm -rf locale/*/LC_MESSAGES/bluemindo.mo
+	rm -f debian/bluemindo.xpm
+
+build/bluemindo::
+	convert data/misc/bluemindo.png -scale 32x32 debian/bluemindo.xpm
+
+binary-install/bluemindo::
+	dh_pysupport -pbluemindo

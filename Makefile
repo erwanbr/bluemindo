@@ -1,11 +1,16 @@
 prefix=/usr
-LIBDIR=$(prefix)/lib
-BIN=$(prefix)/bin
-DATADIR=$(prefix)/share
+LIBDIR=$(DESTDIR)$(prefix)/lib
+BIN=$(DESTDIR)$(prefix)/bin
+DATADIR=$(DESTDIR)$(prefix)/share
 LOCALEDIR=$(DATADIR)/locale
 
+all:
+clean:
+	rm -f locale/*/LC_MESSAGES/bluemindo.mo
+
+
 install:
-	install -d $(LOCALEDIR) $(BIN) $(DATADIR)/bluemindo $(DATADIR)/bluemindo/image $(DATADIR)/bluemindo/glade $(LIBDIR)/bluemindo
+	install -d $(LOCALEDIR) $(BIN) $(DATADIR)/bluemindo $(DATADIR)/bluemindo/image $(DATADIR)/bluemindo/glade $(DATADIR)/bluemindo/src
 
 	install -m644 data/image/*.png $(DATADIR)/bluemindo/image
 	install -m644 data/glade/*.glade $(DATADIR)/bluemindo/glade
@@ -16,17 +21,19 @@ install:
 	install -m755 data/misc/bluemindo $(BIN)
 
 	for sourcedir in `find src/ -type d | grep -v '.svn' | grep -v '.pyc' | sed 's:src/::g'` ; do \
-		install -d $(LIBDIR)/bluemindo/$$sourcedir; \
+		install -d $(DATADIR)/bluemindo/src/$$sourcedir; \
 		for sourcefile in `find src/$$sourcedir -maxdepth 1 -type f | grep -v '.svn' | grep -v '.pyc'` ; do \
-			install -m755 $$sourcefile $(LIBDIR)/bluemindo/$$sourcedir; \
+			install -m644 $$sourcefile $(DATADIR)/bluemindo/src/$$sourcedir; \
 		done \
 	done
 
-	install -m755 src/bluemindo.py $(LIBDIR)/bluemindo
-	install -m755 src/extensionsloader.py $(LIBDIR)/bluemindo
+	install -m755 src/bluemindo.py $(DATADIR)/bluemindo/src
+	install -m644 src/extensionsloader.py $(DATADIR)/bluemindo/src
 
 	for localename in `find locale/ -maxdepth 1 -type d | grep -v '.svn' | sed 's:locale/::g'` ; do \
 		if [ -d locale/$$localename ]; then \
+		    install -d $(LOCALEDIR)/$$localename; \
+		    install -d $(LOCALEDIR)/$$localename/LC_MESSAGES; \
 			msgfmt locale/$$localename/LC_MESSAGES/bluemindo.po -o locale/$$localename/LC_MESSAGES/bluemindo.mo -v; \
 			install -m644 locale/$$localename/LC_MESSAGES/bluemindo.mo $(LOCALEDIR)/$$localename/LC_MESSAGES; \
 		fi \
@@ -42,3 +49,4 @@ uninstall:
 	for gettextfile in `find $(LOCALEDIR) -name 'bluemindo.mo'` ; do \
 		rm -f $$gettextfile; \
 	done
+

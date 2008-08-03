@@ -1,0 +1,3 @@
+version=3
+opts=filenamemangle=s/.*-(.*)/$1/ \
+    http://www.codingteam.net/upload/.*bluemindo-(.*).tar.gz

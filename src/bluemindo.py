@@ -257,7 +257,7 @@ class Bluemindo:
 
                 # Old API
                 try:
-                    obj = bus.get_object('org.gnome.SettingsDaemon',
+                    obj = bus.get_object('org.g.SettingsDaemon',
                                          '/org/gnome/SettingsDaemon')
                     dbi = dbus.Interface(obj, 'org.gnome.SettingsDaemon')
 

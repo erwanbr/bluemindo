@@ -108,8 +108,9 @@ class GStreamer(object):
 
     def seek(self, seconds):
         # Go to a position in the song
+        value = int(gst.SECOND * seconds)
         self.player.seek_simple(gst.FORMAT_TIME, gst.SEEK_FLAG_FLUSH,
-                                seconds * 1000000000)
+                                value)
 
     def on_message(self, bus, message):
         # Handle Gstreamer messages
@@ -117,7 +118,7 @@ class GStreamer(object):
         if _type == gst.MESSAGE_EOS:
             self.player.set_state(gst.STATE_NULL)
             self.status = 'NULL'
-            
+
         elif _type == gst.MESSAGE_ERROR:
             self.player.set_state(gst.STATE_NULL)
             self.nowplaying = None

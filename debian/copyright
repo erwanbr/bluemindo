@@ -6,6 +6,10 @@ Copyright Holders: Erwan Briand <erwan@codingteam.net>
                    Thomas Julien <terr1enrun@gmail.com> (for files in data/image)
                    Andy Theyers <andy@isotoma.com> (for src/libs/audioscrobbler.py)
                    Mark Pilgrim <f8dy@diveintomark.org> (for src/libs/amazon.py)
+                   Ľubomír Remák <lubomirr88@gmail.com> (for src/plugins/gajim/__init__.py
+                                                    and locale/sk/LC_MESSAGES/bluemindo.po)
+                   Salvatore Tomarchio (for locale/it/LC_MESSAGES/bluemindo.po)
+                   Shang Yuanchun (for locale/zh_CN/LC_MESSAGES/bluemindo.po)
 
 License (except src/libs/amazon.py):
 
@@ -234,6 +238,20 @@ License: GPL-3
 
 Files: data/image/*
 Copyright: © 2008 Thomas Julien <terr1enrun@gmail.com>
+License: GPL-3
+
+Files: locale/sk/LC_MESSAGES/bluemindo.po
+Copyright: © 2008 Ľubomír Remák <lubomirr88@gmail.com>
+
+Files: locale/it/LC_MESSAGES/bluemindo.po
+Copyright: © 2008 Salvatore Tomarchio <tommyx_x@yahoo.it>
+
+Files: locale/zh_CN/LC_MESSAGES/bluemindo.po
+Copyright: © 2008 Shang Yuanchun <05281253@bjtu.edu.cn>
+
+Files: src/plugins/gajim/__init__.py
+Copyright: © 2008 Ľubomír Remák <lubomirr88@gmail.com>
+Copyright: © 2008 Erwan Briand <erwan@codingteam.net>
 License: GPL-3
 
 Files: src/libs/audioscrobbler.py

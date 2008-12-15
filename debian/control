@@ -2,14 +2,15 @@ Source: bluemindo
 Section: sound
 Priority: optional
 Maintainer: Thibaut GIRKA <thibaut.girka@gmail.com>
-Build-Depends: cdbs (>= 0.4.49), debhelper (>= 5), python-support (>= 0.5.3), imagemagick, patchutils
+Build-Depends: cdbs (>= 0.4.49), debhelper (>= 5), patchutils
+Build-Depends-Indep: python-support (>= 0.5.3), imagemagick
 Standards-Version: 3.8.0
 Homepage: http://bluemindo.codingteam.net/
 
 Package: bluemindo
-Architecture: any
+Architecture: all
 XB-Python-Version: ${python:Versions}
-Depends: ${misc:Depends}, ${python:Depends}, python, python-gst0.10, python-gtk2, python-glade2, python-tagpy
+Depends: ${misc:Depends}, ${python:Depends}, python, python-gst0.10, python-gtk2, python-glade2, python-tagpy, gstreamer0.10-plugins-base
 Recommends: python-dbus, python-notify
 Suggests: python-xmpp
 Description: really simple but powerful audio player

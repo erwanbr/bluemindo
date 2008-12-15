@@ -3,10 +3,12 @@ LIBDIR=$(DESTDIR)$(prefix)/lib
 BIN=$(DESTDIR)$(prefix)/bin
 DATADIR=$(DESTDIR)$(prefix)/share
 LOCALEDIR=$(DATADIR)/locale
+MANDIR=$(DATADIR)/man
 
 all:
 clean:
 	rm -f locale/*/LC_MESSAGES/bluemindo.mo
+	rm -f bluemindo.1.gz
 
 
 install:
@@ -19,6 +21,9 @@ install:
 	install -m644 data/misc/Bluemindo.desktop $(DATADIR)/applications
 	install -m644 data/misc/bluemindo.png $(DATADIR)/pixmaps
 	install -m755 data/misc/bluemindo $(BIN)
+
+	cat data/misc/bluemindo.1 | gzip > bluemindo.1.gz
+	install -m644 bluemindo.1.gz $(MANDIR)/man1
 
 	for sourcedir in `find src/ -type d | grep -v '.svn' | grep -v '.pyc' | sed 's:src/::g'` ; do \
 		install -d $(DATADIR)/bluemindo/src/$$sourcedir; \
@@ -43,6 +48,7 @@ uninstall:
 	rm -f $(DATADIR)/applications/Bluemindo.desktop
 	rm -f $(DATADIR)/pixmaps/bluemindo.png
 	rm -f $(BIN)/bluemindo
+	rm -f $(MANDIR)/man1/bluemindo.1.gz
 	rm -rf $(LIBDIR)/bluemindo
 	rm -rf $(DATADIR)/bluemindo
 

@@ -18,26 +18,32 @@
 #    You should have received a copy of the GNU General Public License
 #    along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
-from gettext import gettext as _
-from gtk import (ListStore, CellRendererText, TreeViewColumn,
-                 CellRendererPixbuf, ICON_SIZE_LARGE_TOOLBAR,
-                 WIN_POS_CENTER_ALWAYS)
-from gtk.glade import XML as glade_XML
-from gtk.gdk import Pixbuf as gPixbuf, pixbuf_new_from_file
-from gobject import TYPE_STRING as gString
+#from gettext import gettext as _
+#from gtk import (ListStore, CellRendererText, TreeViewColumn,
+#                 CellRendererPixbuf, ICON_SIZE_LARGE_TOOLBAR,
+#                 WIN_POS_CENTER_ALWAYS)
+#from gtk.glade import XML as glade_XML
+#from gtk.gdk import Pixbuf as gPixbuf, pixbuf_new_from_file
+#from gobject import TYPE_STRING as gString
+from pickle import load
 from os.path import join, isdir, isfile, realpath
 from os import listdir, getcwd
 
 from gui.aboutdialog import AboutDialog
 from common.functions import Functions
+from common.config import ConfigLoader
 
 functions = Functions()
+config = ConfigLoader()
 
-class ExtensionsLoader:
-    def __init__(self):
+class ExtensionsLoader(object):	     
+    def __init__(self): 
+        # Activated plugins
+        self.actived_plugins = load(open(join(config.confdir, 'Plugins.cfg')))
 
         # All available signals
         # If you think you need another signal, please report a bug.
+        # http://codingteam.net/project/bluemindo/bugs/add
         self.signals = {
             'OnBluemindoStarted': list(),
             # When Bluemindo is starting
@@ -104,14 +110,11 @@ class ExtensionsLoader:
         self.conflist = {}
         self.is_in_config = False
 
-        # Load modules and plugins
-        self.load()
-
     def load(self):
         """Load all modules and plugins"""
 
         # Load both modules and plugins
-        for exttype in ('modules', 'plugins'):
+        for exttype in ('modules', 'plugins', config.unofficial_plugins):
 
             for file_ in listdir(exttype):
                 # Get only modules without `.` as first
@@ -119,6 +122,11 @@ class ExtensionsLoader:
                 if (isdir(join(getcwd(), exttype, file_))
                   and not file_.startswith('.')):
                     name = file_.lower()
+
+                    # Load only activated plugins
+                    if (exttype == 'plugins' and
+                        name not in self.actived_plugins):
+                        continue
 
                     # Try to load the module
                     try:
@@ -132,15 +140,15 @@ class ExtensionsLoader:
                             self.plugins.append(obj.plugin)
 
                     except Exception, error:
+                        print "\n---------"
                         print ('Extension `%s`, registered in *%s*, could not '
                                'start.' % (file_, exttype) )
                         print error
-                        print '---------'
-                        print ''
+                        print "---------\n"
 
                         if exttype == 'modules':
-                            raise SystemExit("Bluemindo's modules are required "
-                                             "to launch the software.\n"
+                            raise SystemExit("Bluemindo's modules are required"
+                                             " to launch the software.\n"
                                              "Exiting.")
 
     def connect(self, signal, function):
@@ -166,8 +174,9 @@ class ExtensionsLoader:
         else:
             print '`%s` don\'t exist.' % signal
 
+    """
     def configure(self):
-        """Create the configuration GUI"""
+        #Create the configuration GUI
 
         self.widgets = glade_XML(functions.datadir + '/glade/prefswindow.glade',
                                  'window1', domain='bluemindo')
@@ -228,7 +237,7 @@ class ExtensionsLoader:
                     liststore.append((icon, title, extensions))
 
     def on_window_close(self, widget, event):
-        """Save configuration on window close"""
+        #Save configuration on window close
 
         # Configure current extension
         if self.is_in_config:
@@ -236,7 +245,7 @@ class ExtensionsLoader:
             self.is_in_config = False
 
     def close(self, widget, window):
-        """Save configuration on button click"""
+        #Save configuration on button click
 
         # Configure current extension
         if self.is_in_config:
@@ -246,7 +255,7 @@ class ExtensionsLoader:
         window.destroy()
 
     def openconf(self, selection):
-        """Open configuration"""
+        #Open configuration
 
         # Configure current extension
         if self.is_in_config:
@@ -266,7 +275,7 @@ class ExtensionsLoader:
                                (extension, self.widgets))
 
     def about(self, widget):
-        """Show an AboutDialog for the selected extension"""
+        #Show an AboutDialog for the selected extension
 
         notepad = self.widgets.get_widget('notebook1')
         current = notepad.get_current_page()
@@ -308,16 +317,9 @@ class ExtensionsLoader:
                 about_dialog.set_version(str(version))
                 about_dialog.set_comments(description)
                 about_dialog.set_logo(logopixbuf)
-
-                if license == 'GNU General Public License 3':
-                    gpl = open(functions.datadir + '/COPYING', 'r')
-                    about_dialog.set_license(gpl.read())
-                    gpl.close()
-
-                    about_dialog.set_copyright(authors)
-                else:
-                    about_dialog.set_copyright(authors + '\n' + license)
+                about_dialog.set_copyright(authors + '\n' + license)
 
                 # Show the AboutDialog and exit
                 about_dialog.run()
                 about_dialog.destroy()
+    """

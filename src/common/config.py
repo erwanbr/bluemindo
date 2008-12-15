@@ -18,13 +18,27 @@
 #    You should have received a copy of the GNU General Public License
 #    along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
-from os.path import join, isdir, expanduser
-from os import listdir, makedirs
-from os import environ
+from os.path import join, isdir, isfile, expanduser
+from os import listdir, makedirs, environ
+from pickle import dump
 import ConfigParser
 
-class ConfigLoader(object): 	     
+class ConfigLoader(object):
+    ref = None 
+    ref2 = None 
+
+    def __new__(cls, *args, **kws):
+        # Singleton
+        if cls.ref is None: 
+            cls.ref = super(ConfigLoader, cls).__new__(cls, args, kws) 
+        return cls.ref 
+	 	     
     def __init__(self): 
+        if ConfigLoader.ref2 is None: 
+            ConfigLoader.ref2 = 42 
+            self.launch()
+
+    def launch(self):
         self.config = ConfigParser.ConfigParser()
 
         # Set the configuration directory to XDG_CONFIG_HOME if exists
@@ -49,3 +63,12 @@ class ConfigLoader(object):
         if not isdir(self.datadir):
             makedirs(self.datadir)
 
+        # Create the plugin configuration file
+        if not isfile(join(self.confdir, 'Plugins.cfg')):
+            default_plugins = ['notification']
+            dump(default_plugins, open(join(self.confdir, 'Plugins.cfg'), 'w'))
+
+        # Create the unofficial plugins directory
+        self.unofficial_plugins = join(self.datadir, 'unofficial_plugins')
+        if not isdir(self.unofficial_plugins):
+            makedirs(self.unofficial_plugins)

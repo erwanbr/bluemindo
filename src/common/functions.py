@@ -27,15 +27,27 @@ import ConfigParser
 
 from common.config import ConfigLoader
 
-class Functions:
-    def __init__(self):
-        """Just set the data and the locale dir"""
-        if isdir('../data') and isfile('../locale/bluemindo.pot'):
-            self.datadir = '../data'
-            self.localedir = '../locale'
-        else:
-            self.datadir = '/usr/share/bluemindo'
-            self.localedir = '/usr/share/locale'
+class Functions(object):
+    ref = None 
+    ref2 = None 
+
+    def __new__(cls, *args, **kws):
+        # Singleton
+        if cls.ref is None: 
+            cls.ref = super(Functions, cls).__new__(cls, args, kws) 
+        return cls.ref 
+	 	     
+    def __init__(self): 
+        if Functions.ref2 is None: 
+            Functions.ref2 = 42 
+
+            # Just set the data and the locale dir
+            if isdir('../data') and isfile('../locale/bluemindo.pot'):
+                self.datadir = '../data'
+                self.localedir = '../locale'
+            else:
+                self.datadir = '/usr/share/bluemindo'
+                self.localedir = '/usr/share/locale'
 
     def get_hash(self, str1, str2):
         """Just return the hash for given strings"""

@@ -16,7 +16,6 @@ install:
 
 	install -m644 data/image/*.png $(DATADIR)/bluemindo/image
 	install -m644 data/glade/*.glade $(DATADIR)/bluemindo/glade
-	install -m666 COPYING $(DATADIR)/bluemindo
 
 	install -m644 data/misc/Bluemindo.desktop $(DATADIR)/applications
 	install -m644 data/misc/bluemindo.png $(DATADIR)/pixmaps

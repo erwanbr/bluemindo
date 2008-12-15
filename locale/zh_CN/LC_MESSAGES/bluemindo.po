@@ -1,0 +1,495 @@
+# zh_CN translations for bluemindo.
+# Copyright (C) 2008 Bluemindo'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the Bluemindo package.
+# ideal Shang <05281253@bjtu.edu.cn>, 2008.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Bluemindo 0.2.1\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2008-06-16 16:40+0400\n"
+"PO-Revision-Date: 2008-11-14 23:57+0800\n"
+"Last-Translator: ideal Shang <05281253@bjtu.edu.cn>\n"
+"Language-Team: zh_CN <LL@li.org>\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: src/gui/editsong.py:49
+msgid "Edit a song - Bluemindo"
+msgstr "编辑歌曲 - Bluemindo"
+
+#: src/gui/editsong.py:100
+msgid "Audio tags written and database uploaded!"
+msgstr "音频标签写入并完成数据库更新！"
+
+#: src/gui/editsong.py:101
+msgid "Information."
+msgstr "信息。"
+
+#: src/modules/trayicon/__init__.py:45
+msgid "Bluemindo music player"
+msgstr "Bluemindo 音乐播放器"
+
+#: src/modules/player/__init__.py:155
+msgid "Change album artwork"
+msgstr "更换专辑封面"
+
+#: src/modules/lyrics/__init__.py:151
+#, python-format
+msgid "Lyrics not found (for %(title)s - %(artist)s)."
+msgstr "歌词未找到(%(title)s - %(artist)s)。"
+
+#: src/modules/lyrics/__init__.py:159
+msgid "Lyrics retrieve disabled."
+msgstr "歌词检索已禁用。"
+
+#: src/modules/explorer/__init__.py:118
+msgid "Loading music"
+msgstr "正在加载音乐"
+
+#: src/modules/explorer/__init__.py:139 src/modules/explorer/__init__.py:164
+msgid "Loading"
+msgstr "正在加载"
+
+#: src/modules/explorer/__init__.py:149
+msgid ""
+"<b>Welcome in Bluemindo!</b>\n"
+"\n"
+"First of all, you need to configure the explorer module in order to choose "
+"your root music directory. This is easy! Go in the File menu, click on "
+"Preferences and you will be able to configure all Bluemindo's modules."
+msgstr ""
+"<b>欢迎来到Bluemindo！</b>\n"
+"首先，请您配置资源管理模块以便选择您的音乐根目录。这很简单！"
+"在 文件 菜单中，点击 首选项，您就可以配置 Bluemindo 的所有模块了。"
+
+#: src/modules/explorer/__init__.py:228
+#, python-format
+msgid "Song #%s"
+msgstr "歌曲 #%s"
+
+#: src/modules/explorer/__init__.py:246
+msgid "No songs found."
+msgstr "未找到歌曲"
+
+#: src/modules/explorer/__init__.py:248
+#, python-format
+msgid "All your %u songs have been imported!"
+msgstr "您的所有%u首歌曲已被导入！"
+
+#: src/modules/explorer/__init__.py:443 src/modules/explorer/__init__.py:506
+#: src/modules/explorer/configuration.glade:94
+msgid "Title"
+msgstr "标题"
+
+#: src/modules/explorer/__init__.py:444 src/modules/explorer/__init__.py:507
+#: src/modules/explorer/configuration.glade:80
+msgid "Artist"
+msgstr "艺术家"
+
+#: src/modules/explorer/__init__.py:445 src/modules/explorer/__init__.py:508
+#: src/modules/explorer/configuration.glade:34
+msgid "Album"
+msgstr "专辑"
+
+#: src/modules/explorer/__init__.py:505
+msgid "#"
+msgstr "#"
+
+#: src/modules/explorer/__init__.py:509
+#: src/modules/explorer/configuration.glade:48
+msgid "Genre"
+msgstr "流派"
+
+#: src/modules/explorer/__init__.py:510
+#: src/modules/explorer/configuration.glade:64
+msgid "Length"
+msgstr "长度"
+
+#: src/modules/explorer/__init__.py:892
+#, python-format
+msgid "Fetching artist %(id)u/%(n)u"
+msgstr "正在获取艺术家 %(id)u/%(n)u"
+
+#: src/modules/explorer/__init__.py:1065
+msgid "Export a playlist"
+msgstr "导出播放列表"
+
+#: src/modules/explorer/__init__.py:1143
+msgid "<b>Playlists</b>"
+msgstr "<b>播放列表</b>"
+
+#: src/modules/explorer/__init__.py:1153
+msgid "<b>Artists</b>"
+msgstr "<b>艺术家</b>"
+
+#: src/modules/explorer/__init__.py:1249
+#, python-format
+msgid "Added %(nbsongs)s songs (%(totalength)s)."
+msgstr "已添加 %(nbsongs)s 首歌曲 (总长度 %(totalength)s)。"
+
+#: src/bluemindo.py:70
+msgid ""
+"Bluemindo  Copyright (C) 2007-2008  Erwan Briand\n"
+"This program comes with ABSOLUTELY NO WARRANTY.\n"
+"This is free software, and you are welcome to\n"
+"redistribute it under certain conditions.\n"
+"\n"
+"Usage: bluemindo.py [options]\n"
+"\n"
+"Available options:\n"
+"--reload\t\t\tReload the songs from your music folder\n"
+"--current\t\t\tShow the current playing song artist and title\n"
+"--playpause, --play, --pause\tPlay or pause a song\n"
+"--stop\t\t\t\tStop a song\n"
+"--previous\t\t\tJump to the previous song in playlist\n"
+"--next\t\t\t\tJump to the next song in playlist\n"
+"--volume-more [STEP]\t\tIncrease the volume, you can specify a step (0 > "
+"100)\n"
+"--volume-less [STEP]\t\tDecrease the volume, you can specify a step (0 > "
+"100)\n"
+"--volume=VOLUME\t\t\tSet the volume: 0 > 100\n"
+"--quit, --plunge\t\tQuit Bluemindo"
+msgstr ""
+"Bluemindo  Copyright (C) 2007-2008  Erwan Briand\n"
+"This program comes with ABSOLUTELY NO WARRANTY.\n"
+"This is free software, and you are welcome to\n"
+"redistribute it under certain conditions.\n"
+"\n"
+"使用方法： bluemindo.py [选项]\n"
+"\n"
+"可用选项：\n"
+"--reload\t\t\t从您的音乐文件夹重新加载歌曲\n"
+"--current\t\t\t显示当前播放的歌手和标题\n"
+"--playpause, --play, --pause\t播放或暂停\n"
+"--stop\t\t\t\t停止播放\n"
+"--previous\t\t\t跳到播放列表中的上一首歌曲\n"
+"--next\t\t\t\t跳到播放列表中的下一首歌曲\n"
+"--volume-more [STEP]\t\t提高音量，您可以设置步数 (0 > 100)\n"
+"--volume-less [STEP]\t\t降低音量，您可以设置步数 (0 > 100)\n"
+"--volume=VOLUME\t\t\t设置音量: 0 > 100\n"
+"--quit, --plunge\t\t退出 Bluemindo"
+
+#: src/bluemindo.py:274
+msgid "Winamp-like playlists"
+msgstr "Winamp 风格的播放列表"
+
+#: src/bluemindo.py:276
+msgid "Choose a playlist"
+msgstr "选择一个播放列表"
+
+#: src/plugins/notification/__init__.py:43
+msgid "Shows desktop notification"
+msgstr "显示桌面通知"
+
+#: src/plugins/notification/__init__.py:171 src/plugins/gajim/__init__.py:215
+msgid ""
+"Available tags:\n"
+" <b><tt>{title}</tt></b> - Insert the title\n"
+" <b><tt>{artist}</tt></b> - Insert the artist\n"
+" <b><tt>{album}</tt></b> - Insert the album\n"
+" <b><tt>{track}</tt></b> - Insert the track number\n"
+" <b><tt>{length}</tt></b> - Insert the length\n"
+" <b><tt>{genre}</tt></b> - Insert the genre"
+msgstr ""
+"可用标签：\n"
+" <b><tt>{title}</tt></b> - 标题\n"
+" <b><tt>{artist}</tt></b> - 艺术家\n"
+" <b><tt>{album}</tt></b> - 专辑\n"
+" <b><tt>{track}</tt></b> - 音轨\n"
+" <b><tt>{length}</tt></b> - 长度\n"
+" <b><tt>{genre}</tt></b> - 流派"
+
+#: src/plugins/gajim/__init__.py:53
+msgid "Change Gajim status with the current playing song."
+msgstr "更改 Gajim 的状态为当前播放的歌曲。"
+
+#: src/plugins/jabber/__init__.py:48
+msgid "Send PEP notifications via your Jabber account."
+msgstr "通过 Jabber 账号发送 PEP 通知。"
+
+#: src/plugins/lastfm/__init__.py:42
+msgid "Send current song to Last.fm profile"
+msgstr "发送当前歌曲到 Last.fm 的信息"
+
+#: src/extensionsloader.py:173
+msgid "Preferences"
+msgstr "首选项"
+
+#: src/modules/trayicon/traycontext.glade:11
+msgid "Bluemindo"
+msgstr "Bluemindo"
+
+#: src/modules/player/configuration.glade:27
+msgid "Active artwork retrieval:"
+msgstr "激活自动获取封面："
+
+#: src/modules/player/configuration.glade:39
+#: src/modules/player/configuration.glade:72
+#: src/modules/lyrics/configuration.glade:39
+#: src/modules/explorer/configuration.glade:376
+#: src/plugins/notification/configuration.glade:36
+#: src/plugins/gajim/configuration.glade:87
+msgid "Yes"
+msgstr "是"
+
+#: src/modules/player/configuration.glade:60
+msgid "Change window title:"
+msgstr "更改窗口标题："
+
+#: src/modules/lyrics/configuration.glade:27
+msgid "Active lyrics retrieval:"
+msgstr "激活自动获取歌词："
+
+#: src/modules/lyrics/configuration.glade:60
+msgid "Server:"
+msgstr "服务器："
+
+#: src/modules/explorer/configuration.glade:108
+msgid "Track"
+msgstr "音轨"
+
+#: src/modules/explorer/configuration.glade:152
+msgid "Full"
+msgstr "完全"
+
+#: src/modules/explorer/configuration.glade:193
+msgid "Normal"
+msgstr "正常"
+
+#: src/modules/explorer/configuration.glade:232
+msgid "Basic"
+msgstr "基本"
+
+#: src/modules/explorer/configuration.glade:271
+msgid "Lightweight"
+msgstr "轻量级"
+
+#: src/modules/explorer/configuration.glade:296
+msgid "Show columns:"
+msgstr "显示列："
+
+#: src/modules/explorer/configuration.glade:312
+msgid "View mode:"
+msgstr "查看模式："
+
+#: src/modules/explorer/configuration.glade:327
+msgid "Scan at startup:"
+msgstr "启动时扫描："
+
+#: src/modules/explorer/configuration.glade:343
+msgid "Folder:"
+msgstr "文件夹："
+
+#: src/modules/explorer/configuration.glade:400
+msgid ""
+"<i>You need to restart Bluemindo to see the changes for this module.</i>"
+msgstr ""
+"<i>您需要重启 Bluemindo 以使对模块的更改生效。</i>"
+
+#: src/plugins/notification/configuration.glade:73
+#: data/glade/editsongwindow.glade:123
+msgid "Title:"
+msgstr "标题："
+
+#: src/plugins/notification/configuration.glade:89
+msgid "Text:"
+msgstr "文本："
+
+#: src/plugins/notification/configuration.glade:134
+msgid "Timeout:"
+msgstr "超时："
+
+#: src/plugins/notification/configuration.glade:160
+msgid "<i>ms</i>"
+msgstr "<i>ms</i>"
+
+#: src/plugins/notification/configuration.glade:183
+#: src/plugins/gajim/configuration.glade:42
+msgid "Activated:"
+msgstr "已激活："
+
+#: src/plugins/gajim/configuration.glade:55
+msgid "Status:"
+msgstr "状态："
+
+#: src/plugins/gajim/configuration.glade:70
+msgid "Status message:"
+msgstr "状态消息："
+
+#: src/plugins/gajim/configuration.glade:106
+msgid ""
+"Current\n"
+"Online\n"
+"Free for chat\n"
+"Away\n"
+"Extended away\n"
+"Do not disturb"
+msgstr ""
+"当前\n"
+"在线\n"
+"可用\n"
+"离开\n"
+"暂时离开\n"
+"请勿打扰"
+
+#: src/plugins/jabber/configuration.glade:67
+msgid "Jabber identifiant:"
+msgstr "Jabber 账号："
+
+#: src/plugins/jabber/configuration.glade:80
+#: src/plugins/lastfm/configuration.glade:80
+msgid "Password:"
+msgstr "密码："
+
+#: src/plugins/lastfm/configuration.glade:67
+msgid "Username:"
+msgstr "用户名："
+
+#: data/glade/editsongwindow.glade:53
+msgid "Genre:"
+msgstr "流派："
+
+#: data/glade/editsongwindow.glade:101
+msgid "Album:"
+msgstr "专辑："
+
+#: data/glade/editsongwindow.glade:112
+msgid "Artist:"
+msgstr "艺术家："
+
+#: data/glade/editsongwindow.glade:150
+msgid "Song:"
+msgstr "歌曲："
+
+#: data/glade/editsongwindow.glade:195
+msgid "More"
+msgstr "更多"
+
+#: data/glade/editsongwindow.glade:214
+msgid "<b>Edit a song</b>"
+msgstr "<b>编辑歌曲</b>"
+
+#: data/glade/mainwindow.glade:18
+msgid "_File"
+msgstr "文件(_F)"
+
+#: data/glade/mainwindow.glade:41
+msgid "Load a playlist"
+msgstr "加载播放列表"
+
+#: data/glade/mainwindow.glade:48
+msgid "Import a playlist"
+msgstr "导入播放列表"
+
+#: data/glade/mainwindow.glade:95
+msgid "_Show"
+msgstr "显示(_S)"
+
+#: data/glade/mainwindow.glade:102
+msgid "Fullscreen"
+msgstr "全屏"
+
+#: data/glade/mainwindow.glade:114
+msgid "Small display (only player)"
+msgstr "缩小显示(播放器)"
+
+#: data/glade/mainwindow.glade:122
+msgid "Display all"
+msgstr "显示全部"
+
+#: data/glade/mainwindow.glade:134
+msgid "_Help"
+msgstr "帮助(_H)"
+
+#: data/glade/mainwindow.glade:344
+msgid "Show song lyrics"
+msgstr "显示歌词"
+
+#: data/glade/mainwindow.glade:354
+msgid "Edit song tags"
+msgstr "编辑歌曲标签"
+
+#: data/glade/mainwindow.glade:620
+msgid "Clean the playlist"
+msgstr "清空播放列表"
+
+#: data/glade/mainwindow.glade:630
+msgid "Shuffle the playlist"
+msgstr "循环播放"
+
+#: data/glade/mainwindow.glade:641
+msgid "Repeat mode"
+msgstr "重复播放"
+
+#: data/glade/mainwindow.glade:694
+msgid "Cancel filter"
+msgstr "取消过滤"
+
+#: data/glade/mainwindow.glade:716
+msgid "Reload lyrics for this song"
+msgstr "重新加载歌词"
+
+#: data/glade/mainwindow.glade:726
+msgid ""
+"Save lyrics for this song (this feature allows you to edit lyrics or add "
+"lyrics for a song)"
+msgstr ""
+"保存这首歌曲的歌词(此功能允许您编辑歌词或为某首歌曲添加歌词)"
+
+#: data/glade/mainwindow.glade:803
+msgid "Play"
+msgstr "播放"
+
+#: data/glade/mainwindow.glade:822
+msgid "Delete"
+msgstr "删除"
+
+#: data/glade/mainwindow.glade:836
+msgid "Export"
+msgstr "导出"
+
+#: data/glade/prefswindow.glade:70
+msgid "Modules"
+msgstr "模块"
+
+#: data/glade/prefswindow.glade:130
+msgid "Plugins"
+msgstr "插件"
+
+#: data/glade/aboutdialog.glade:8
+msgid "About Bluemindo"
+msgstr "关于 Bluemindo"
+
+#: data/glade/aboutdialog.glade:16
+msgid "A really simple but powerful audio player in Python/PyGTK."
+msgstr "一个使用 Pyhton/PyGTK 的简单但是功能强大的播放器。"
+
+#: data/glade/playlistmenu.glade:11
+msgid "Play this now"
+msgstr "现在播放"
+
+#: data/glade/playlistmenu.glade:30
+msgid "Add to saved playlist"
+msgstr "添加到已保存的播放列表"
+
+#: data/glade/playlistmenu.glade:37
+msgid "New playlist"
+msgstr "新建播放列表"
+
+#: data/glade/playlistmenu.glade:67
+msgid "Remove from this playlist"
+msgstr "从播放列表中移除"
+
+#: data/glade/playlistmenu.glade:82
+msgid "Playlist"
+msgstr "播放列表"
+
+#: data/glade/playlistmenu.glade:113
+msgid "Name:"
+msgstr "名称："
+
+#: data/glade/playlistmenu.glade:135
+msgid "<b>Create a new playlist</b>"
+msgstr "<b>创建新播放列表</b>"

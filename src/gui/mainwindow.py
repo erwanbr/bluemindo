@@ -1,33 +1,36 @@
 # -*- coding: utf-8 -*-
 
-#  Bluemindo
-#  mainwindow.py
+# Bluemindo: A really simple but powerful audio player in Python/PyGTK.
+# Copyright (C) 2007-2008  Erwan Briand
 
-#    Bluemindo: A really simple but powerful audio player in Python/PyGTK.
-#    Copyright (C) 2007-2008  Erwan Briand
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation version 3 of the License.
 
-#    This program is free software: you can redistribute it and/or modify
-#    it under the terms of the GNU General Public License as published by
-#    the Free Software Foundation version 3 of the License.
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
 
-#    This program is distributed in the hope that it will be useful,
-#    but WITHOUT ANY WARRANTY; without even the implied warranty of
-#    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-#    GNU General Public License for more details.
-
-#    You should have received a copy of the GNU General Public License
-#    along with this program.  If not, see <http://www.gnu.org/licenses/>.
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 from gtk.gdk import pixbuf_new_from_file
 from gtk.glade import XML as glade_XML
-from gtk import (main as gtk_main, window_set_default_icon_list)
+from gtk import (main as gtk_main, window_set_default_icon_list, pygtk_version,
+                 gtk_version)
 from os.path import join
+
+# Raise if GTK is not up-to-date
+if pygtk_version < (2, 10) or gtk_version < (2, 10):
+    raise ImportError, 'Bluemindo needs GTK >= 2.10'
 
 from media.gstreamer import GStreamer
 from common.config import ConfigLoader
 from common.functions import Functions
 from handlers import main as hmain
 from gui.volumemanagement import VolumeManagement
+from gui.gnomemultimediakeys import GnomeMultimediaKeys
 
 functions = Functions()
 config = ConfigLoader()
@@ -94,6 +97,9 @@ class MainWindow(object):
         tool_about.connect('activate', self.handler.on_menu_about)
 
         extensions.load_event('OnBluemindoStarted', self.widgets)
+
+        # GNOME multimedia keys
+        GnomeMultimediaKeys(extensions)
 
         # Only-player functionnality
         self.has_left_panel = False

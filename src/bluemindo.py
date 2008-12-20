@@ -1,23 +1,20 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
 
-#  Bluemindo
-#  bluemindo.py
+# Bluemindo: A really simple but powerful audio player in Python/PyGTK.
+# Copyright (C) 2007-2008  Erwan Briand
 
-#    Bluemindo: A really simple but powerful audio player in Python/PyGTK.
-#    Copyright (C) 2007-2008  Erwan Briand
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation version 3 of the License.
 
-#    This program is free software: you can redistribute it and/or modify
-#    it under the terms of the GNU General Public License as published by
-#    the Free Software Foundation version 3 of the License.
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
 
-#    This program is distributed in the hope that it will be useful,
-#    but WITHOUT ANY WARRANTY; without even the implied warranty of
-#    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-#    GNU General Public License for more details.
-
-#    You should have received a copy of the GNU General Public License
-#    along with this program.  If not, see <http://www.gnu.org/licenses/>.
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 from os.path import isfile, exists
 from socket import socket, AF_UNIX, SOCK_DGRAM, error as socket_error
@@ -28,7 +25,7 @@ from os.path import join
 
 from common.config import ConfigLoader
 from common.functions import Functions
-from main import MainApplication
+from gui.boxes import ErrorBox
 
 config = ConfigLoader()
 functions = Functions()
@@ -38,6 +35,7 @@ class Bluemindo(object):
         SOCKET_NAME = '/tmp/bluemindo'
 
         if len(argv) > 1 and argv[1] in ('-h', '--help'):
+            # Show the help
             print ("Bluemindo  Copyright (C) 2007-2008  Erwan Briand\n"
                     "This program comes with ABSOLUTELY NO WARRANTY.\n"
                     "This is free software, and you are welcome to\n"
@@ -67,7 +65,9 @@ class Bluemindo(object):
                     "--reload\t\t"
                      "Reload the songs from your music folder\n"
                     "--quit, --plunge\t"
-                     "Quit Bluemindo")
+                     "Quit Bluemindo\n"
+                    "--gruik\t\t\t"
+                     "Launch Bluemindo when there is an existing socket")
 
         elif len(argv) > 1 and argv[1].startswith('--current'):
             # Get the current song
@@ -90,7 +90,8 @@ class Bluemindo(object):
                     if isfile(file_):
                         print file_
                     else:
-                        print 'Not found'
+                        print 'File not found.'
+
                 # Send the current playing song lyrics                
                 elif argv[1].endswith('-lyrics'):
                     file_ = join(config.datadir, 'modules', 'lyrics',
@@ -100,28 +101,53 @@ class Bluemindo(object):
                         print lyric.read()
                         lyric.close()
                     else:
-                        print 'Not found'
+                        print 'File not found.'
+
                 # Send the current playing song artist and title
                 else:
                     print csong
 
-        elif exists(SOCKET_NAME) and len(argv) > 1:
-            # Create a client and connect to the UNIX socket in
-            # order to send the user's request
-            try:
-                client = socket(AF_UNIX, SOCK_DGRAM)
-                client.connect_ex(SOCKET_NAME)
-                client.send(dumps(argv))
-                client.close()
-            except socket_error:
-                print 'Socket error.'
+        elif len(argv) > 1 and exists(SOCKET_NAME):
+            # If the user is a pig, he can launch Bluemindo after closed it
+            # within a very strange way, just by using --gruik…
+            if argv[1] == '--gruik':
+                remove(SOCKET_NAME)
 
-        elif exists(SOCKET_NAME) and len(argv) == 1:
-            # Remove socket and start Bluemindo
-            remove(SOCKET_NAME)
-            main = MainApplication()
+                # Yes I know it's not pretty to do an import here but pygst
+                # is doing crazy things with --help and I'm tired of that. :'(
+                from mainapplication import MainApplication
+                main = MainApplication()
+            else:
+                # Create a client and connect to the UNIX socket in
+                # order to send the user's request
+                try:
+                    client = socket(AF_UNIX, SOCK_DGRAM)
+                    client.connect_ex(SOCKET_NAME)
+                    client.send(dumps(argv))
+                    client.close()
+                except socket_error:
+                    print 'Socket error.'
+
+        elif len(argv) > 1 and not exists(SOCKET_NAME):
+            # We cannot do anything here
+            print 'Socket not found.'
+
+        elif len(argv) == 1 and exists(SOCKET_NAME):
+            # The socket exists but we want to start Bluemindo: it fails
+            ErrorBox(title='Bluemindo is already started!',
+                      text='The socket file located at <i>/tmp/bluemindo</i> '
+                           'already exists, so Bluemindo cannot start. '
+                           'Please delete it and relaunch Bluemindo or use '
+                           '<b><tt>bluemindo --gruik</tt></b> to delete the '
+                           'existing socket and start Bluemindo.\nIf you need '
+                           'help, take a look at '
+                           '<b><tt>bluemindo --help</tt></b>.')
 
         else:
+            # Yes I know it's not pretty to do an import here but pygst
+            # is doing crazy things with --help and I'm tired of that. :'(
+            from mainapplication import MainApplication
+
             # Launch Bluemindo
             main = MainApplication()
 

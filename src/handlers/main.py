@@ -17,6 +17,7 @@
 
 from gui.aboutdialog import AboutDialog
 from gui.editsong import EditSong
+from gui.extensionsconfig import ExtensionsConfig
 from common.functions import Functions
 
 class MainHandlers:
@@ -74,7 +75,7 @@ class MainHandlers:
         self.extensions.load_event('OnToolSaveLyricsPressed')
 
     def on_menu_prefs(self, widget):
-        self.extensions.configure()
+        ExtensionsConfig(self.extensions)
 
     def on_menu_about(self, widget):
         AboutDialog()

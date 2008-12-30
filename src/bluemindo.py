@@ -112,11 +112,13 @@ class Bluemindo(object):
             # within a very strange way, just by using --gruik…
             if argv[1] == '--gruik':
                 remove(SOCKET_NAME)
+                if isfile(join(config.datadir, 'lock')):
+                    remove(join(config.datadir, 'lock'))
 
                 # Yes I know it's not pretty to do an import here but pygst
                 # is doing crazy things with --help and I'm tired of that. :'(
                 from mainapplication import MainApplication
-                main = MainApplication()
+                MainApplication()
             else:
                 # Create a client and connect to the UNIX socket in
                 # order to send the user's request
@@ -144,12 +146,15 @@ class Bluemindo(object):
                            '<b><tt>bluemindo --help</tt></b>.')
 
         else:
+            if isfile(join(config.datadir, 'lock')):
+                remove(join(config.datadir, 'lock'))
+
             # Yes I know it's not pretty to do an import here but pygst
             # is doing crazy things with --help and I'm tired of that. :'(
             from mainapplication import MainApplication
 
             # Launch Bluemindo
-            main = MainApplication()
+            MainApplication()
 
 def main():
     bluemindo = Bluemindo()

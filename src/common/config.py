@@ -16,7 +16,7 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 from os.path import join, isdir, isfile, expanduser
-from os import listdir, makedirs, environ
+from os import listdir, makedirs, environ, removedirs
 from pickle import dump
 import ConfigParser
 

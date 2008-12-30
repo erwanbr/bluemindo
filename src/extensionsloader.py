@@ -120,16 +120,18 @@ class ExtensionsLoader(object):
                   and not file_.startswith('.')):
                     name = file_.lower()
 
-                    # Load only activated plugins
-                    if (exttype == 'plugins' and
-                        name not in self.actived_plugins):
-                        continue
-
                     # Try to load the module
                     try:
                         module = __import__(''.join([exttype + '.', name]))
                         cls = getattr(getattr(module, name), name.capitalize())
                         obj = cls(self)
+
+                        if exttype == 'modules':
+                            # Start the module
+                            obj.start_module()
+                        elif name in self.actived_plugins:
+                            # Start the plugin
+                            obj.start_plugin()
 
                         if exttype == 'modules':
                             self.modules.append(obj.module)
@@ -154,7 +156,7 @@ class ExtensionsLoader(object):
         if self.signals.has_key(signal):
             self.signals[signal].append(function)
         else:
-            print '`%s` don\'t exist.' % signal
+            print "`%s` don't exist." % signal
 
     def load_event(self, signal, *args):
         """Load an event, call related functions"""
@@ -169,7 +171,13 @@ class ExtensionsLoader(object):
                 else:
                     dct_()
         else:
-            print '`%s` don\'t exist.' % signal
+            print "`%s` don't exist." % signal
+
+    def get_extensions(self):
+        return {'modules': self.modules, 'plugins': self.plugins}
+
+    def get_actived_plugins(self):
+        return self.actived_plugins
 
     """
     def configure(self):

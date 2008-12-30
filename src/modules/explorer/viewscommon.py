@@ -1,0 +1,88 @@
+# -*- coding: utf-8 -*-
+
+# Bluemindo: A really simple but powerful audio player in Python/PyGTK.
+# Copyright (C) 2007-2008  Erwan Briand
+
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation version 3 of the License.
+
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <http://www.gnu.org/licenses/>.
+
+def get_representation(list_songs):
+    """This function returns a artist→album→songs presentation."""
+
+    def unique(seq, keepstr=True):
+        """This function ensures there are only unique values."""
+        t = type(seq)
+        if t in (str, unicode):
+            t = (list, ''.join)[bool(keepstr)]
+        seen = []
+        return t(c for c in seq if not (c in seen or seen.append(c)))
+
+    def song_sort(x, y):
+        """This function sorts songs."""
+        if x[3] == y[3]:
+            return 0
+        elif x[3] < y[3]:
+            return -1
+        else:
+            return 1
+
+    songs_tree = {}
+    artists = []
+    albums = []
+
+    for result in list_songs:
+        artists.append(result[1])
+        albums.append((result[1], result[2]))
+
+        artists = unique(artists)
+        albums = unique(albums)
+
+    for a in artists:
+        songs_tree[a] = {}
+
+    for a in albums:
+        songs_tree[a[0]][a[1]] = []
+
+    for result in list_songs:
+        songs_tree[result[1]][result[2]].append(result)
+
+    for artist in songs_tree.values():
+        for album in artist.values():
+            album.sort(song_sort)
+
+    return songs_tree
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

@@ -54,7 +54,7 @@ class Functions(object):
         
         return str(md5.hexdigest())
 
-    def great_length(self, length):
+    def human_length(self, length):
         """Return the length in a human-readable way"""
         lg0 = length / 60
         lg1 = length % 60
@@ -68,12 +68,15 @@ class Functions(object):
         lg = str(lg0) + ':' + str(lg1)
         return lg
 
-    def clear_bold(self, text):
-        """Return the text without <b> and </b>"""
+    def clear_html(self, text):
+        """Return the text without html"""
         if text.startswith('<b>') and text.endswith('</b>'):
-            return text[3:-4]
-        else:
-            return text
+            text = text[3:-4]
+
+        if text.startswith('<span size="small">'):
+            text = text[19:-7]
+
+        return text
 
     def open_bluemindo(self, window):
         """Handle the Bluemindo's window open and change width,

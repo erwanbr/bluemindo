@@ -15,6 +15,11 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
+from thread import start_new_thread
+
+from common.webservices import Amazon
+amazon = Amazon()
+
 def get_representation(list_songs):
     """This function returns a artist→album→songs presentation."""
 
@@ -50,6 +55,9 @@ def get_representation(list_songs):
         songs_tree[a] = {}
 
     for a in albums:
+        if a[0] != '' and a[1] != '':
+            start_new_thread(amazon.get_album_picture, (a[0], a[1]))
+
         songs_tree[a[0]][a[1]] = []
 
     for result in list_songs:
@@ -60,29 +68,3 @@ def get_representation(list_songs):
             album.sort(song_sort)
 
     return songs_tree
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

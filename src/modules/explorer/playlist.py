@@ -255,7 +255,15 @@ class Playlist:
 
     def add_songs(self, songs):
         """This function add a list of songs in the playlist."""
+        def add_zero(userdata):
+            if userdata.isdigit():
+                if int(userdata) < 10:
+                    return '0' + userdata
+
+            return userdata
+
         stbar = self.glade_file.get_widget('statusbar1')
+        ordered_songs = []
         n_length = 0
         n_occurs = 0
 
@@ -264,25 +272,31 @@ class Playlist:
 
         for song in songs:
             if not self.song_already_in(song):
-                _title = start + song[0] + end
-                _artist = start + song[1] + end
-                _album = start + song[2] + end
-                _comment = start + song[3] + end
-                _genre = start + song[4] + end
+                _title = start + markup_escape_text(song[0]) + end
+                _artist = start + markup_escape_text(song[1]) + end
+                _album = start + markup_escape_text(song[2]) + end
+                _comment = start + markup_escape_text(song[3]) + end
+                _genre = start + markup_escape_text(song[4]) + end
                 _year = start + str(song[5]) + end
-                _track = start + str(song[6]) + end
+                _track = start + add_zero(str(song[6])) + end
                 _length = start + self.functions.human_length(song[7]) + end
                 _filename = song[8]
 
-                self.liststore.append((_track, _title, _artist, _album,
-                                       _genre, _comment, _year, _length,
-                                       _filename, str(song)
-                                     ))
+                ordered_songs.append((_track, _title, _artist, _album,
+                                      _genre, _comment, _year, _length,
+                                      _filename, str(song)
+                                    ))
 
                 n_length += song[7]
                 n_occurs += 1
 
-        if n_length > 0:
+        ordered_songs.sort(lambda x,y:cmp(x[0], y[0]))
+        ordered_songs.sort(lambda x,y:cmp(x[3], y[3]))
+
+        for song in ordered_songs:
+            self.liststore.append(song)
+
+        if n_occurs > 0:
             stbar.push(0, _('Added %(nbsongs)u songs (%(totalength)s).') % {
                          'nbsongs': n_occurs,
                          'totalength': self.functions.human_length(n_length)})

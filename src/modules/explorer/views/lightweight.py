@@ -15,12 +15,52 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
+from gettext import gettext as _
+from threading import Thread
+from gobject import timeout_add
+from gtk.gdk import threads_enter, threads_leave
+
 from modules.explorer.playlist import Playlist
+from modules.explorer.musicdb import MusicDatabase
 
 class View:
-    def __init__(self, glade_file, config, userconf, database):
+    def __init__(self, glade_file, config, userconf):
+        self.config = config
+
         # Start the playlist
         playlist = Playlist(glade_file, config, userconf)
 
         # Add all songs to the playlist
-        playlist.add_songs(database)
+        pbar = glade_file.get_widget('progressbar1')
+        pbar.set_text(_('Opening folder…'))
+        pbar.show()
+
+        thread = Thread(group=None, target=self.add_songs_to_playlist,
+                        name='artists', args=(pbar, playlist))
+        self.thread_name = thread
+
+        timeout_add(100, self.timeout_progress, pbar)
+        thread.start()
+
+    def timeout_progress(self, pbar):
+        if self.thread_name.isAlive():
+            pbar.pulse()
+            return True
+        else:
+            pbar.hide()
+
+    def add_songs_to_playlist(self, pbar, playlist):
+        """This function is called at the start-up and add songs."""
+        threads_enter()
+
+        # Call database
+        musicdb = MusicDatabase(self.config, pbar)
+
+        if self.config['scan']:
+            musicdb.scan()
+
+        pbar.set_text(_('Loading music…'))
+        self.database = musicdb.load()
+        playlist.add_songs(self.database)
+
+        threads_leave()

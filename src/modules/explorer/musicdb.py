@@ -15,28 +15,26 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
+from gettext import gettext as _
+from gobject import idle_add
 from re import compile as re_compile
-from os import walk
-from os.path import join, isfile
-from cPickle import dump as serialize_dump, load as serialize_load
-from thread import start_new_thread
 from os.path import join
-from os import remove
+from os import walk
 import tagpy
 
 from common.config import ConfigLoader
+from common.sqlite import SQLite
 
 class MusicDatabase:
-    def __init__(self, config):
+    def __init__(self, config, pbar):
         self.config = config
+        self.pbar = pbar
         self.confl = ConfigLoader()
 
     def do_scan(self):
         """This function scan the music directory."""
-        # Add a lock
-        open(join(self.confl.datadir, 'lock'), 'w').close()
-
         songs = list()
+        nb_song = 0
         fileregxp = re_compile('.+\.(flac|ogg|oga|mp3|mpc)$')
 
         # Walk in the music folder
@@ -48,6 +46,8 @@ class MusicDatabase:
         for (dir_, rep, files) in walk(folder):
             for file_ in files:
                 if fileregxp.match(file_):
+                    nb_song += 1
+
                     filename = join(dir_, file_)
                     tagpy_file = tagpy.FileRef(filename)
                     tags = tagpy_file.tag()
@@ -62,23 +62,28 @@ class MusicDatabase:
                     track = tags.track
                     length = audio.length
 
+                    self.pbar.set_text(_('Added %d songs') % nb_song)
+
                     songs.append((title, artist, album, comment, genre,
                                   year, track, length, filename))
 
         # Serialize songs
-        serialize_dump(songs, open(join(self.confl.datadir, 'songs.db'), 'w'))
-
-        # Remove the lock
-        remove(join(self.confl.datadir, 'lock'))
+        sqlite = SQLite()
+        sqlite.execute('delete from songs')
+        sqlite.executemany('insert into songs (title, artist, album, '
+                           'comment, genre, year, track, length, filename) '
+                           'values (?, ?, ?, ?, ?, ?, ?, ?, ?)', songs)
+        sqlite.close()
 
     def scan(self):
-        start_new_thread(self.do_scan, tuple())
+        self.do_scan()
 
     def load(self):
-        if not isfile(join(self.confl.datadir, 'songs.db')):
-            # No songs index, scan the music folder
-            start_new_thread(self.do_scan, tuple())
-
         # Load the songs
-        songs = serialize_load(open(join(self.confl.datadir, 'songs.db')))
+        sqlite = SQLite()
+        cursor = sqlite.execute('select * from songs order by artist, album, '
+                                'title')
+        songs = cursor.fetchall()
+        sqlite.close()
+
         return songs

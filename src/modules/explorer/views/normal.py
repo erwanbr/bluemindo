@@ -16,25 +16,27 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 from gettext import gettext as _
+from threading import Thread
 from os.path import join, isfile
-from xml.sax.saxutils import escape, unescape
-from gobject import TYPE_STRING as gString, markup_escape_text
-from gtk.gdk import Pixbuf as gPixbuf, pixbuf_new_from_file, INTERP_BILINEAR
+from xml.sax.saxutils import unescape
+from gobject import TYPE_STRING as gString, markup_escape_text, timeout_add
+from gtk.gdk import (Pixbuf as gPixbuf, pixbuf_new_from_file, INTERP_BILINEAR,
+                     threads_enter, threads_leave)
 from gtk import (CellRendererPixbuf, CellRendererText, ListStore,
                  TreeViewColumn, TREE_VIEW_COLUMN_FIXED)
 
 from modules.explorer.playlist import Playlist
+from modules.explorer.musicdb import MusicDatabase
 from modules.explorer import viewscommon
 
 from common.functions import Functions
 
 class View:
-    def __init__(self, glade_file, config, userconf, database):
+    def __init__(self, glade_file, config, userconf):
         self.playlist = Playlist(glade_file, config, userconf)
         self.glade_file = glade_file
         self.config = config
         self.userconf = userconf
-        self.database = database
 
         self.player_data = join(self.userconf.datadir, 'modules', 'player')
         self.functions = Functions()
@@ -42,9 +44,6 @@ class View:
         # Show widget
         self.glade_file.get_widget('hbox6').show()
         self.glade_file.get_widget('frame2').hide()
-
-        # Get artist→album→songs
-        self.songs_tree = viewscommon.get_representation(self.database)
 
         render_pixbuf_ = CellRendererPixbuf()
         render_text_ = CellRendererText()
@@ -96,7 +95,42 @@ class View:
         column1_.add_attribute(render_text_, 'markup', 1)
         artistview.append_column(column1_)
 
-        # Fills artists
+        # Add artists
+        pbar = self.glade_file.get_widget('progressbar1')
+        pbar.set_text(_('Opening folder…'))
+        pbar.show()
+
+        thread = Thread(group=None, target=self.insert_artists,
+                        name='artists', args=(pbar, treestore, treestore_,
+                                              column1, column0_))
+        self.thread_name = thread
+
+        timeout_add(100, self.timeout_progress, pbar)
+        thread.start()
+
+    def timeout_progress(self, pbar):
+        if self.thread_name.isAlive():
+            pbar.pulse()
+            return True
+        else:
+            pbar.hide()
+
+    def insert_artists(self, pbar, treestore, treestore_, column1, column0):
+        """This function is called at the start-up and add artists."""
+        threads_enter()
+
+        # Call database
+        musicdb = MusicDatabase(self.config, pbar)
+
+        if self.config['scan']:
+            musicdb.scan()
+
+        pbar.set_text(_('Loading music…'))
+        self.database = musicdb.load()
+        self.songs_tree = viewscommon.get_representation(self.database)
+        self.continue_to_pulse = False
+
+        pbar.set_text(_('Loading artists…'))
         items = self.songs_tree.items()
         items.sort()
         items_sort = [key for key, value in items]
@@ -111,10 +145,12 @@ class View:
                               '<b>%s</b>' % nb))
             ni = ni + nb
 
-            lensongs = len(self.songs_tree)
-            column1.set_title(_('%d artists (%d songs)') % (lensongs, ni))
+        lensongs = len(self.songs_tree)
+        column0.set_title(_('%d artists (%d songs)') % (lensongs, ni))
+        self.browse_artist(None, treestore_, column1)
 
-            self.browse_artist(None, treestore_, column1)
+        threads_leave()
+
 
     def browse_artist(self, selection, treestore_, column):
         """This function show albums by artist."""

@@ -21,7 +21,7 @@ from os.path import join
 
 from common.config import ConfigLoader
 
-from modules.explorer.musicdb import MusicDatabase
+#from modules.explorer.musicdb import MusicDatabase
 from modules.explorer.views import Views
 
 class Explorer:
@@ -40,21 +40,10 @@ class Explorer:
 
         def launch_explorer(glade_file):
             """This function launch the explorer."""
+
             # Create the View object
             config = self.get_configuration()
-            view = Views(glade_file, config)
-            view.start_wait()
-
-            # Get songs list
-            musicdb = MusicDatabase(config)
-
-            if config['scan']:
-                musicdb.scan()
-
-            database = musicdb.load()
-
-            # Start the view
-            view.load_database(database)
+            Views(glade_file, config)
 
         # Connect to Bluemindo's signals
         self.extensions.connect('OnBluemindoStarted', launch_explorer)
@@ -82,9 +71,9 @@ class Explorer:
                 config[item[0]] = value
         except NoSectionError:
             config['repeat'] = True
-            config['scan'] = True
-            config['mode'] = 'full'
-            config['folder'] = '/home/xbright/music/Bob Dylan'
+            config['scan'] = False
+            config['mode'] = 'normal'
+            config['folder'] = '/home/xbright/music'
             config['columns'] = 'track,title,artist,album,length'
 
         config['__config-file'] = self.config_file

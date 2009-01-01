@@ -98,7 +98,7 @@ class ExtensionsLoader(object):
 
             'OnPlayNewSong': list() 
             # When a new song have to be launched
-            # (track, title, artist, album, genre, length, filename, reallength)
+            # (title, artist, album, comment, genre, year, track, length, file)
         }
 
         # Starting

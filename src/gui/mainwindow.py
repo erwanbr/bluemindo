@@ -15,6 +15,8 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
+from gobject import threads_init
+
 from gtk.gdk import pixbuf_new_from_file
 from gtk.glade import XML as glade_XML
 from gtk import (main as gtk_main, window_set_default_icon_list, pygtk_version,
@@ -38,13 +40,19 @@ gst = GStreamer()
 
 class MainWindow(object):
     def __init__(self, extensions):
+        # Start threads
+        threads_init()
+
+        self.extensions = extensions
+
         # GUI initialization
         glade_file = join(functions.datadir, 'glade', 'mainwindow.glade')
         self.widgets = glade_XML(glade_file, 'window1', domain='bluemindo')
 
-        self.handler = hmain.MainHandlers(extensions, config,
+        self.handler = hmain.MainHandlers(self.extensions, config,
                                           self.widgets, gst)
         window = self.widgets.get_widget('window1')
+        window.show()
         functions.open_bluemindo(window)
         window.connect('delete_event', self.handler.on_window_close)
 
@@ -96,8 +104,6 @@ class MainWindow(object):
         tool_about = self.widgets.get_widget('menu-about')
         tool_about.connect('activate', self.handler.on_menu_about)
 
-        extensions.load_event('OnBluemindoStarted', self.widgets)
-
         # GNOME multimedia keys
         GnomeMultimediaKeys(extensions)
 
@@ -146,5 +152,8 @@ class MainWindow(object):
         return [self.handler, self.volume]
 
     def start_thread(self):
+        # Tell extensions that Bluemindo is now launched
+        self.extensions.load_event('OnBluemindoStarted', self.widgets)
+
         # Start the GTK main thread
         gtk_main()

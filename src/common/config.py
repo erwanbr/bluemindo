@@ -69,3 +69,11 @@ class ConfigLoader(object):
         self.unofficial_plugins = join(self.datadir, 'unofficial_plugins')
         if not isdir(self.unofficial_plugins):
             makedirs(self.unofficial_plugins)
+
+        # Store the Bluemindo key for the Last.fm API
+        # Don't use it, create your own here: http://www.lastfm.fr/api/account
+        self.lastfm_key = 'MjZjOTgyYzk4NTVkZjcxMTIwMTgzY2UzZmJiNmI5ODA='
+
+        # Store the Bluemindo key for the Amazon API
+        # Don't use it, create your own here: http://aws.amazon.com/
+        self.amazon_key = 'MFQxQ0M4REUxSFFHUldFTUJHODI='

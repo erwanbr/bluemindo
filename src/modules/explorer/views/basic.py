@@ -15,29 +15,29 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
-from xml.sax.saxutils import escape, unescape
-from gobject import TYPE_STRING as gString
-from gtk.gdk import Pixbuf as gPixbuf
+from gettext import gettext as _
+from threading import Thread
+from xml.sax.saxutils import unescape
+from gobject import (TYPE_STRING as gString, markup_escape_text as escape,
+                     timeout_add)
+from gtk.gdk import Pixbuf as gPixbuf, threads_enter, threads_leave
 from gtk import(STOCK_DIRECTORY, STOCK_CDROM, STOCK_FILE, TreeStore,
                 CellRendererText, TreeViewColumn, CellRendererPixbuf,
                 ICON_SIZE_MENU)
 
 from modules.explorer.playlist import Playlist
+from modules.explorer.musicdb import MusicDatabase
 from modules.explorer import viewscommon
 
 class View:
-    def __init__(self, glade_file, config, userconf, database):
+    def __init__(self, glade_file, config, userconf):
         self.playlist = Playlist(glade_file, config, userconf)
         self.glade_file = glade_file
         self.config = config
         self.userconf = userconf
-        self.database = database
 
         # Show widget
         self.glade_file.get_widget('vbox2').show()
-
-        # Get artist→album→songs
-        self.songs_tree = viewscommon.get_representation(self.database)
 
         treestore = TreeStore(gPixbuf, gString)
         column = TreeViewColumn()
@@ -56,6 +56,41 @@ class View:
         tview.connect('row-activated', self.add_to_playlist)
         treestore.clear()
 
+        # Add artists
+        pbar = self.glade_file.get_widget('progressbar1')
+        pbar.set_text(_('Opening folder…'))
+        pbar.show()
+
+        thread = Thread(group=None, target=self.insert_artists,
+                        name='artists', args=(pbar, treestore, tview))
+        self.thread_name = thread
+
+        timeout_add(100, self.timeout_progress, pbar)
+        thread.start()
+
+    def timeout_progress(self, pbar):
+        if self.thread_name.isAlive():
+            pbar.pulse()
+            return True
+        else:
+            pbar.hide()
+
+    def insert_artists(self, pbar, treestore, tview):
+        """This function is called at the start-up and add artists."""
+        threads_enter()
+
+        # Call database
+        musicdb = MusicDatabase(self.config, pbar)
+
+        if self.config['scan']:
+            musicdb.scan()
+
+        pbar.set_text(_('Loading music…'))
+        self.database = musicdb.load()
+        self.songs_tree = viewscommon.get_representation(self.database)
+        self.continue_to_pulse = False
+
+        pbar.set_text(_('Loading artists…'))
         items = self.songs_tree.items()
         items.sort()
         items_sort = [key for key, value in items]
@@ -71,6 +106,8 @@ class View:
                 for song in self.songs_tree[artist][album]:
                     logo = tview.render_icon(STOCK_FILE, ICON_SIZE_MENU)
                     v = treestore.append(u, (logo, escape(song[0])))
+
+        threads_leave()
 
     def add_to_playlist(self, tview, path, column):
         """This function handles row activation."""

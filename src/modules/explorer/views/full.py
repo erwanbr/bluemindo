@@ -16,36 +16,41 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 from gettext import gettext as _
+from thread import start_new_thread
+from threading import Thread
 from os.path import join, isfile
 from xml.sax.saxutils import unescape
-from gobject import TYPE_STRING as gString, markup_escape_text
+from gobject import (TYPE_STRING as gString, markup_escape_text, idle_add,
+                     timeout_add, threads_init)
 from gtk.glade import XML as glade_XML
-from gtk.gdk import Pixbuf as gPixbuf, pixbuf_new_from_file, INTERP_BILINEAR
+from gtk.gdk import (Pixbuf as gPixbuf, pixbuf_new_from_file, INTERP_BILINEAR,
+                     threads_enter, threads_leave)
 from gtk import (ListStore, TreeViewColumn, CellRendererPixbuf,
                  CellRendererText, STOCK_ORIENTATION_PORTRAIT,
                  ICON_SIZE_LARGE_TOOLBAR, Tooltip, VBox)
 
 from modules.explorer.playlist import Playlist
+from modules.explorer.musicdb import MusicDatabase
 from modules.explorer import viewscommon
 
 from common.functions import Functions
+from common.webservices import LastFm
 
 class View:
-    def __init__(self, glade_file, config, userconf, database):
+    def __init__(self, glade_file, config, userconf):
+        threads_init()
+
         self.playlist = Playlist(glade_file, config, userconf)
         self.glade_file = glade_file
         self.config = config
         self.userconf = userconf
-        self.database = database
 
         self.player_data = join(self.userconf.datadir, 'modules', 'player')
         self.functions = Functions()
+        self.lastfm = LastFm()
 
         # Show widget
         self.glade_file.get_widget('vbox2').show()
-
-        # Get artist→album→songs
-        self.songs_tree = viewscommon.get_representation(self.database)
 
         treestore = ListStore(gPixbuf, gString, gString)
         tview = self.glade_file.get_widget('treeview1')
@@ -79,12 +84,40 @@ class View:
         tview.connect('query-tooltip', self.query_tooltip)
 
         # Add artists
-        """
-        logo = tview.render_icon(STOCK_ORIENTATION_PORTRAIT,
-                                 ICON_SIZE_LARGE_TOOLBAR)
-        treestore.append((logo, _('<b>Artists</b>'), 'title'))
-        """
+        pbar = self.glade_file.get_widget('progressbar1')
+        pbar.set_text(_('Opening folder…'))
+        pbar.show()
 
+        thread = Thread(group=None, target=self.insert_artists,
+                        name='artists', args=(pbar, treestore))
+        self.thread_name = thread
+
+        timeout_add(100, self.timeout_progress, pbar)
+        thread.start()
+
+    def timeout_progress(self, pbar):
+        if self.thread_name.isAlive():
+            pbar.pulse()
+            return True
+        else:
+            pbar.hide()
+
+    def insert_artists(self, pbar, treestore):
+        """This function is called at the start-up and add artists."""
+        threads_enter()
+
+        # Call database
+        musicdb = MusicDatabase(self.config, pbar)
+
+        if self.config['scan']:
+            musicdb.scan()
+
+        pbar.set_text(_('Loading music…'))
+        self.database = musicdb.load()
+        self.songs_tree = viewscommon.get_representation(self.database)
+        self.continue_to_pulse = False
+
+        pbar.set_text(_('Loading artists…'))
         items = self.songs_tree.items()
         items.sort()
         items_sort = [key for key, value in items]
@@ -93,6 +126,9 @@ class View:
         for artist in items_sort:
             artists_list.append(artist)
             artist_ = markup_escape_text(artist)
+
+            start_new_thread(self.lastfm.get_artist_picture,
+                            (unicode(artist),))
 
             artist_picture = join(self.config['__data-dir'],
                                   self.functions.get_hash(artist, 'picture'))
@@ -105,9 +141,11 @@ class View:
 
             treestore.append((logo, artist_, 'artist'))
 
+        threads_leave()
+
     def show_albums_covers(self, artist):
         """This function shows all artist's arts."""
-        artist = unescape(artist)
+        artist = unescape(unicode(artist))
 
         def load_album_in_playlist(widget, alb):
             """This function loads an album in the playlist."""
@@ -129,8 +167,15 @@ class View:
         for wdg in container:
             container.remove(wdg)
 
-        # Add a button for each albums, based on the model
+        # Sort albums
+        ordered_albums = []
         for album in self.songs_tree[artist]:
+            ordered_albums.append(album)
+
+        ordered_albums.sort()
+
+        # Add a button for each albums, based on the model
+        for album in ordered_albums:
             widgets_ = glade_XML(join(self.functions.datadir, 'glade',
                        'mainwindow.glade'), 'button2', domain='bluemindo')
             album_button = widgets_.get_widget('button2')
@@ -167,7 +212,7 @@ class View:
         if typ in 'artist':
             self.show_albums_covers(value)
 
-            artist = unescape(value)
+            artist = unescape(unicode(value))
             songs = []
 
             for alb in self.songs_tree[artist]:
@@ -182,20 +227,16 @@ class View:
         if selection:
             (mod, iter_) = selection.get_selected()
             if iter_ and mod.get_value(iter_, 2) not in ('title', 'playlist'):
-                self.show_albums_covers(mod.get_value(iter_, 1))
+                artist = unescape(unicode(mod.get_value(iter_, 1)))
+                self.show_albums_covers(artist)
 
     def query_tooltip(self, widget, x, y, keyboard_tip, tooltip):
         """Create a tooltip."""
         try:
             (path, col, x, y) = widget.get_path_at_pos(int(x), int(y)) 
             it = widget.get_model().get_iter(path)
-            value = widget.get_model().get_value(it, 1)
+            value = unescape(widget.get_model().get_value(it, 1))
             kind = widget.get_model().get_value(it, 2)
-
-            """
-            if kind == 'title':
-                return False
-            """
 
             wdg = glade_XML(join(self.functions.datadir, 'glade',
                                      'mainwindow.glade'), 'window2')
@@ -217,9 +258,9 @@ class View:
             # Count albums and songs
             nb_albums = 0
             nb_songs = 0
-            for alb in self.songs_tree[value]:
+            for alb in self.songs_tree[unicode(value)]:
                 nb_albums += 1
-                for sg in self.songs_tree[value][alb]:
+                for sg in self.songs_tree[unicode(value)][alb]:
                     nb_songs += 1
 
             wdg.get_widget('label10').set_text(_('%d albums') % nb_albums)

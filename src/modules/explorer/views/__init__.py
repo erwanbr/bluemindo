@@ -42,7 +42,7 @@ class Views:
         self.glade_file.get_widget('vbox2').hide()
 
         # Show a message if no music folder selected
-        if self.config['folder'] is None:
+        if self.config['folder'] == '':
             # Hide all
             self.glade_file.get_widget('hpaned1').hide()
             self.glade_file.get_widget('hbox4').hide()
@@ -57,7 +57,6 @@ class Views:
                   ' Go in the File menu, click on Preferences and you will be '
                   'able to configure all Bluemindo\'s modules.')
 
-    def load_database(self, database):
         # Select the right view
         if self.config['mode'] == 'full':
             viewmode = full
@@ -69,22 +68,4 @@ class Views:
             viewmode = lightweight
 
         # Start the view
-        viewmode.View(self.glade_file, self.config, self.userconf, database)
-
-    def timeout_progress(self, pbar):
-        pbar.pulse()
-
-        if isfile(join(self.userconf.datadir, 'lock')):
-            return True
-        else:
-            pbar.hide()
-
-    def start_wait(self):
-        pbar = self.glade_file.get_widget('progressbar1')
-        pbar.set_text(_('Loading music'))
-        pbar.show()
-        timeout_add(100, self.timeout_progress, pbar)
-
-
-
-
+        viewmode.View(self.glade_file, self.config, self.userconf)

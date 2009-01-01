@@ -19,44 +19,50 @@ from os.path import join, exists
 
 try:
     # Load sqlite3 (python 2.5)
-	import sqlite3 as sqlite
+        import sqlite3 as sqlite
 except ImportError:
-	try:
-	    # Load pysqlite2 (python =< 2.4)
-		from pysqlite2 import dbapi2 as sqlite
-	except ImportError:
-		raise SystemExit('This program needs sqlite bindings for python.')
+    try:
+        # Load pysqlite2 (python =< 2.4)
+        from pysqlite2 import dbapi2 as sqlite
+    except ImportError:
+        raise SystemExit('You need python-pysqlite2 (see the INSTALL file).')
 
 from common.config import ConfigLoader
 config = ConfigLoader()
 
 class SQLite(object):
     def __init__(self): 
-            sqlfile = join(config.datadir, 'bluemindo.db')
-            if not exists(sqlfile):
-                database_exist = False
-            else:
-                database_exist = True
+        sqlfile = join(config.datadir, 'songs.db')
+        if not exists(sqlfile):
+            database_exist = False
+        else:
+            database_exist = True
 
-            self.cx = sqlite.connect(sqlfile)
-            self.cur = self.cx.cursor()
+        self.cx = sqlite.connect(sqlfile)
+        self.cur = self.cx.cursor()
+        self.cx.text_factory = unicode
 
-            # Seems to fix the issue #233:
-            # http://www.codingteam.net/bluemindo-bugs-affiche-233.html
-            self.cx.text_factory = str
+        if not database_exist:
+            self.execute('create table songs ( '
+                         'title text, '
+                         'artist text, '
+                         'album text, '
+                         'comment text, '
+                         'genre text, '
+                         'year text, '
+                         'track integer, '
+                         'length integer, '
+                         'filename text '
+                         ')')
 
-            if not database_exist:
-                self.execute('create table songs '
-                             '('
-                              'title text, '
-                              'artist text, '
-                              'album text, '
-                              'track integer, '
-                              'length integer, '
-                              'genre text, '
-                              'filename text, '
-                              'reallength integer'
-                             ')')
+            self.execute('create table stats_songs ( '
+                         'filename text, tracks integer )')
+
+            self.execute('create table stats_albums ( '
+                         'album text, tracks integer )')
+
+            self.execute('create table stats_artist ( '
+                         'artist text, tracks integer )')
 
     def execute(self, sql, param=None):
         if param is not None:

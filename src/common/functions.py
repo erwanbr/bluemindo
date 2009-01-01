@@ -80,7 +80,7 @@ class Functions(object):
 
     def open_bluemindo(self, window):
         """Handle the Bluemindo's window open and change width,
-        height and position on the screen"""
+        height and position on the screen."""
         config = ConfigLoader()
         configfile = ConfigParser.ConfigParser()
         configfile_ = 'Bluemindo.cfg'
@@ -98,7 +98,8 @@ class Functions(object):
             pass
 
     def close_bluemindo(self, window, quit=True):
-        """This function is called when the Bluemindo's main window is closed"""
+        """This function is called when the Bluemindo's main window is
+        closed."""
         config = ConfigLoader()
 
         # Backup window width, height and position
@@ -115,7 +116,8 @@ class Functions(object):
             if not configfile.has_section('Window'):
                 configfile.add_section('Window')
 
-            configfile.set('Audio', 'volume', configfile.get('Audio', 'volume'))
+            vol = configfile.get('Audio', 'volume')
+            configfile.set('Audio', 'volume', vol)
 
             configfile.set('Window', 'width', width)
             configfile.set('Window', 'height', height)

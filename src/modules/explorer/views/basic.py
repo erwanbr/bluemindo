@@ -17,7 +17,6 @@
 
 from gettext import gettext as _
 from threading import Thread
-from xml.sax.saxutils import unescape
 from gobject import (TYPE_STRING as gString, markup_escape_text as escape,
                      timeout_add)
 from gtk.gdk import Pixbuf as gPixbuf, threads_enter, threads_leave
@@ -28,6 +27,7 @@ from gtk import(STOCK_DIRECTORY, STOCK_CDROM, STOCK_FILE, TreeStore,
 from modules.explorer.playlist import Playlist
 from modules.explorer.musicdb import MusicDatabase
 from modules.explorer import viewscommon
+unescape = viewscommon.unescape
 
 class View:
     def __init__(self, glade_file, config, userconf):
@@ -138,7 +138,7 @@ class View:
             song_ = unescape(mod.get_value(iter_, 1))
             artist_ = unescape(mod.get_value(artist, 1))[3:-4]
             album_ = unescape(mod.get_value(album, 1))[3:-4]
-    
+
             songs = []
             for sgs in self.songs_tree[artist_][album_]:
                 if song_ == sgs[0]:

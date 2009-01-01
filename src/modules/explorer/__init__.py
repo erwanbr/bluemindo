@@ -21,7 +21,6 @@ from os.path import join
 
 from common.config import ConfigLoader
 
-#from modules.explorer.musicdb import MusicDatabase
 from modules.explorer.views import Views
 
 class Explorer:
@@ -31,13 +30,14 @@ class Explorer:
                        'logo': STOCK_DIRECTORY,
                        'configurable': True}
 
-    def start_module(self):
         # Start configuration
         name = self.module['name'].lower() + '.cfg'
         self.config = ConfigLoader()
         self.config_file = join(self.config.confdir, 'modules', name)
         self.data_dir = join(self.config.datadir, 'modules', 'explorer')
 
+    def start_module(self):
+        """This function starts the module."""
         def launch_explorer(glade_file):
             """This function launch the explorer."""
 
@@ -47,15 +47,6 @@ class Explorer:
 
         # Connect to Bluemindo's signals
         self.extensions.connect('OnBluemindoStarted', launch_explorer)
-        """        
-        self.extensions.connect('OnModuleConfiguration', self.loadconfig)
-        self.extensions.connect('OnModuleConfigurationSave', self.saveconfig)
-        self.extensions.connect('OnPlaylistRequested', self.openplaylist)
-        self.extensions.connect('OnMenuRefreshPressed', self.refresh)
-        self.extensions.connect('OnPlayPressedWithoutQueue', self.play_item)
-        """
-
-
 
     def get_configuration(self):
         configparser = ConfigParser()
@@ -72,10 +63,11 @@ class Explorer:
         except NoSectionError:
             config['repeat'] = True
             config['scan'] = False
-            config['mode'] = 'normal'
+            config['mode'] = 'full'
             config['folder'] = '/home/xbright/music'
             config['columns'] = 'track,title,artist,album,length'
 
+        name = self.module['name'].lower() + '.cfg'
         config['__config-file'] = self.config_file
         config['__data-dir'] = self.data_dir
         config['__module-name'] = self.module['name']

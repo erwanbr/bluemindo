@@ -16,9 +16,17 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 from thread import start_new_thread
+from xml.sax.saxutils import unescape as xml_unescape
 
 from common.webservices import Amazon
 amazon = Amazon()
+
+def unescape(string):
+    """Unescape an escaped string with markup_escape_text."""
+    _str = xml_unescape(string, {'&apos;': "'", '&quot;': '"'})
+
+    return _str
+
 
 def get_representation(list_songs):
     """This function returns a artist→album→songs presentation."""

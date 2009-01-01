@@ -24,22 +24,37 @@ from modules.explorer.views import full, normal, basic, lightweight
 from common.config import ConfigLoader
 
 class Views:
-    def __init__(self, glade_file, config):
-        if config['mode'] not in ('full', 'normal', 'basic', 'lightweight'):
-            raise SystemExit('Ahah. You are funny.')
+    def __init__(self, glade_file, conf, force_view=False):
+        if not force_view:
+            if conf['mode'] not in ('full', 'normal', 'basic', 'lightweight'):
+                raise SystemExit('Ahah. You are funny.')
+
+            view_mode = conf['mode']
+        else:
+            view_mode = force_view
 
         self.glade_file = glade_file
-        self.config = config
+        self.config = conf
         self.userconf = ConfigLoader()
 
         # Hide all widgets, will be shown after by the selected view
         self.glade_file.get_widget('hbox3').hide()
         self.glade_file.get_widget('vpaned1').hide()
-        self.glade_file.get_widget('toolbar4').hide()
         self.glade_file.get_widget('toolbar3').hide()
         self.glade_file.get_widget('progressbar1').hide()
         self.glade_file.get_widget('label4').hide()
         self.glade_file.get_widget('vbox2').hide()
+        self.glade_file.get_widget('hbox6').hide()
+
+        # Clear treeviews
+        #try:
+        #    #self.glade_file.get_widget('treeview1').get_model().clear()
+        #    #self.glade_file.get_widget('treeview3').get_model().clear()
+        #    #self.glade_file.get_widget('treeview4').get_model().clear()
+        #    #.set_model(None)
+        #except AttributeError:
+        #    # First launch: no model for these trees
+        #    pass
 
         # Show a message if no music folder selected
         if self.config['folder'] == '':
@@ -57,15 +72,5 @@ class Views:
                   ' Go in the File menu, click on Preferences and you will be '
                   'able to configure all Bluemindo\'s modules.')
 
-        # Select the right view
-        if self.config['mode'] == 'full':
-            viewmode = full
-        elif self.config['mode'] == 'normal':
-            viewmode = normal
-        elif self.config['mode'] == 'basic':
-            viewmode = basic
-        else:
-            viewmode = lightweight
-
         # Start the view
-        viewmode.View(self.glade_file, self.config, self.userconf)
+        eval(view_mode).View(self.glade_file, self.config, self.userconf)

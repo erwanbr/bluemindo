@@ -36,43 +36,6 @@
                       </widget>
                     </child>
                     <child>
-                      <widget class="GtkImageMenuItem" id="menu-playlist">
-                        <property name="visible">True</property>
-                        <property name="label" translatable="yes">Load a playlist</property>
-                        <property name="use_underline">True</property>
-                        <child>
-                          <widget class="GtkMenu" id="submenu-playlist">
-                            <child>
-                              <widget class="GtkImageMenuItem" id="menu-playlist-import">
-                                <property name="visible">True</property>
-                                <property name="label" translatable="yes">Import a playlist</property>
-                                <property name="use_underline">True</property>
-                                <child internal-child="image">
-                                  <widget class="GtkImage" id="image3">
-                                    <property name="visible">True</property>
-                                    <property name="stock">gtk-revert-to-saved</property>
-                                    <property name="icon_size">1</property>
-                                  </widget>
-                                </child>
-                              </widget>
-                            </child>
-                            <child>
-                              <widget class="GtkSeparatorMenuItem" id="&lt;séparateur&gt;">
-                                <property name="visible">True</property>
-                              </widget>
-                            </child>
-                          </widget>
-                        </child>
-                        <child internal-child="image">
-                          <widget class="GtkImage" id="image2">
-                            <property name="visible">True</property>
-                            <property name="stock">gtk-open</property>
-                            <property name="icon_size">1</property>
-                          </widget>
-                        </child>
-                      </widget>
-                    </child>
-                    <child>
                       <widget class="GtkSeparatorMenuItem" id=" ">
                         <property name="visible">True</property>
                       </widget>
@@ -95,7 +58,54 @@
                 <property name="label" translatable="yes">_Show</property>
                 <property name="use_underline">True</property>
                 <child>
-                  <widget class="GtkMenu" id="menuitem2_menu">
+                  <widget class="GtkMenu" id="viewmenu">
+                    <child>
+                      <widget class="GtkMenuItem" id="menu-view-lightweight">
+                        <property name="visible">True</property>
+                        <property name="label" translatable="yes">Lightweight</property>
+                        <property name="use_underline">True</property>
+                      </widget>
+                    </child>
+                    <child>
+                      <widget class="GtkMenuItem" id="menu-view-basic">
+                        <property name="visible">True</property>
+                        <property name="label" translatable="yes">Basic</property>
+                        <property name="use_underline">True</property>
+                      </widget>
+                    </child>
+                    <child>
+                      <widget class="GtkMenuItem" id="menu-view-normal">
+                        <property name="visible">True</property>
+                        <property name="label" translatable="yes">Normal</property>
+                        <property name="use_underline">True</property>
+                      </widget>
+                    </child>
+                    <child>
+                      <widget class="GtkMenuItem" id="menu-view-full">
+                        <property name="visible">True</property>
+                        <property name="label" translatable="yes">Full</property>
+                        <property name="use_underline">True</property>
+                      </widget>
+                    </child>
+                    <child>
+                      <widget class="GtkMenuItem" id="menu-view-playlists">
+                        <property name="visible">True</property>
+                        <property name="label" translatable="yes">Playlists</property>
+                        <property name="use_underline">True</property>
+                      </widget>
+                    </child>
+                    <child>
+                      <widget class="GtkMenuItem" id="menu-view-webradio">
+                        <property name="visible">True</property>
+                        <property name="label" translatable="yes">Webradios</property>
+                        <property name="use_underline">True</property>
+                      </widget>
+                    </child>
+                    <child>
+                      <widget class="GtkSeparatorMenuItem" id=" 1">
+                        <property name="visible">True</property>
+                      </widget>
+                    </child>
                     <child>
                       <widget class="GtkCheckMenuItem" id="menu-show-fullscreen">
                         <property name="visible">True</property>
@@ -577,7 +587,7 @@
                         <property name="width_request">600</property>
                         <property name="visible">True</property>
                         <property name="can_focus">True</property>
-                        <property name="hscrollbar_policy">GTK_POLICY_NEVER</property>
+                        <property name="hscrollbar_policy">GTK_POLICY_AUTOMATIC</property>
                         <property name="vscrollbar_policy">GTK_POLICY_AUTOMATIC</property>
                         <property name="shadow_type">GTK_SHADOW_IN</property>
                         <child>

@@ -24,8 +24,25 @@ from gtk import (ListStore, TreeViewColumn, CellRendererText,
 
 from common.functions import Functions
 
-class Playlist:
+class Playlist(object):
+    ref = None 
+    ref2 = None 
+
+    def __new__(cls, *args, **kws):
+        # Singleton
+        if cls.ref is None:
+            cls.ref = super(Playlist, cls).__new__(cls, args, kws)
+        return cls.ref
+
     def __init__(self, glade_file, config, userconf):
+        glade_file.get_widget('vpaned1').show()
+        glade_file.get_widget('scrolledwindow3').show()
+
+        if Playlist.ref2 is None: 
+            Playlist.ref2 = 42 
+            self.launch(glade_file, config, userconf)
+
+    def launch(self, glade_file, config, userconf):
         self.glade_file = glade_file
         self.config = config
         self.userconf = userconf

@@ -18,7 +18,6 @@
 from gettext import gettext as _
 from threading import Thread
 from os.path import join, isfile
-from xml.sax.saxutils import unescape
 from gobject import TYPE_STRING as gString, markup_escape_text, timeout_add
 from gtk.gdk import (Pixbuf as gPixbuf, pixbuf_new_from_file, INTERP_BILINEAR,
                      threads_enter, threads_leave)
@@ -28,6 +27,7 @@ from gtk import (CellRendererPixbuf, CellRendererText, ListStore,
 from modules.explorer.playlist import Playlist
 from modules.explorer.musicdb import MusicDatabase
 from modules.explorer import viewscommon
+unescape = viewscommon.unescape
 
 from common.functions import Functions
 
@@ -43,6 +43,8 @@ class View:
 
         # Show widget
         self.glade_file.get_widget('hbox6').show()
+        self.glade_file.get_widget('scrolledwindow4').show()
+        self.glade_file.get_widget('scrolledwindow5').show()
         self.glade_file.get_widget('frame2').hide()
 
         render_pixbuf_ = CellRendererPixbuf()

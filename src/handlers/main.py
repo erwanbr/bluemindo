@@ -20,6 +20,9 @@ from gui.editsong import EditSong
 from gui.extensionsconfig import ExtensionsConfig
 from common.functions import Functions
 
+from modules.explorer.views import Views
+from modules.explorer import Explorer
+
 class MainHandlers:
     def __init__(self, extensions, config, widgets, gst):
         self.extensions = extensions
@@ -79,3 +82,7 @@ class MainHandlers:
 
     def on_menu_about(self, widget):
         AboutDialog()
+
+    def on_view_change(self, widget, view_name):
+        conf = Explorer(self.extensions).get_configuration()
+        Views(self.widgets, conf, view_name)

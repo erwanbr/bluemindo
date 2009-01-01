@@ -19,7 +19,6 @@ from gettext import gettext as _
 from thread import start_new_thread
 from threading import Thread
 from os.path import join, isfile
-from xml.sax.saxutils import unescape
 from gobject import (TYPE_STRING as gString, markup_escape_text, idle_add,
                      timeout_add, threads_init)
 from gtk.glade import XML as glade_XML
@@ -32,6 +31,7 @@ from gtk import (ListStore, TreeViewColumn, CellRendererPixbuf,
 from modules.explorer.playlist import Playlist
 from modules.explorer.musicdb import MusicDatabase
 from modules.explorer import viewscommon
+unescape = viewscommon.unescape
 
 from common.functions import Functions
 from common.webservices import LastFm
@@ -157,6 +157,7 @@ class View:
 
         # Show the albums container
         self.glade_file.get_widget('hbox6').show()
+        self.glade_file.get_widget('frame2').show()
         self.glade_file.get_widget('scrolledwindow4').hide()
         self.glade_file.get_widget('scrolledwindow5').hide()
         self.glade_file.get_widget('label7').set_markup(
@@ -206,8 +207,12 @@ class View:
         """This function handles the artists or playlists loading."""
         (mod, iter_) = tview.get_selection().get_selected()
 
-        value = mod.get_value(iter_, 1)
-        typ = mod.get_value(iter_, 2)
+        try:
+            value = mod.get_value(iter_, 1)
+            typ = mod.get_value(iter_, 2)
+        except ValueError:
+            # We're no more in the Full view. :'(
+            return
 
         if typ in 'artist':
             self.show_albums_covers(value)
@@ -225,10 +230,15 @@ class View:
     def load_artist_covers(self, selection):
         """This function loads covers for an artist."""
         if selection:
-            (mod, iter_) = selection.get_selected()
-            if iter_ and mod.get_value(iter_, 2) not in ('title', 'playlist'):
-                artist = unescape(unicode(mod.get_value(iter_, 1)))
-                self.show_albums_covers(artist)
+            try:
+                (mod, iter_) = selection.get_selected()
+                if (iter_ and mod.get_value(iter_, 2) 
+                              not in ('title', 'playlist')):
+                    artist = unescape(unicode(mod.get_value(iter_, 1)))
+                    self.show_albums_covers(artist)
+            except ValueError:
+                # Again, we're no more in the Full view
+                return
 
     def query_tooltip(self, widget, x, y, keyboard_tip, tooltip):
         """Create a tooltip."""
@@ -272,5 +282,5 @@ class View:
             tooltip.set_custom(vbox)
 
             return True
-        except TypeError:
+        except (TypeError, ValueError):
             pass

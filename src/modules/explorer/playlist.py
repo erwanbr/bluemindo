@@ -24,6 +24,9 @@ from gtk import (ListStore, TreeViewColumn, CellRendererText,
 
 from common.functions import Functions
 
+from modules.explorer import viewscommon
+unescape = viewscommon.unescape
+
 class Playlist(object):
     ref = None 
     ref2 = None 
@@ -297,11 +300,11 @@ class Playlist(object):
                 _year = start + str(song[5]) + end
                 _track = start + add_zero(str(song[6])) + end
                 _length = start + self.functions.human_length(song[7]) + end
-                _filename = song[8]
+                _filename = markup_escape_text(song[8])
 
                 ordered_songs.append((_track, _title, _artist, _album,
                                       _genre, _comment, _year, _length,
-                                      _filename, str(song)
+                                      _filename, markup_escape_text(str(song))
                                     ))
 
                 n_length += song[7]
@@ -325,5 +328,5 @@ class Playlist(object):
 
         # Test if a song is selected
         if tview.get_selection().get_selected()[1]:
-            song = eval(mod.get_value(iter_, 9))
+            song = eval(unescape(mod.get_value(iter_, 9)))
             self.extensions.load_event('OnPlayNewSong', song)

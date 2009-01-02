@@ -49,8 +49,8 @@ class Playlists:
 
         new_file = open(new_playlist, 'w')
         for song in songs:
-            if isfile(song[:-1]):
-                new_file.write(song.encode('utf-8'))
+            if isfile(song):
+                new_file.write(song.encode('utf-8') + "\n")
         new_file.close()
 
     # This function imports a playlist and store it in the playlists folder
@@ -82,7 +82,7 @@ class Playlists:
 
     # This function creates a new playlist
     def create_new_playlist(self, name):
-        playlist_file = open(join(self.datadir, name + '.m3u8'), 'w')
+        playlist_file = open(join(self.datadir, str(name) + '.m3u8'), 'w')
         playlist_file.close()
 
     # This function deletes a playlist
@@ -122,4 +122,8 @@ class Playlists:
         songs = playlist_file.readlines()
         playlist_file.close()
 
-        return songs
+        clean_songs = []
+        for song in songs:
+            clean_songs.append(song.replace('\n', ''))
+
+        return clean_songs

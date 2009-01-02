@@ -19,14 +19,16 @@ from gettext import gettext as _
 from gobject import timeout_add
 from os.path import isfile, join
 
-from modules.explorer.views import full, normal, basic, lightweight
+from modules.explorer.views import (full, normal, basic, lightweight,
+                                    playlists)
 
 from common.config import ConfigLoader
 
 class Views:
     def __init__(self, glade_file, conf, force_view=False):
         if not force_view:
-            if conf['mode'] not in ('full', 'normal', 'basic', 'lightweight'):
+            if conf['mode'] not in ('full', 'normal', 'basic', 'lightweight',
+                                    'playlists', 'webradios'):
                 raise SystemExit('Ahah. You are funny.')
 
             view_mode = conf['mode']
@@ -45,6 +47,7 @@ class Views:
         self.glade_file.get_widget('label4').hide()
         self.glade_file.get_widget('vbox2').hide()
         self.glade_file.get_widget('hbox6').hide()
+        self.glade_file.get_widget('frame4').hide()
 
         # Clear treeviews
         #try:

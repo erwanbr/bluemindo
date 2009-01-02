@@ -63,7 +63,7 @@ class Explorer:
         except NoSectionError:
             config['repeat'] = True
             config['scan'] = False
-            config['mode'] = 'full'
+            config['mode'] = 'playlists'
             config['folder'] = '/home/xbright/music'
             config['columns'] = 'track,title,artist,album,length'
 

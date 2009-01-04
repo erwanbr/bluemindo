@@ -114,7 +114,7 @@ class Playlist(object):
         btn_repeat.connect('clicked', self.repeat)
 
         # This function add a column to the playlist treeview
-        def add_column(infos, show):
+        def add_column(infos, show, column_name):
         
             # This function calculate the real width of a column
             def width_calculator(percent):
@@ -128,6 +128,7 @@ class Playlist(object):
 
             column = TreeViewColumn()
             column.set_title(title)
+            self.columns_dict[column_name] = column
 
             if expand:
                 column.set_min_width(width)
@@ -163,16 +164,28 @@ class Playlist(object):
                          'length': [_('Length'), False, 9, 7],
                          '__infos': ['', False, 0, 8]
                         }
-        columns_list = ['track', 'title', 'artist', 'album', 'genre',
-                        'comment', 'year', 'length', '__infos']
+        self.columns_list = ['track', 'title', 'artist', 'album', 'genre',
+                             'comment', 'year', 'length', '__infos']
+        self.columns_dict = {'track': None, 'title': None, 'artist': None,
+                             'album': None, 'genre': None, 'comment': None,
+                             'year': None, 'length': None, '__infos': None}
 
        # Add columns
-        for column in columns_list:
+        for column in self.columns_list:
             if column in show_columns:
-                add_column(columns_infos[column], True)
+                add_column(columns_infos[column], True, column)
             else:
-                add_column(columns_infos[column], False)
+                add_column(columns_infos[column], False, column)
 
+    def update_columns(self, cols):
+        """This function updates the hidden columns."""
+        show = cols.split(',')
+
+        for col in self.columns_list:
+            if col in show:
+                self.columns_dict[col].set_visible(True)
+            else:
+                self.columns_dict[col].set_visible(False)
 
     def filter_visible_songs(self, model, iter_):
         """This function filter visible songs."""

@@ -19,6 +19,7 @@ from gettext import gettext as _
 from gobject import timeout_add
 from os.path import isfile, join
 
+from modules.explorer.playlist import Playlist
 from modules.explorer.views import (full, normal, basic, lightweight,
                                     playlists)
 
@@ -60,21 +61,20 @@ class Views:
 
             widget = self.glade_file.get_widget('label4')
             widget.show()
-            widget.set_markup('<b>Welcome in Bluemindo!</b>\n\n'
+            widget.set_markup(_('<b>Welcome in Bluemindo!</b>\n\n'
                   'First of all, you need to configure the explorer module '
                   'in order to choose your root music directory. This is easy!'
                   ' Go in the File menu, click on Preferences and you will be '
-                  'able to configure all Bluemindo\'s modules.')
+                  'able to configure all Bluemindo\'s modules.'))
 
         # Start the view
         eval(view_mode).View(self.glade_file, self.config, self.userconf)
 
     def reload_config(self, newconf):
         """This function sends new config parameters."""
-        print newconf
+        # We need to change the view mode
+        Views(self.glade_file, newconf, newconf['mode'])
 
-        # We need to start/stop artwork fetching
-
-        # Perhaps, we need to change the view mode
-
-        # Finally, we need to show/hide columns in the playlist
+        # And we need to show/hide columns in the playlist
+        playlist = Playlist(self.glade_file, newconf, self.userconf)
+        playlist.update_columns(newconf['columns'])

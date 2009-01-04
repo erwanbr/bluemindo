@@ -89,7 +89,6 @@ class Config:
             # Load the glade and put the vertical box in the module's
             # configuration one
             config = self.get_configuration()
-            print config
 
             self.conf_widgets = glade_XML(join(getcwd(), 'modules',
                                           'explorer', 'configuration.glade'),

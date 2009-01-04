@@ -28,7 +28,7 @@ def unescape(string):
     return _str
 
 
-def get_representation(list_songs):
+def get_representation(list_songs, fetch_artwork=True):
     """This function returns a artist→album→songs presentation."""
 
     def unique(seq, keepstr=True):
@@ -63,7 +63,7 @@ def get_representation(list_songs):
         songs_tree[a] = {}
 
     for a in albums:
-        if a[0] != '' and a[1] != '':
+        if fetch_artwork and (a[0] != '' and a[1] != ''):
             start_new_thread(amazon.get_album_picture, (a[0], a[1]))
 
         songs_tree[a[0]][a[1]] = []

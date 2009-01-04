@@ -46,12 +46,17 @@ class Notification:
         config = self.get_configuration()
         self.notify = Notify(config)
 
+        print 'notif STARTED'
+
         """
         self.extensions.connect('OnModuleConfiguration', self.loadconfig)
         self.extensions.connect('OnModuleConfigurationSave', self.saveconfig)
         self.extensions.connect('OnPlayNewSong', self.handler_play_new_song)
         self.extensions.connect('OnStatusIconAnswer', self.handler_statusicon)
         """
+
+    def stop_plugin(self):
+        print 'notif STOPPED'
 
     def get_configuration(self):
         configparser = ConfigParser()

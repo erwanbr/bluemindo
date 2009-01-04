@@ -68,13 +68,14 @@ class Functions(object):
         lg = str(lg0) + ':' + str(lg1)
         return lg
 
-    def clear_html(self, text):
+    def clear_html(self, text, only_bold=False):
         """Return the text without html"""
         if text.startswith('<b>') and text.endswith('</b>'):
             text = text[3:-4]
 
-        if text.startswith('<span size="small">'):
-            text = text[19:-7]
+        if not only_bold:
+            if text.startswith('<span size="small">'):
+                text = text[19:-7]
 
         return text
 

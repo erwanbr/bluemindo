@@ -69,7 +69,7 @@ class Playlist(object):
 
         # Create the TreeStore
         self.liststore = ListStore(gString, gString, gString, gString, gString,
-                                   gString, gString, gString, gString, gString)
+                                   gString, gString, gString, gString)
 
         # Create the TreeModelFilter
         self.liststore_filter = self.liststore.filter_new(None)
@@ -161,11 +161,10 @@ class Playlist(object):
                          'comment': [_('Comment'), True, 14, 5],
                          'year': [_('Year'), False, 8, 6],
                          'length': [_('Length'), False, 9, 7],
-                         'filename': ['', False, 0, 8],
-                         '__infos': ['', False, 0, 9]
+                         '__infos': ['', False, 0, 8]
                         }
         columns_list = ['track', 'title', 'artist', 'album', 'genre',
-                        'comment', 'year', 'length', 'filename', '__infos']
+                        'comment', 'year', 'length', '__infos']
 
        # Add columns
         for column in columns_list:
@@ -246,7 +245,7 @@ class Playlist(object):
         songs = []
         for sg in self.liststore:
             songs.append((sg[0], sg[1], sg[2], sg[3], sg[4],
-                          sg[5], sg[6], sg[7], sg[8], sg[9]))
+                          sg[5], sg[6], sg[7], sg[8]))
 
         # Sort the playlist
         songs.sort(lambda x,y:cmp(
@@ -300,11 +299,10 @@ class Playlist(object):
                 _year = start + str(song[5]) + end
                 _track = start + add_zero(str(song[6])) + end
                 _length = start + self.functions.human_length(song[7]) + end
-                _filename = markup_escape_text(song[8])
 
                 ordered_songs.append((_track, _title, _artist, _album,
                                       _genre, _comment, _year, _length,
-                                      _filename, markup_escape_text(str(song))
+                                      markup_escape_text(str(song))
                                     ))
 
                 n_length += song[7]
@@ -328,5 +326,5 @@ class Playlist(object):
 
         # Test if a song is selected
         if tview.get_selection().get_selected()[1]:
-            song = eval(unescape(mod.get_value(iter_, 9)))
+            song = eval(unescape(mod.get_value(iter_, 8)))
             self.extensions.load_event('OnPlayNewSong', song)

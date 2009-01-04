@@ -49,16 +49,6 @@ class Views:
         self.glade_file.get_widget('hbox6').hide()
         self.glade_file.get_widget('frame4').hide()
 
-        # Clear treeviews
-        #try:
-        #    #self.glade_file.get_widget('treeview1').get_model().clear()
-        #    #self.glade_file.get_widget('treeview3').get_model().clear()
-        #    #self.glade_file.get_widget('treeview4').get_model().clear()
-        #    #.set_model(None)
-        #except AttributeError:
-        #    # First launch: no model for these trees
-        #    pass
-
         # Show a message if no music folder selected
         if self.config['folder'] == '':
             # Hide all
@@ -77,3 +67,13 @@ class Views:
 
         # Start the view
         eval(view_mode).View(self.glade_file, self.config, self.userconf)
+
+    def reload_config(self, newconf):
+        """This function sends new config parameters."""
+        print newconf
+
+        # We need to start/stop artwork fetching
+
+        # Perhaps, we need to change the view mode
+
+        # Finally, we need to show/hide columns in the playlist

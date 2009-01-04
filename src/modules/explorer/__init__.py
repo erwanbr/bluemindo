@@ -15,13 +15,14 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
-from gtk import STOCK_DIRECTORY
 from ConfigParser import ConfigParser, NoSectionError
+from gtk import STOCK_DIRECTORY
 from os.path import join
 
 from common.config import ConfigLoader
 
 from modules.explorer.views import Views
+from modules.explorer.config import Config
 
 class Explorer:
     def __init__(self, extensionsloader):
@@ -43,25 +44,41 @@ class Explorer:
 
             # Create the View object
             config = self.get_configuration()
-            Views(glade_file, config)
+            self.view = Views(glade_file, config)
+
+            self.cfg = Config(self.module, self.view, self.config_file,
+                                                      self.get_configuration)
+
+        def configuration(args):
+            """Load the configuration interface."""
+            self.cfg.configuration(args)
+
+        def save_config(args):
+            """Load the configuration interface."""
+            self.cfg.save_config(args)
+            self.view.reload_config(self.get_configuration())
 
         # Connect to Bluemindo's signals
         self.extensions.connect('OnBluemindoStarted', launch_explorer)
+        self.extensions.connect('OnModuleConfiguration', configuration)
+        self.extensions.connect('OnModuleConfigurationSave', save_config)
 
     def get_configuration(self):
         configparser = ConfigParser()
+        configparser.read(self.config_file)
         config = {}
 
         try:
             for item in configparser.items(self.module['name']):
-                try:
+                if item[1].isdigit():
                     value = int(item[1])
-                except ValueError:
+                else:
                     value = str(item[1])
 
                 config[item[0]] = value
         except NoSectionError:
             config['repeat'] = True
+            config['artwork'] = True
             config['scan'] = False
             config['mode'] = 'playlists'
             config['folder'] = '/home/xbright/music'
@@ -74,6 +91,3 @@ class Explorer:
         config['__extensions'] = self.extensions
 
         return config
-
-    def save_configuration(config):
-        pass

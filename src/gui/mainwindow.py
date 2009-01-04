@@ -120,17 +120,17 @@ class MainWindow(object):
         menubar.set_accel_path('<main>/_Show')
 
         accel_map_change_entry('<main>/_Show/Lightweight',
-                               ord('s'), CONTROL_MASK, True)
+                               ord('l'), CONTROL_MASK, True)
         accel_map_change_entry('<main>/_Show/Basic',
-                               ord('d'), CONTROL_MASK, True)
+                               ord('b'), CONTROL_MASK, True)
         accel_map_change_entry('<main>/_Show/Normal',
-                               ord('f'), CONTROL_MASK, True)
+                               ord('n'), CONTROL_MASK, True)
         accel_map_change_entry('<main>/_Show/Full',
-                               ord('g'), CONTROL_MASK, True)
+                               ord('f'), CONTROL_MASK, True)
         accel_map_change_entry('<main>/_Show/Playlists',
-                               ord('h'), CONTROL_MASK, True)
+                               ord('p'), CONTROL_MASK, True)
         accel_map_change_entry('<main>/_Show/Webradios',
-                               ord('j'), CONTROL_MASK, True)
+                               ord('w'), CONTROL_MASK, True)
 
         # Connect menu items
         views['lightweight'] = self.widgets.get_widget('menu-view-lightweight')

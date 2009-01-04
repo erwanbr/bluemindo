@@ -269,7 +269,7 @@ class Playlist(object):
     def song_already_in(self, song):
         """Return TRUE if the song is already in the playlist."""
         for sg in self.liststore:
-            if eval(sg[9]) == song:
+            if eval(unescape(sg[8])) == song:
                 return True
 
     def add_songs(self, songs):

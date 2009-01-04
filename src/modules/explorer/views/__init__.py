@@ -48,6 +48,8 @@ class Views:
         self.glade_file.get_widget('vbox2').hide()
         self.glade_file.get_widget('hbox6').hide()
         self.glade_file.get_widget('frame4').hide()
+        self.glade_file.get_widget('scrolledwindow1').hide()
+        self.glade_file.get_widget('scrolledwindow7').hide()
 
         # Show a message if no music folder selected
         if self.config['folder'] == '':

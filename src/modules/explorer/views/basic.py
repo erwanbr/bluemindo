@@ -30,6 +30,15 @@ from modules.explorer import viewscommon
 unescape = viewscommon.unescape
 
 class View:
+    ref = None
+    ref2 = None
+
+    def __new__(cls, *args, **kws):
+        # Singleton
+        if cls.ref is None:
+            cls.ref = super(View, cls).__new__(cls, args, kws)
+        return cls.ref
+
     def __init__(self, glade_file, config, userconf):
         self.playlist = Playlist(glade_file, config, userconf)
         self.glade_file = glade_file
@@ -38,7 +47,13 @@ class View:
 
         # Show widget
         self.glade_file.get_widget('vbox2').show()
+        self.glade_file.get_widget('scrolledwindow7').show()
 
+        if View.ref2 is None: 
+            View.ref2 = 42 
+            self.launch()
+
+    def launch(self):
         treestore = TreeStore(gPixbuf, gString)
         column = TreeViewColumn()
 
@@ -50,7 +65,7 @@ class View:
         column.pack_start(render_text, expand=True)
         column.add_attribute(render_text, 'markup', 1)
 
-        tview = self.glade_file.get_widget('treeview1')
+        tview = self.glade_file.get_widget('treeview7')
         tview.set_model(treestore)
         tview.append_column(column)
         tview.connect('row-activated', self.add_to_playlist)

@@ -32,6 +32,15 @@ unescape = viewscommon.unescape
 from common.functions import Functions
 
 class View:
+    ref = None
+    ref2 = None
+
+    def __new__(cls, *args, **kws):
+        # Singleton
+        if cls.ref is None:
+            cls.ref = super(View, cls).__new__(cls, args, kws)
+        return cls.ref
+
     def __init__(self, glade_file, config, userconf):
         self.playlist = Playlist(glade_file, config, userconf)
         self.glade_file = glade_file
@@ -47,6 +56,11 @@ class View:
         self.glade_file.get_widget('scrolledwindow5').show()
         self.glade_file.get_widget('frame2').hide()
 
+        if View.ref2 is None: 
+            View.ref2 = 42 
+            self.launch()
+
+    def launch(self):
         render_pixbuf_ = CellRendererPixbuf()
         render_text_ = CellRendererText()
 

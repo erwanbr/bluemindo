@@ -36,7 +36,16 @@ playlists_management = Playlists()
 from modules.explorer.playlist import Playlist
 
 class View:
-    def __init__(self, glade_file, config, userconf):
+    ref = None
+    ref2 = None
+
+    def __new__(cls, *args, **kws):
+        # Singleton
+        if cls.ref is None:
+            cls.ref = super(View, cls).__new__(cls, args, kws)
+        return cls.ref
+	 	     
+    def __init__(self, glade_file, config, userconf): 
         self.playlist = Playlist(glade_file, config, userconf)
         self.glade_file = glade_file
         self.config = config
@@ -49,6 +58,11 @@ class View:
         self.glade_file.get_widget('frame4').show()
         self.glade_file.get_widget('scrolledwindow1').hide()
 
+        if View.ref2 is None: 
+            View.ref2 = 42 
+            self.launch()
+
+    def launch(self):
         # Start GUI
         label_automatic = self.glade_file.get_widget('label12')
         label_saved = self.glade_file.get_widget('label13')
@@ -62,19 +76,16 @@ class View:
 
         render_pixbuf = CellRendererPixbuf()
         render_text = CellRendererText()
-
-        auto_column0 = TreeViewColumn()
-        auto_column0.pack_start(render_pixbuf, expand=False)
-        auto_column0.add_attribute(render_pixbuf, 'pixbuf', 0)
-        auto_tview.append_column(auto_column0)
-
-        auto_column1 = TreeViewColumn()
-        auto_column1.pack_start(render_text, expand=True)
-        auto_column1.add_attribute(render_text, 'markup', 1)
-        auto_tview.append_column(auto_column1)
+        auto_column = TreeViewColumn()
+        
+        auto_column.pack_start(render_pixbuf, expand=False)
+        auto_column.add_attribute(render_pixbuf, 'pixbuf', 0)
+        auto_column.pack_start(render_text, expand=True)
+        auto_column.add_attribute(render_text, 'markup', 1)
+        auto_tview.append_column(auto_column)
 
         logo_t = auto_tview.render_icon(STOCK_ABOUT, ICON_SIZE_MENU)
-        logo_r = auto_tview.render_icon(STOCK_REFRESH, ICON_SIZE_MENU)
+        logo_r = auto_tview.render_icon(STOCK_REFRESH, ICON_SIZE_MENU)            
         treestore.append((logo_t, _('Top 50 songs'), 's50'))
         treestore.append((logo_t, _('Top 100 songs'), 's100'))
         treestore.append((logo_t, _('Top 10 albums'), 'a10'))

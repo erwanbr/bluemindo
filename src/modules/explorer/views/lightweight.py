@@ -24,6 +24,9 @@ from modules.explorer.playlist import Playlist
 from modules.explorer.musicdb import MusicDatabase
 
 class View:
+    """This view is not in a singleton because it just load all songs in the
+    playlist, no specific design is needed for this work."""
+
     def __init__(self, glade_file, config, userconf):
         self.config = config
 

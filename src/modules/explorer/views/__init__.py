@@ -55,7 +55,6 @@ class Views:
             self.glade_file.get_widget('hpaned1').hide()
             self.glade_file.get_widget('hbox4').hide()
             self.glade_file.get_widget('menu-refresh').set_sensitive(False)
-            self.glade_file.get_widget('menu-playlist').set_sensitive(False)
 
             widget = self.glade_file.get_widget('label4')
             widget.show()

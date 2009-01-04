@@ -81,7 +81,7 @@ class Explorer:
             config['artwork'] = True
             config['scan'] = False
             config['mode'] = 'playlists'
-            config['folder'] = '/home/xbright/music'
+            config['folder'] = ''
             config['columns'] = 'track,title,artist,album,length'
 
         name = self.module['name'].lower() + '.cfg'

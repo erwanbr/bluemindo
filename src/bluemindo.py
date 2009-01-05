@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 
 # Bluemindo: A really simple but powerful audio player in Python/PyGTK.
-# Copyright (C) 2007-2008  Erwan Briand
+# Copyright (C) 2007-2009  Erwan Briand
 
 # This program is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
@@ -36,7 +36,7 @@ class Bluemindo(object):
 
         if len(argv) > 1 and argv[1] in ('-h', '--help'):
             # Show the help
-            print ("Bluemindo  Copyright (C) 2007-2008  Erwan Briand\n"
+            print ("Bluemindo  Copyright (C) 2007-2009  Erwan Briand\n"
                     "This program comes with ABSOLUTELY NO WARRANTY.\n"
                     "This is free software, and you are welcome to\n"
                     "redistribute it under certain conditions.\n\n"

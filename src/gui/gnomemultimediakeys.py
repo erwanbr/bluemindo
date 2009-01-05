@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 
 # Bluemindo: A really simple but powerful audio player in Python/PyGTK.
-# Copyright (C) 2007-2008  Erwan Briand
+# Copyright (C) 2007-2009  Erwan Briand
 
 # This program is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by

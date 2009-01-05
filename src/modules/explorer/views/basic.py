@@ -69,7 +69,6 @@ class View:
         tview.set_model(treestore)
         tview.append_column(column)
         tview.connect('row-activated', self.add_to_playlist)
-        treestore.clear()
 
         # Add artists
         pbar = self.glade_file.get_widget('progressbar1')

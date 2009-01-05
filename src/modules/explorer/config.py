@@ -82,6 +82,7 @@ class Config:
             configparser.set(self.module['name'], 'columns', columns)
 
             configparser.write(open(self.config_file, 'w'))
+            self.view.reload_config(self.get_configuration())
 
     def configuration(self, args):
         (name, widgets) = args

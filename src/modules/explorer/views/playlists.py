@@ -56,7 +56,6 @@ class View:
         # Show widgets
         self.glade_file.get_widget('vbox2').show()
         self.glade_file.get_widget('frame4').show()
-        self.glade_file.get_widget('scrolledwindow1').hide()
 
         if View.ref2 is None: 
             View.ref2 = 42 

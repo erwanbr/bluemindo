@@ -145,7 +145,7 @@ class View:
             start_new_thread(self.lastfm.get_artist_picture,
                             (unicode(artist),))
 
-            artist_picture = join(self.config['__data-dir'],
+            artist_picture = join(self.config['__data-dir'], 'artists',
                                   self.functions.get_hash(artist, 'picture'))
 
             if isfile(artist_picture):
@@ -200,8 +200,8 @@ class View:
             widgets_.get_widget('label8').set_markup(
                          '<b>' + markup_escape_text(unicode(album)) + '</b>')
 
-            _file = join(self.player_data, 
-            self.functions.get_hash(album, artist) + '.covers')
+            _file = join(self.player_data, 'covers',
+                         self.functions.get_hash(album, artist))
 
             if isfile(_file):
                 icon = pixbuf_new_from_file(_file)
@@ -259,7 +259,7 @@ class View:
                                      'mainwindow.glade'), 'window2')
 
             picture_wdg = wdg.get_widget('image8')
-            artist_picture = join(self.config['__data-dir'],
+            artist_picture = join(self.config['__data-dir'], 'artists',
                                   self.functions.get_hash(value, 'picture'))
 
             if isfile(artist_picture):

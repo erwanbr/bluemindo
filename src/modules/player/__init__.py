@@ -22,6 +22,7 @@ from os.path import join
 from common.config import ConfigLoader
 
 from modules.player.player_gui import PlayerGUI
+from modules.player.config import Config
 
 class Player:
     def __init__(self, extensionsloader):
@@ -41,6 +42,8 @@ class Player:
         def launch_player(glade_file):
             conf = self.get_configuration()
             self.player_gui = PlayerGUI(glade_file, conf)
+            self.cfg = Config(self.module, self.player_gui,
+                              self.config_file, self.get_configuration)
 
         def handler_previous():
             self.player_gui.handler_previous()
@@ -57,6 +60,15 @@ class Player:
         def handler_play_new_song(song):
             self.player_gui.handler_play_new_song(song)
 
+        def handler_play_new_radio(song):
+            self.player_gui.handler_play_new_radio(song)
+
+        def configuration(args):
+            self.cfg.configuration(args)
+
+        def save_config(args):
+            self.cfg.save_config(args)
+
         # Connect to Bluemindo's signals
         self.extensions.connect('OnBluemindoStarted', launch_player)
         self.extensions.connect('OnPreviousPressed', handler_previous)
@@ -64,6 +76,9 @@ class Player:
         self.extensions.connect('OnPlayPressed', handler_play)
         self.extensions.connect('OnNextPressed', handler_next)
         self.extensions.connect('OnPlayNewSong', handler_play_new_song)
+        self.extensions.connect('OnPlayNewRadio', handler_play_new_radio)
+        self.extensions.connect('OnModuleConfiguration', configuration)
+        self.extensions.connect('OnModuleConfigurationSave', save_config)
 
     def get_configuration(self):
         configparser = ConfigParser()
@@ -88,11 +103,3 @@ class Player:
         config['__extensions'] = self.extensions
 
         return config
-
-
-
-
-
-
-
-

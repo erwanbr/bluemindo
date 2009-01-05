@@ -27,7 +27,7 @@ class Playlists:
        This class handles playlists in unicode: m3u8"""
 
     def __init__(self):
-        self.datadir = join(config.datadir, 'playlists')
+        self.datadir = join(config.datadir, 'modules', 'explorer', 'playlists')
         if not isdir(self.datadir):
             makedirs(self.datadir)
 

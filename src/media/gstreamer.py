@@ -57,9 +57,9 @@ class GStreamer(object):
         else:
             # Launch this song
             if self.nowplaying == None:
-                if exists(unicode(song)):
-                    self.launch(song)
-                    return 'PLAYING'
+                #if exists(unicode(song)):
+                self.launch(song)
+                return 'PLAYING'
             else:
                 # The sended song is already playing: pause it
                 if song == self.nowplaying and self.status == 'PLAYING':
@@ -85,7 +85,10 @@ class GStreamer(object):
 
     def launch(self, song):
         # Launch a song by URI
-        self.player.set_property('uri', 'file://' + song)
+        if song is not None and exists(song):
+            self.player.set_property('uri', 'file://' + song)
+        elif song is not None:
+            self.player.set_property('uri', song)
         self.player.set_state(gst.STATE_PLAYING)
         self.nowplaying = song
         self.status = 'PLAYING'

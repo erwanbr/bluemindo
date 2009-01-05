@@ -152,6 +152,13 @@ class ExtensionsConfig(object):
 
     def openconf(self, widget, row, column, exttype):
         """Open the configuration for a given extension."""
+        # Configure current extension
+        if self.is_in_config:
+            self.extensions.load_event('OnModuleConfigurationSave',
+                                        self.is_in_config)
+            self.is_in_config = False
+
+        # Start new configuration
         (mod, iter_) = widget.get_selection().get_selected()
 
         if iter_:

@@ -15,7 +15,9 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
+from ConfigParser import ConfigParser
 from os.path import join, exists
+from os import makedirs, remove
 from re import findall as re_findall
 from base64 import b64decode
 from urllib2 import urlopen, Request, quote as urllib_quote, HTTPError
@@ -71,8 +73,13 @@ class LastFm(WebServices):
         url = (self.api_url + '?method=artist.getinfo&artist=%s&api_key=%s' %
               (urllib_quote(str(artist_name)), self.api_key))
 
+        datadir = self.config.datadir
         hash_a = self.functions.get_hash(artist_name, 'picture')
-        artist_file = join(self.config.datadir, 'modules', 'explorer', hash_a)
+        pictures_dir = join(datadir, 'modules', 'explorer', 'artists')
+        artist_file = join(pictures_dir, hash_a)
+
+        if not exists(pictures_dir):
+            makedirs(pictures_dir)
 
         if not exists(artist_file):
             try:
@@ -104,8 +111,13 @@ class Amazon(WebServices):
 
     def get_album_picture(self, artist_name, album_name):
         """Get a picture for an album."""
-        hash_a = self.functions.get_hash(album_name, artist_name) + '.covers'
-        album_file = join(self.config.datadir, 'modules', 'player', hash_a)
+        datadir = self.config.datadir
+        hash_a = self.functions.get_hash(album_name, artist_name)
+        pictures_dir = join(datadir, 'modules', 'player', 'covers')
+        album_file = join(pictures_dir, hash_a)
+
+        if not exists(pictures_dir):
+            makedirs(pictures_dir)
 
         search_keywords = ('%s %s' % (album_name, artist_name))
         url = (self.api_url + '%s&Operation=ItemSearch&Keywords=%s' % (
@@ -133,3 +145,63 @@ class Amazon(WebServices):
             except HTTPError:
                 # Service is currently unavailable
                 pass
+
+
+class Shoutcast(WebServices):
+    """A class for Shoutcast Radio."""
+
+    def __init__(self):
+        self.api_url = 'http://www.shoutcast.com/sbin/'
+
+    def get_categories(self):
+        """Get the list of all categories."""
+        tree = self.get_xml(self.api_url + 'newxml.phtml')
+        cat = []
+
+        categories = tree.getiterator('genre')
+        for category in categories:
+            cat.append(category.attrib['name'])
+
+        return cat
+
+    def get_radios_by_category(self, category):
+        """Get the list of radios for one category."""
+        url = '%snewxml.phtml?genre=%s' % (self.api_url, category)
+        tree = self.get_xml(url)
+        rad = []
+
+        radios = tree.getiterator('station')
+        for radio in radios:
+            rad.append((radio.attrib['name'], radio.attrib['id'],
+                        radio.attrib['lc']))
+
+        return rad
+
+    def get_radio_url(self, radio_id):
+        """Construct the URL of a webradio with its identifier."""
+        url = ('%sshoutcast-playlist.pls?rn=%d&file=filename.pls' % (
+               self.api_url, int(radio_id)))
+
+        return url
+
+    def get_file_in_pls(self, pls):
+        """Get the first file to load in the shoutcast playlist."""
+        content = self.get_html(pls)
+        temp_file = '/tmp/playlist-bluemindo'
+        if exists(temp_file):
+            remove(temp_file)
+
+        # Add the content in the file
+        temp = open(temp_file, 'w')
+        temp.write(content)
+        temp.close()
+
+        # Parse the content
+        temp = open(temp_file, 'r')
+        configparser = ConfigParser()
+        configparser.read(temp_file)
+        file_url = configparser.get('playlist', 'File1')
+        temp.close()
+
+        remove(temp_file)
+        return file_url

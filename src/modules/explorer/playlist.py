@@ -40,6 +40,7 @@ class Playlist(object):
     def __init__(self, glade_file, config, userconf):
         glade_file.get_widget('vpaned1').show()
         glade_file.get_widget('scrolledwindow3').show()
+        glade_file.get_widget('toolbar4').show()
 
         if Playlist.ref2 is None: 
             Playlist.ref2 = 42 

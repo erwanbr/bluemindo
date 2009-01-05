@@ -64,6 +64,9 @@ class SQLite(object):
             self.execute('create table stats_artist ( '
                          'artist text, tracks integer )')
 
+            self.execute('create table radios ( '
+                         'name text, url text )')
+
     def execute(self, sql, param=None):
         if param is not None:
             self.cur.execute(sql, param)

@@ -71,12 +71,9 @@ class View:
         albumview.set_rules_hint(True)
         albumview.connect('row-activated', self.load_album)
 
-        column0 = TreeViewColumn()
-        column0.pack_start(render_pixbuf_, expand=False)
-        column0.add_attribute(render_pixbuf_, 'pixbuf', 0)
-        albumview.append_column(column0)
-                
         column1 = TreeViewColumn()
+        column1.pack_start(render_pixbuf_, expand=False)
+        column1.add_attribute(render_pixbuf_, 'pixbuf', 0)
         column1.pack_start(render_text_, expand=True)
         column1.add_attribute(render_text_, 'markup', 1)
         column1.set_min_width(250)
@@ -187,9 +184,8 @@ class View:
             for album_ in items_sort:
                 nb = nb + len(self.songs_tree[artist][album_])
 
-                _file = join(self.player_data,
-                             self.functions.get_hash(album_, artist)
-                             + '.covers')
+                _file = join(self.player_data, 'covers',
+                             self.functions.get_hash(album_, artist))
 
                 if isfile(_file):
                     icon = pixbuf_new_from_file(_file)
@@ -225,8 +221,8 @@ class View:
                 album_ = alb['album']
                 artist = alb['artist']
 
-                _file = join(self.player_data, 
-                self.functions.get_hash(album_, artist) + '.covers')
+                _file = join(self.player_data, 'covers',
+                             self.functions.get_hash(album_, artist))
 
                 if isfile(_file):
                     icon = pixbuf_new_from_file(_file)

@@ -21,7 +21,7 @@ from gtk.glade import XML as glade_XML
 from gtk.gdk import pixbuf_new_from_file, INTERP_BILINEAR, display_get_default
 from gtk import (FileChooserDialog, FILE_CHOOSER_ACTION_OPEN, STOCK_CANCEL,
                  RESPONSE_CANCEL, STOCK_OPEN, RESPONSE_OK, FileFilter,
-                 STOCK_MEDIA_PAUSE, STOCK_MEDIA_PLAY)
+                 STOCK_MEDIA_PAUSE, STOCK_MEDIA_PLAY, MAPPED)
 from os.path import join, isfile
 from shutil import copyfile
 from gst import QueryError as gst_QueryError
@@ -62,6 +62,10 @@ class PlayerGUI:
         self.glade_file.get_widget('hscale1').connect('change-value',
                                                       self.on_change_value)
 
+    def reload_config(self, newconf):
+        self.config['title'] = newconf['title']
+        self.config['popup'] = newconf['popup']
+
     def image_set(self, pimg, pfile, pscale):
         """Change album art image from a pixbuf."""
         pixbuf = pixbuf_new_from_file(pfile)
@@ -91,9 +95,8 @@ class PlayerGUI:
                 file_ = file_selector.get_filename()
                 if not file_ == None:
 
-                    _file = join(self.config['__data-dir'],
-                                 self.functions.get_hash(album, artist) +
-                                 '.covers')
+                    _file = join(self.config['__data-dir'], 'covers',
+                                 self.functions.get_hash(album, artist))
                     if isfile(_file):
                         remove(_file)
 
@@ -141,15 +144,19 @@ class PlayerGUI:
         """This is the handler for the OnPreviousPressed signal."""
         cur = self.gst.getnow()
         self.gst.stop()
-
-        # If the playlist is not empty
-        playlist = self.glade_file.get_widget('treeview2').get_model()
         extensions = self.config['__extensions']
-        
-        if len(playlist) > 0:
+
+        tree_pls = self.glade_file.get_widget('treeview2')
+        if tree_pls.flags() & MAPPED:
+            model = tree_pls.get_model()
+        else:
+            # TODO: webradios
+            return
+
+        if len(model) > 0:
             n = 0
             id_in_playlist = 0
-            for song in playlist:
+            for song in model:
                 songfile = eval(unescape(str(song[8])))
                 if songfile[8] == cur:
                     id_in_playlist = n
@@ -160,15 +167,15 @@ class PlayerGUI:
 
             if _n < _p and self.repeat.get_active():
                 # Load the previous song (last in playlist)
-                song_id = len(playlist) - 1
-                song_data = eval(unescape(str(playlist[song_id][8])))
+                song_id = len(model) - 1
+                song_data = eval(unescape(str(model[song_id][8])))
                 extensions.load_event('OnPlayNewSong', song_data)
             elif _n < _p and not self.repeat.get_active():
                 # Don't do anything
                 pass
             else:
                 # Load the previous song
-                song_data = eval(unescape(str(playlist[_n][8])))
+                song_data = eval(unescape(str(model[_n][8])))
                 extensions.load_event('OnPlayNewSong', song_data)
         else:
             # The playlist is empty but we want another song
@@ -176,6 +183,10 @@ class PlayerGUI:
 
     def handler_stop(self):
         """This is the handler for the OnStopPressed signal."""
+        # Stop the song
+        cur = self.gst.getnow()
+        self.gst.stop()
+
         # Update GUI
         self.glade_file.get_widget('tool-play').set_stock_id(STOCK_MEDIA_PLAY)
         self.glade_file.get_widget('hscale1').set_value(0)
@@ -192,30 +203,33 @@ class PlayerGUI:
         self.image_set(album_cover, join(datadir, 'image',
                                                   'logo_head_big.png'), 85)
 
-        # Delete bold in playlist
-        playlist = self.glade_file.get_widget('treeview2').get_model()
-        u = -1
-        for sng in playlist:
-            u += 1
-            songfile = eval(unescape(str(sng[8])))
-            if songfile[8] == self.gst.getnow():
-                sng = playlist[u]
-                playlist[u] = [self.functions.clear_html(sng[0], True),
-                               self.functions.clear_html(sng[1], True),
-                               self.functions.clear_html(sng[2], True),
-                               self.functions.clear_html(sng[3], True),
-                               self.functions.clear_html(sng[4], True),
-                               self.functions.clear_html(sng[5], True),
-                               self.functions.clear_html(sng[6], True),
-                               self.functions.clear_html(sng[7], True),
-                               sng[8]
-                              ]
-
         # Delete the content of the current playing file
         self.current_playing_file('')
 
-        # Stop the song
-        self.gst.stop()
+        tree_pls = self.glade_file.get_widget('treeview2')
+        if tree_pls.flags() & MAPPED:
+            model = tree_pls.get_model()
+        else:
+            # TODO: webradios
+            return
+
+        # Delete bold in playlist
+        u = -1
+        for sng in model:
+            u += 1
+            songfile = eval(unescape(str(sng[8])))
+            if songfile[8] == cur:
+                sng = model[u]
+                model[u] = [self.functions.clear_html(sng[0], True),
+                            self.functions.clear_html(sng[1], True),
+                            self.functions.clear_html(sng[2], True),
+                            self.functions.clear_html(sng[3], True),
+                            self.functions.clear_html(sng[4], True),
+                            self.functions.clear_html(sng[5], True),
+                            self.functions.clear_html(sng[6], True),
+                            self.functions.clear_html(sng[7], True),
+                            sng[8]
+                           ]
 
     def handler_play(self):
         """This is the handler for the OnPlayPressed signal."""
@@ -224,11 +238,16 @@ class PlayerGUI:
         sta = self.gst.getstatus()
         extensions = self.config['__extensions']
 
-        playlist = self.glade_file.get_widget('treeview2').get_model()
-        
-        if len(playlist) > 0 and (sta == 'NULL' or sta == 'STOP'):
+        tree_pls = self.glade_file.get_widget('treeview2')
+        if tree_pls.flags() & MAPPED:
+            model = tree_pls.get_model()
+        else:
+            # TODO: webradios
+            return
+
+        if len(model) > 0 and (sta == 'NULL' or sta == 'STOP'):
             # If the playlist is not empty, load the first song
-            song_data = eval(unescape(str(playlist[0][8])))
+            song_data = eval(unescape(str(model[0][8])))
             extensions.load_event('OnPlayNewSong', song_data)
 
     def handler_next(self):
@@ -237,31 +256,35 @@ class PlayerGUI:
         self.gst.stop()
         extensions = self.config['__extensions']
 
-        # If the playlist is not empty
-        playlist = self.glade_file.get_widget('treeview2').get_model()
+        tree_pls = self.glade_file.get_widget('treeview2')
+        if tree_pls.flags() & MAPPED:
+            model = tree_pls.get_model()
+        else:
+            # TODO: webradios
+            return
 
-        if len(playlist) > 0:
+        if len(model) > 0:
             n = 0
             id_in_playlist = -1
-            for song in playlist:
+            for song in model:
                 songfile = eval(unescape(str(song[8])))
                 if songfile[8] == cur:
                     id_in_playlist = n
                 n = n + 1
 
-            _p = len(playlist) - 1
+            _p = len(model) - 1
             _n = id_in_playlist + 1
 
             if _n > _p and self.repeat.get_active():
                 # Load the next song (first in playlist)
-                song_data = eval(unescape(str(playlist[0][8])))
+                song_data = eval(unescape(str(model[0][8])))
                 extensions.load_event('OnPlayNewSong', song_data)
             elif _n > _p and not self.repeat.get_active():
                 # Don't do anything
                 pass
             else:
                 # Load the next song
-                song_data = eval(unescape(str(playlist[_n][8])))
+                song_data = eval(unescape(str(model[_n][8])))
                 extensions.load_event('OnPlayNewSong', song_data)
         else:
             # The playlist is empty but we want another song
@@ -275,13 +298,16 @@ class PlayerGUI:
         album = song[2]
         length = self.functions.human_length(song[7])
 
+        # Start playing the song
+        self.gst.playpause(song[8])
+
         # Update GUI
         self.glade_file.get_widget('toolbar2').show()
         self.glade_file.get_widget('tool-play').set_stock_id(STOCK_MEDIA_PAUSE)
         self.glade_file.get_widget('label1').set_markup(
-                              '<b>%s</b>' % markup_escape_text(title))
+                                   '<b>%s</b>' % markup_escape_text(title))
         self.glade_file.get_widget('label2').set_markup(
-                              '<i>%s</i>' % markup_escape_text(artist))
+                                   '<i>%s</i>' % markup_escape_text(artist))
         self.glade_file.get_widget('label3').set_text(album)
         self.glade_file.get_widget('label5').set_text('00:00')
         self.glade_file.get_widget('label6').set_text(' - ' + length)
@@ -302,8 +328,8 @@ class PlayerGUI:
             self.glade_file.get_widget('window1').set_title('Bluemindo')
 
         # Set album image
-        filename = join(self.config['__data-dir'],
-                        self.functions.get_hash(album, artist) + '.covers')
+        filename = join(self.config['__data-dir'], 'covers',
+                        self.functions.get_hash(album, artist))
         if not isfile(filename):
             datadir = self.functions.datadir
             filename = join(datadir, 'image', 'logo_head_big.png')
@@ -313,47 +339,67 @@ class PlayerGUI:
         self.image_set(album_cover, filename, 85)
 
         # Bold
-        playlist = self.glade_file.get_widget('treeview2').get_model()
+        tree_pls = self.glade_file.get_widget('treeview2')
+        if tree_pls.flags() & MAPPED:
+            model = tree_pls.get_model()
+        else:
+            # TODO: webradios
+            return
 
-        if len(playlist) > 0:
+        if len(model) > 0:
             # Fetching the playlist and get the current playing song id
             i = 0
-            for sng in playlist:
+            for sng in model:
                 if eval(unescape(str(sng[8]))) == song:
                     break
                 i += 1
 
-            sng = playlist[i]
-            if (not playlist[i][0].startswith('<b>')
-                and not playlist[i][0].endswith('</b>')):
-                playlist[i] = ['<b>%s</b>' % sng[0], '<b>%s</b>' % sng[1],
-                               '<b>%s</b>' % sng[2], '<b>%s</b>' % sng[3],
-                               '<b>%s</b>' % sng[4], '<b>%s</b>' % sng[5],
-                               '<b>%s</b>' % sng[6], '<b>%s</b>' % sng[7],
-                               sng[8]
-                              ]
+            sng = model[i]
+            if (not model[i][0].startswith('<b>')
+                and not model[i][0].endswith('</b>')):
+                model[i] = ['<b>%s</b>' % sng[0], '<b>%s</b>' % sng[1],
+                            '<b>%s</b>' % sng[2], '<b>%s</b>' % sng[3],
+                            '<b>%s</b>' % sng[4], '<b>%s</b>' % sng[5],
+                            '<b>%s</b>' % sng[6], '<b>%s</b>' % sng[7],
+                            sng[8]
+                           ]
 
             # Get the normal text, without bold emphasis
             u = 0
-            for sng in playlist:
+            for sng in model:
                 if (sng[1].startswith('<b>') and sng[1].endswith('</b>')
                     and  i != u):
-                    sng = playlist[u]
-                    playlist[u] = [self.functions.clear_html(sng[0], True),
-                                   self.functions.clear_html(sng[1], True),
-                                   self.functions.clear_html(sng[2], True),
-                                   self.functions.clear_html(sng[3], True),
-                                   self.functions.clear_html(sng[4], True),
-                                   self.functions.clear_html(sng[5], True),
-                                   self.functions.clear_html(sng[6], True),
-                                   self.functions.clear_html(sng[7], True),
-                                   sng[8]
-                                  ]
+                    sng = model[u]
+                    model[u] = [self.functions.clear_html(sng[0], True),
+                                self.functions.clear_html(sng[1], True),
+                                self.functions.clear_html(sng[2], True),
+                                self.functions.clear_html(sng[3], True),
+                                self.functions.clear_html(sng[4], True),
+                                self.functions.clear_html(sng[5], True),
+                                self.functions.clear_html(sng[6], True),
+                                self.functions.clear_html(sng[7], True),
+                                sng[8]
+                               ]
 
                 u += 1
 
-        # Start playing the song
-        self.gst.playpause(song[8])
+    def handler_play_new_radio(self, radio):
+        """This is the handler for the OnPlayNewRadio signal."""
+        (title, url) = radio
+
+        # Update GUI
+        self.glade_file.get_widget('tool-play').set_stock_id(STOCK_MEDIA_PAUSE)
+        self.glade_file.get_widget('hscale1').set_value(0)
+        self.glade_file.get_widget('label2').set_text('')
+        self.glade_file.get_widget('label3').set_text('')
+        self.glade_file.get_widget('label5').set_text('')
+        self.glade_file.get_widget('label6').set_text('')
+        self.glade_file.get_widget('label1').set_markup(
+                                   '<b>%s</b>' % markup_escape_text(title))
+        self.glade_file.get_widget('label2').set_markup(
+                              '<i>%s</i>' % markup_escape_text(_('Webradios')))
+
+        self.gst.playpause(url)
 
     def current_playing_file(self, data):
         """Update the current-playing file in `datadir`."""

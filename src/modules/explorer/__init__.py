@@ -56,7 +56,6 @@ class Explorer:
         def save_config(args):
             """Load the configuration interface."""
             self.cfg.save_config(args)
-            self.view.reload_config(self.get_configuration())
 
         # Connect to Bluemindo's signals
         self.extensions.connect('OnBluemindoStarted', launch_explorer)

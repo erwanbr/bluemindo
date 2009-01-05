@@ -21,7 +21,7 @@ from os.path import isfile, join
 
 from modules.explorer.playlist import Playlist
 from modules.explorer.views import (full, normal, basic, lightweight,
-                                    playlists)
+                                    playlists, webradios)
 
 from common.config import ConfigLoader
 
@@ -51,6 +51,13 @@ class Views:
         self.glade_file.get_widget('frame4').hide()
         self.glade_file.get_widget('scrolledwindow1').hide()
         self.glade_file.get_widget('scrolledwindow7').hide()
+        self.glade_file.get_widget('scrolledwindow10').hide()
+        self.glade_file.get_widget('scrolledwindow11').hide()
+        self.glade_file.get_widget('toolbar6').hide()
+
+        # Hide the playlist's widgets
+        glade_file.get_widget('scrolledwindow3').hide()
+        glade_file.get_widget('toolbar4').hide()
 
         # Show a message if no music folder selected
         if self.config['folder'] == '':
@@ -73,8 +80,15 @@ class Views:
     def reload_config(self, newconf):
         """This function sends new config parameters."""
         # We need to change the view mode
-        Views(self.glade_file, newconf, newconf['mode'])
+        if self.config['mode'] != newconf['mode']:
+            Views(self.glade_file, newconf, newconf['mode'])
 
         # And we need to show/hide columns in the playlist
         playlist = Playlist(self.glade_file, newconf, self.userconf)
         playlist.update_columns(newconf['columns'])
+
+        # Hide playlist if view mode is webradios
+        if newconf['mode'] == 'webradios':
+            self.glade_file.get_widget('vpaned1').hide()
+            self.glade_file.get_widget('scrolledwindow3').hide()
+            self.glade_file.get_widget('toolbar4').hide()

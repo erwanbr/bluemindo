@@ -88,9 +88,13 @@ class ExtensionsLoader(object):
             'OnPlayPressedWithoutQueue': list(),
             # When play is pressed with an empty playlist
 
-            'OnPlayNewSong': list() 
+            'OnPlayNewSong': list(),
             # When a new song have to be launched
             # (title, artist, album, comment, genre, year, track, length, file)
+
+            'OnPlayNewRadio': list()
+            # When a new radio have to be launched
+            # (title, url)
         }
 
         # Starting

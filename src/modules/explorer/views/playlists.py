@@ -27,7 +27,7 @@ from gtk import (ListStore, TreeViewColumn, CellRendererPixbuf, STOCK_ABOUT,
                  STOCK_OPEN, STOCK_SAVE_AS)
 from gtk.glade import XML as glade_XML
 from random import randint
-from os.path import join
+from os.path import join, exists
 import tagpy
 
 from common.statistics import Statistics
@@ -134,6 +134,7 @@ class View:
             if not iter_:
                 return
 
+            self.playlist.clear_playlist(None)
             songs = []
 
             if pltype == 'a':
@@ -175,8 +176,8 @@ class View:
                         songs.append(songs_list[randid][8])
             else:
                 # Saved playlist
-                name = mod.get_value(iter_, 0)
-                songs = playlists_management.load_playlist(name)
+                pls = mod.get_value(iter_, 0)
+                songs = playlists_management.load_playlist(pls)
 
             # Get audio tags
             new_playlist = []
@@ -184,25 +185,26 @@ class View:
                 if type(song) == tuple:
                     song = song[0]
 
-                tagpy_file = tagpy.FileRef(str(song))
-                tags = tagpy_file.tag()
-                audio = tagpy_file.audioProperties()
+                if exists(song):
+                    tagpy_file = tagpy.FileRef(str(song))
+                    tags = tagpy_file.tag()
+                    audio = tagpy_file.audioProperties()
 
-                title = tags.title
-                artist = tags.artist
-                album = tags.album
-                comment = tags.comment
-                genre = tags.genre
-                year = tags.year
-                track = tags.track
-                length = audio.length
+                    title = tags.title
+                    artist = tags.artist
+                    album = tags.album
+                    comment = tags.comment
+                    genre = tags.genre
+                    year = tags.year
+                    track = tags.track
+                    length = audio.length
 
-                new_playlist.append((title, artist, album, comment,
-                                     genre, year, track, length, song))
+                    new_playlist.append((title, artist, album, comment,
+                                         genre, year, track, length, song))
 
-            # Add songs to playlist
-            self.playlist.clear_playlist(None)
-            self.playlist.add_songs(new_playlist, False)
+            if len(new_playlist) > 0:
+                # Add songs to playlist
+                self.playlist.add_songs(new_playlist, False, pls)
 
     def add_playlist(self, widget, treestore):
         """Create a new playlist."""

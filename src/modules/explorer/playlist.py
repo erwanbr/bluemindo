@@ -16,13 +16,16 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 from gettext import gettext as _
+from os.path import join
 from random import shuffle as random_shuffle
 from ConfigParser import ConfigParser, NoSectionError
 from gobject import (TYPE_STRING as gString, markup_escape_text)
+from gtk.glade import XML as glade_XML
 from gtk import (ListStore, TreeViewColumn, CellRendererText,
-                 TREE_VIEW_COLUMN_FIXED)
+                 TREE_VIEW_COLUMN_FIXED, MenuItem)
 
 from common.functions import Functions
+from common.playlists import Playlists
 
 from modules.explorer import viewscommon
 unescape = viewscommon.unescape
@@ -53,6 +56,7 @@ class Playlist(object):
         self.extensions = self.config['__extensions']
 
         self.functions = Functions()
+        self.playlists_management = Playlists()
         self.column_status = {0: True, 1: True, 2: True,
                               3: True, 4: True, 5: True,
                               6: True, 7: True
@@ -67,6 +71,10 @@ class Playlist(object):
         playlist_win_tree = self.glade_file.get_widget('treeview2')
         playlist_win_tree.set_rules_hint(True)
         playlist_win_tree.connect('row-activated', self.load_song)
+
+        # Right click context menu
+        playlist_win_tree.connect('button-release-event', self.context_menu,
+                                  playlist_win_tree.get_selection())
 
         # Create the TreeStore
         self.liststore = ListStore(gString, gString, gString, gString, gString,
@@ -217,6 +225,7 @@ class Playlist(object):
     def clear_playlist(self, widget):
         """This function clears all songs in the playlist."""
         self.liststore.clear()
+        self.named_playlist = None
 
     def shuffle_playlist(self, widget):
         """This function shuffles all songs in the playlist."""
@@ -280,13 +289,74 @@ class Playlist(object):
         for sg in songs:
             self.liststore.append(sg)
 
+    def context_menu(self, widget, event, selection):
+        """Generate the right click context menu on the playlist."""
+        if event.button == 3:
+            (mod, iter_) = selection.get_selected()
+
+            if iter_:
+                # A song is selected
+                infos = eval(unescape(mod.get_value(iter_, 8)))
+                filename = infos[8]
+
+                def get_lyrics(widget):
+                    """Show lyrics of the song."""
+                    print 'not-yet-implemented' # TODO
+
+                def edit_song(widget):
+                    """Edit song's datas."""
+                    print 'not-yet-implemented' # TODO
+
+                def remove_item(widget):
+                    """Remove a song from the playlist."""
+                    if (self.named_playlist is not None and self.named_playlist
+                        not in ('s50', 's100', 'a10', 'r50', 'r100')):
+                        self.playlists_management.remove_item_from_playlist(
+                                                 filename, self.named_playlist)
+
+                    del mod[iter_]
+
+                def insert_in_playlist(widget, playlist_name):
+                    """This function adds an item to a playlist."""
+                    self.playlists_management.add_item_to_playlist(
+                                              filename, playlist_name)
+
+                widgets = glade_XML(join(self.functions.datadir, 'glade',
+                          'playlistmenu.glade'), 'menu1', domain='bluemindo')
+
+                menu = widgets.get_widget('menu1')
+                menu.attach_to_widget(widget, None)
+                menu.show_all()
+                menu.popup(None, None, None, event.button, event.time)
+
+                widgets.get_widget('menu-play').connect('activate',
+                                                         self.load_song,
+                                                         None, None)
+
+                widgets.get_widget('menu-playlist-remove').connect('activate',
+                                                                   remove_item)
+
+                widgets.get_widget('menu-playlist-lyrics').connect('activate',
+                                                                    get_lyrics)
+
+                widgets.get_widget('menu-playlist-edit').connect('activate',
+                                                                  edit_song)
+
+                playlist_menu = widgets.get_widget('menu-playlist-add_menu')
+                for plist in self.playlists_management.get_playlists_list():
+                    menu_item = MenuItem(label=plist, use_underline=False)
+                    menu_item.connect('activate', insert_in_playlist, plist)
+
+                    playlist_menu.append(menu_item)
+                    menu_item.show()
+
     def song_already_in(self, song):
         """Return TRUE if the song is already in the playlist."""
         for sg in self.liststore:
             if eval(unescape(sg[8])) == song:
                 return True
 
-    def add_songs(self, songs, orderise=True):
+    def add_songs(self, songs, orderise=True, named_playlist=None):
         """This function add a list of songs in the playlist."""
         def add_zero(userdata):
             if userdata.isdigit():
@@ -328,6 +398,11 @@ class Playlist(object):
 
         for song in ordered_songs:
             self.liststore.append(song)
+
+        if named_playlist is not None:
+            self.named_playlist = named_playlist
+        else:
+            self.named_playlist = None
 
         if n_occurs > 0:
             stbar.push(0, _('Added %(nbsongs)u songs (%(totalength)s).') % {

@@ -8,7 +8,7 @@
     <child>
       <widget class="GtkImageMenuItem" id="menu-play">
         <property name="visible">True</property>
-        <property name="label" translatable="yes">Play this now</property>
+        <property name="label" translatable="yes">Play now</property>
         <property name="use_underline">True</property>
         <child internal-child="image">
           <widget class="GtkImage" id="image1">
@@ -27,8 +27,13 @@
     <child>
       <widget class="GtkImageMenuItem" id="menu-playlist-add">
         <property name="visible">True</property>
-        <property name="label" translatable="yes">Add to saved playlist</property>
+        <property name="label" translatable="yes">Add to playlist</property>
         <property name="use_underline">True</property>
+        <child>
+          <widget class="GtkMenu" id="menu-playlist-add_menu">
+            <property name="visible">True</property>
+          </widget>
+        </child>
         <child internal-child="image">
           <widget class="GtkImage" id="image2">
             <property name="visible">True</property>
@@ -53,7 +58,12 @@
       </widget>
     </child>
     <child>
-      <widget class="GtkImageMenuItem" id="menui-playlist-lyrics">
+      <widget class="GtkSeparatorMenuItem" id="separator3">
+        <property name="visible">True</property>
+      </widget>
+    </child>
+    <child>
+      <widget class="GtkImageMenuItem" id="menu-playlist-lyrics">
         <property name="visible">True</property>
         <property name="label" translatable="yes">Show lyrics</property>
         <property name="use_underline">True</property>
@@ -61,6 +71,21 @@
           <widget class="GtkImage" id="menu-item-image5">
             <property name="visible">True</property>
             <property name="stock">gtk-justify-fill</property>
+            <property name="icon_size">1</property>
+          </widget>
+        </child>
+      </widget>
+    </child>
+    <child>
+      <widget class="GtkImageMenuItem" id="menu-playlist-edit">
+        <property name="visible">True</property>
+        <property name="label" translatable="yes">Edit song's datas</property>
+        <property name="use_underline">True</property>
+        <child internal-child="image">
+          <widget class="GtkImage" id="menu-item-image6">
+            <property name="visible">True</property>
+            <property name="stock">gtk-edit</property>
+            <property name="icon_size">1</property>
           </widget>
         </child>
       </widget>

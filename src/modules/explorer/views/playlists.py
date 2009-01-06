@@ -26,14 +26,17 @@ from gtk import (ListStore, TreeViewColumn, CellRendererPixbuf, STOCK_ABOUT,
                  FILE_CHOOSER_ACTION_OPEN, FILE_CHOOSER_ACTION_SAVE,
                  STOCK_OPEN, STOCK_SAVE_AS)
 from gtk.glade import XML as glade_XML
+from random import randint
 from os.path import join
 import tagpy
 
+from common.statistics import Statistics
 from common.functions import Functions
 from common.playlists import Playlists
 playlists_management = Playlists()
 
 from modules.explorer.playlist import Playlist
+from modules.explorer.musicdb import MusicDatabase
 
 class View:
     ref = None
@@ -52,6 +55,8 @@ class View:
         self.userconf = userconf
 
         self.functions = Functions()
+        self.statistics = Statistics()
+        self.musicdb = MusicDatabase(self.config, None)
 
         # Show widgets
         self.glade_file.get_widget('vbox2').show()
@@ -129,36 +134,75 @@ class View:
             if not iter_:
                 return
 
+            songs = []
+
             if pltype == 'a':
                 # Automatic playlist
-                print 'not-yet-implemented'
+                pls = mod.get_value(iter_, 2)
+                songs_list = self.musicdb.load()
+
+                if pls == 's50':
+                    # Top 50 songs
+                    songs = self.statistics.get_top()
+                elif pls == 's100':
+                    # Top 100 songs
+                    songs = self.statistics.get_top('filename', 100)
+                elif pls == 'a10':
+                    # Top 10 albums
+                    albums = self.statistics.get_top('album', 10)
+
+                    for album in albums:
+                        for sg in songs_list:
+                            if sg[2] == album[0]:
+                                songs.append(sg[8])
+                elif pls in ('r50', 'r100'):
+                    # Random playlists
+
+                    if pls == 'r50':
+                        # Random 50 songs
+                        maxsongs = 50
+                    elif pls == 'r100':
+                        # Random 100 songs
+                        maxsongs = 100
+
+                    randoms = []
+                    i = 0
+                    while i <= maxsongs:
+                        randoms.append(randint(0, len(songs_list)))
+                        i += 1
+
+                    for randid in randoms:
+                        songs.append(songs_list[randid][8])
             else:
                 # Saved playlist
                 name = mod.get_value(iter_, 0)
                 songs = playlists_management.load_playlist(name)
 
-                # Get audio tags
-                new_playlist = []
-                for song in songs:
-                    tagpy_file = tagpy.FileRef(song)
-                    tags = tagpy_file.tag()
-                    audio = tagpy_file.audioProperties()
+            # Get audio tags
+            new_playlist = []
+            for song in songs:
+                if type(song) == tuple:
+                    song = song[0]
 
-                    title = tags.title
-                    artist = tags.artist
-                    album = tags.album
-                    comment = tags.comment
-                    genre = tags.genre
-                    year = tags.year
-                    track = tags.track
-                    length = audio.length
+                tagpy_file = tagpy.FileRef(str(song))
+                tags = tagpy_file.tag()
+                audio = tagpy_file.audioProperties()
 
-                    new_playlist.append((title, artist, album, comment,
-                                         genre, year, track, length, song))
+                title = tags.title
+                artist = tags.artist
+                album = tags.album
+                comment = tags.comment
+                genre = tags.genre
+                year = tags.year
+                track = tags.track
+                length = audio.length
 
-                # Add songs to playlist
-                self.playlist.clear_playlist(None)
-                self.playlist.add_songs(new_playlist)
+                new_playlist.append((title, artist, album, comment,
+                                     genre, year, track, length, song))
+
+            # Add songs to playlist
+            self.playlist.clear_playlist(None)
+            self.playlist.add_songs(new_playlist, False)
 
     def add_playlist(self, widget, treestore):
         """Create a new playlist."""

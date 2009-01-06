@@ -15,10 +15,11 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
+from StringIO import StringIO
 from ConfigParser import ConfigParser
 from os.path import join, exists
 from os import makedirs, remove
-from re import findall as re_findall
+from re import compile as re_compile
 from base64 import b64decode
 from urllib2 import urlopen, Request, quote as urllib_quote, HTTPError
 from urllib import urlretrieve
@@ -108,6 +109,9 @@ class Amazon(WebServices):
                         '&SearchIndex=Music&AWSAccessKeyId=')
         self.api_ns = ('{http://webservices.amazon.com/AWSECommerceService/'
                        '2005-10-05}')
+        self.api_reg = re_compile('<noscript><div id="imageViewerDiv"><img '
+                                 'src="(.*?)" id="prodImage" /></div>'
+                                 '</noscript>')
 
     def get_album_picture(self, artist_name, album_name):
         """Get a picture for an album."""
@@ -136,10 +140,8 @@ class Amazon(WebServices):
                            '/%s' % album_id)
 
                     html = self.get_html(url)
-                    image = ('<noscript><div id="imageViewerDiv"><img '
-                             'src="(.*?)" id="prodImage" /></div></noscript>')
 
-                    for img in re_findall(image, html):
+                    for img in self.api_reg.findall(html):
                         urlretrieve(img, album_file)
                         return img
             except HTTPError:
@@ -187,21 +189,12 @@ class Shoutcast(WebServices):
     def get_file_in_pls(self, pls):
         """Get the first file to load in the shoutcast playlist."""
         content = self.get_html(pls)
-        temp_file = '/tmp/playlist-bluemindo'
-        if exists(temp_file):
-            remove(temp_file)
-
-        # Add the content in the file
-        temp = open(temp_file, 'w')
-        temp.write(content)
-        temp.close()
+        output = StringIO(content)
 
         # Parse the content
-        temp = open(temp_file, 'r')
         configparser = ConfigParser()
-        configparser.read(temp_file)
+        configparser.readfp(output, None)
         file_url = configparser.get('playlist', 'File1')
-        temp.close()
 
-        remove(temp_file)
+        output.close()
         return file_url

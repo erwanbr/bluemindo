@@ -26,6 +26,7 @@ from os.path import join, isfile
 from shutil import copyfile
 from gst import QueryError as gst_QueryError
 
+from common.statistics import Statistics
 from common.functions import Functions
 from common.config import ConfigLoader
 from media.gstreamer import GStreamer
@@ -41,6 +42,7 @@ class PlayerGUI:
         self.functions = Functions()
         self.gst = GStreamer()
         self.new_album_state = None
+        self.statistics = Statistics()
 
         self.glade_file.get_widget('toolbar2').hide()
         self.repeat = self.glade_file.get_widget('tool-repeat')
@@ -299,7 +301,14 @@ class PlayerGUI:
         length = self.functions.human_length(song[7])
 
         # Start playing the song
+        cur = self.gst.getnow()
         self.gst.playpause(song[8])
+
+        if cur != self.gst.getnow():
+            # Update statistics
+            self.statistics.set_stats_for_song(song[8], None)
+            self.statistics.set_stats_for_artist(artist, None)
+            self.statistics.set_stats_for_album(album, None)
 
         # Update GUI
         self.glade_file.get_widget('toolbar2').show()

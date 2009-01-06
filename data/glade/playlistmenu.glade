@@ -29,29 +29,6 @@
         <property name="visible">True</property>
         <property name="label" translatable="yes">Add to saved playlist</property>
         <property name="use_underline">True</property>
-        <child>
-          <widget class="GtkMenu" id="menu-playlist-add_menu">
-            <child>
-              <widget class="GtkImageMenuItem" id="menu-playlist-new">
-                <property name="visible">True</property>
-                <property name="label" translatable="yes">New playlist</property>
-                <property name="use_underline">True</property>
-                <child internal-child="image">
-                  <widget class="GtkImage" id="image3">
-                    <property name="visible">True</property>
-                    <property name="stock">gtk-new</property>
-                    <property name="icon_size">1</property>
-                  </widget>
-                </child>
-              </widget>
-            </child>
-            <child>
-              <widget class="GtkSeparatorMenuItem" id="separator2">
-                <property name="visible">True</property>
-              </widget>
-            </child>
-          </widget>
-        </child>
         <child internal-child="image">
           <widget class="GtkImage" id="image2">
             <property name="visible">True</property>
@@ -71,6 +48,19 @@
             <property name="visible">True</property>
             <property name="stock">gtk-delete</property>
             <property name="icon_size">1</property>
+          </widget>
+        </child>
+      </widget>
+    </child>
+    <child>
+      <widget class="GtkImageMenuItem" id="menui-playlist-lyrics">
+        <property name="visible">True</property>
+        <property name="label" translatable="yes">Show lyrics</property>
+        <property name="use_underline">True</property>
+        <child internal-child="image">
+          <widget class="GtkImage" id="menu-item-image5">
+            <property name="visible">True</property>
+            <property name="stock">gtk-justify-fill</property>
           </widget>
         </child>
       </widget>

@@ -31,6 +31,8 @@ class MusicDatabase:
         self.pbar = pbar
         self.confl = ConfigLoader()
 
+        self.stored_result = []
+
     def do_scan(self):
         """This function scan the music directory."""
         songs = list()
@@ -78,12 +80,16 @@ class MusicDatabase:
     def scan(self):
         self.do_scan()
 
-    def load(self):
-        # Load the songs
-        sqlite = SQLite()
-        cursor = sqlite.execute('select * from songs order by artist, album, '
-                                'title')
-        songs = cursor.fetchall()
-        sqlite.close()
+    def load(self, force_reload=False):
+        if not force_reload and len(self.stored_result) > 0:
+            # Return the already loaded songs
+            return self.stored_result
+        else:
+            # Load the songs
+            sqlite = SQLite()
+            cursor = sqlite.execute('select * from songs order by '
+                                    'artist, album, title')
+            songs = cursor.fetchall()
+            sqlite.close()
 
-        return songs
+            return songs

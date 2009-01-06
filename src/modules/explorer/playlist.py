@@ -286,7 +286,7 @@ class Playlist(object):
             if eval(unescape(sg[8])) == song:
                 return True
 
-    def add_songs(self, songs):
+    def add_songs(self, songs, orderise=True):
         """This function add a list of songs in the playlist."""
         def add_zero(userdata):
             if userdata.isdigit():
@@ -322,8 +322,9 @@ class Playlist(object):
                 n_length += song[7]
                 n_occurs += 1
 
-        ordered_songs.sort(lambda x,y:cmp(x[0], y[0]))
-        ordered_songs.sort(lambda x,y:cmp(x[3], y[3]))
+        if orderise:
+            ordered_songs.sort(lambda x,y:cmp(x[0], y[0]))
+            ordered_songs.sort(lambda x,y:cmp(x[3], y[3]))
 
         for song in ordered_songs:
             self.liststore.append(song)

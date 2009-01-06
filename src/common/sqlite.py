@@ -61,7 +61,7 @@ class SQLite(object):
             self.execute('create table stats_albums ( '
                          'album text, tracks integer )')
 
-            self.execute('create table stats_artist ( '
+            self.execute('create table stats_artists ( '
                          'artist text, tracks integer )')
 
             self.execute('create table radios ( '

@@ -1,7 +1,8 @@
 Depends:
  * python              http://www.python.org
+ * python-eggtrayicon  
  * python-gtk2         http://www.pygtk.org
- * python-glade2                    
+ * python-glade2       
  * python-gst0.10      http://gstreamer.freedesktop.org/modules/gst-python.html
  * python-tagpy        http://news.tiker.net/software/tagpy
 

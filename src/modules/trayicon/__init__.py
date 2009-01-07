@@ -1,94 +1,138 @@
 # -*- coding: utf-8 -*-
 
-#  Bluemindo (Base modules)
-#  trayicon.py
+# Bluemindo: A really simple but powerful audio player in Python/PyGTK.
+# Copyright (C) 2007-2009  Erwan Briand
 
-#    Bluemindo: A really simple but powerful audio player in Python/PyGTK.
-#    Copyright (C) 2007-2008  Erwan Briand
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation version 3 of the License.
 
-#    This program is free software: you can redistribute it and/or modify
-#    it under the terms of the GNU General Public License as published by
-#    the Free Software Foundation version 3 of the License.
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
 
-#    This program is distributed in the hope that it will be useful,
-#    but WITHOUT ANY WARRANTY; without even the implied warranty of
-#    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-#    GNU General Public License for more details.
-
-#    You should have received a copy of the GNU General Public License
-#    along with this program.  If not, see <http://www.gnu.org/licenses/>.
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 from gettext import gettext as _
 from gtk.glade import XML as glade_XML
-from gtk import status_icon_new_from_file
+from gtk.gdk import POINTER_MOTION_MASK, pixbuf_new_from_file, INTERP_BILINEAR
+from gtk import STOCK_INFO, EventBox, Image
+from egg.trayicon import TrayIcon
+from os.path import join
+from os import getcwd
 
+from media.gstreamer import GStreamer
 from common.functions import Functions
+functions = Functions()
 
 class Trayicon:
-    def __init__(self, module):   
+    def __init__(self, extensionsloader):
+        self.extensions = extensionsloader
         self.module = {'name': 'Trayicon',
-                       'logo': None,
+                       'logo': STOCK_INFO,
                        'configurable': False}
-                          
-        self.instance_module = module
 
-        module.connect('OnBluemindoStarted', self.loadmodule)
-        module.connect('OnBluemindoWindowClosed', self.on_window_close)
-        
-        self.functions = Functions()
+    def start_module(self):
+        """This function starts the module."""
 
-    def loadmodule(self, glade):
-        # Add Bluemindo's icon to the tray
-        self.window = glade.get_widget('window1')
-    
-        gti = status_icon_new_from_file(
-              self.functions.datadir + '/image/logo_head_small.png')
-        gti.set_tooltip(_('Bluemindo music player'))
-        gti.connect('popup-menu', self.tray_icon_menu)
-        gti.connect('activate', self.tray_icon_click)
-        
-        self.instance_module.load_event('OnStatusIconAnswer', gti)
+        def start_bluemindo(glade):
+            self.window = glade.get_widget('window1')
+            default = join(functions.datadir, 'image', 'logo_head_small.png')
+
+            self.tray = TrayIcon('Bluemindo')
+            ebox = EventBox()
+            ebox.set_visible_window(False)
+            ebox.set_events(POINTER_MOTION_MASK)
+            ebox.connect('button-press-event', self.on_clicked)
+            ebox.connect('motion-notify-event', self.on_tray_motion)
+
+            self.tray_icon = Image()
+            pixbuf = pixbuf_new_from_file(default)
+            pixbuf = pixbuf.scale_simple(20, 20, INTERP_BILINEAR)
+            self.tray_icon.set_from_pixbuf(pixbuf)
+            self.tray.set_tooltip_text(_('Bluemindo music player'))
+
+            ebox.add(self.tray_icon)
+            self.tray.add(ebox)
+            self.tray.show_all()
+
+        # Connect to Bluemindo's signals
+        self.extensions.connect('OnBluemindoStarted', start_bluemindo)
+        self.extensions.connect('OnBluemindoWindowClosed', self.hideshow)
+        self.extensions.connect('OnStopPressed', self.handler_stop)
+        self.extensions.connect('OnPlayPressed', self.handler_play)
+        self.extensions.connect('OnPlayNewSong', self.handler_play)
 
     def hideshow(self):
-        # Hide or show Bluemindo's main window
+        """Hide or show Bluemindo's main window."""
         if self.window.get_properties('visible')[0]:
-            self.functions.close_bluemindo(self.window, False)
+            functions.close_bluemindo(self.window, False)
             self.window.hide()
         elif not self.window.get_properties('visible')[0]:
             self.window.show()
-            self.functions.open_bluemindo(self.window)
+            functions.open_bluemindo(self.window)
 
-    def tray_icon_click(self, status_icon):
-        self.hideshow()
+    def on_clicked(self, widget, event):
+        if event.button == 1:
+            # Left button: hide/show
+            self.hideshow()
+        elif event.button == 3:
+            # Functions for the right click context menu
+            def tray_window(widget):
+                """Hide or show the window."""
+                self.hideshow()
 
-    def on_window_close(self):
-        self.hideshow()
+            def tray_quit(widget):
+                """Quit Bluemindo. :'("""
+                self.extensions.load_event('OnBluemindoQuitted')
+                functions.close_bluemindo(self.window)
 
-    def on_quit_activate(self, widget):
-        # Quit Bluemindo :'(
-        self.instance_module.load_event('OnBluemindoQuitted')
-        self.functions.close_bluemindo(self.window)
-        
-    def tray_icon_menu(self, status_icon, button, activate_time):
-        # Create the right-click menu on the trayicon
-        widget = glade_XML('modules/trayicon/traycontext.glade', 'menu1',
-                           domain='bluemindo')
-        widget.get_widget('menu1').popup(None, None, None, button,
-                                         activate_time)
-        widget.get_widget('tray-bluemindo').connect('activate',
-                                                    self.tray_icon_click)
-        widget.get_widget('tray-quit').connect('activate',
-                                               self.on_quit_activate)
-        
-        widget.get_widget('menu-play').connect('activate', self.on_play)
-        widget.get_widget('menu-previous').connect('activate', self.on_previous)
-        widget.get_widget('menu-next').connect('activate', self.on_next)
+            def tray_play(widget):
+                """Load the Play button."""
+                self.extensions.load_event('OnPlayPressed')
 
-    def on_play(self, wdg):
-        self.instance_module.load_event('OnPlayPressed')
+            def tray_next(widget):
+                """Load the next button."""
+                self.extensions.load_event('OnNextPressed')
 
-    def on_previous(self, wdg):
-        self.instance_module.load_event('OnPreviousPressed')
+            def tray_previous(widget):
+                """Load the Previous button."""
+                self.extensions.load_event('OnPreviousPressed')
 
-    def on_next(self, wdg):
-        self.instance_module.load_event('OnNextPressed')
+            # Right button: context menu
+            wdg = glade_XML(join(getcwd(), 'modules', 'trayicon',
+                     'traycontext.glade'), 'menu1', domain='bluemindo')
+            wdg.get_widget('menu1').popup(None, None, None, 0, 0)
+
+            wdg.get_widget('tray-bluemindo').connect('activate', tray_window)
+            wdg.get_widget('tray-quit').connect('activate', tray_quit)
+            wdg.get_widget('menu-play').connect('activate', tray_play)
+            wdg.get_widget('menu-previous').connect('activate', tray_previous)
+            wdg.get_widget('menu-next').connect('activate', tray_next)
+
+    def on_tray_motion(self, widget, event):
+        """The tray is focused by the mouse: show current song if any."""
+        self.extensions.load_event('OnNotificationRequest')
+
+    def handler_stop(self):
+        """Updates the status icon when we stop our music."""
+        self._set_icon('stop')
+
+    def handler_play(self, song=None):
+        """Updates the status icon when we play or pause our music."""
+        gst = GStreamer()
+        cur = gst.getstatus()
+
+        if cur == 'PAUSED':
+            self._set_icon('pause')
+        else:
+            self._set_icon('play')
+
+    def _set_icon(self, what):
+        wtf = join(functions.datadir, 'image', 'logo_head_small_%s.png' % what)
+
+        pixbuf = pixbuf_new_from_file(wtf)
+        pixbuf = pixbuf.scale_simple(20, 20, INTERP_BILINEAR)
+        self.tray_icon.set_from_pixbuf(pixbuf)

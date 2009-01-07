@@ -44,6 +44,9 @@ class ExtensionsLoader(object):
             'OnBluemindoQuitted': list(),
             # When Bluemindo is quitted
 
+            'OnNotificationRequest': list(),
+            # When we want to force desktop notification
+
             'OnMenuRefreshPressed': list(),
             # When database refresh is requested
             # glade

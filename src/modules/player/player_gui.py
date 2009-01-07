@@ -252,6 +252,13 @@ class PlayerGUI:
             song_data = eval(unescape(str(model[0][8])))
             extensions.load_event('OnPlayNewSong', song_data)
 
+        # Play button
+        tplay = self.glade_file.get_widget('tool-play')
+        if self.gst.getstatus() == 'PAUSED':
+            tplay.set_stock_id(STOCK_MEDIA_PLAY)
+        else:
+            tplay.set_stock_id(STOCK_MEDIA_PAUSE)
+
     def handler_next(self):
         """This is the handler for the OnNextPressed signal."""
         cur = self.gst.getnow()
@@ -312,7 +319,6 @@ class PlayerGUI:
 
         # Update GUI
         self.glade_file.get_widget('toolbar2').show()
-        self.glade_file.get_widget('tool-play').set_stock_id(STOCK_MEDIA_PAUSE)
         self.glade_file.get_widget('label1').set_markup(
                                    '<b>%s</b>' % markup_escape_text(title))
         self.glade_file.get_widget('label2').set_markup(
@@ -320,6 +326,13 @@ class PlayerGUI:
         self.glade_file.get_widget('label3').set_text(album)
         self.glade_file.get_widget('label5').set_text('00:00')
         self.glade_file.get_widget('label6').set_text(' - ' + length)
+
+        # Play button
+        tplay = self.glade_file.get_widget('tool-play')
+        if self.gst.getstatus() == 'PAUSED':
+            tplay.set_stock_id(STOCK_MEDIA_PLAY)
+        else:
+            tplay.set_stock_id(STOCK_MEDIA_PAUSE)
 
         # Timer
         timeout_add(500, self.scale_timer)

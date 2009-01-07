@@ -47,6 +47,9 @@ class ExtensionsLoader(object):
             'OnNotificationRequest': list(),
             # When we want to force desktop notification
 
+            'OnTrayIconAnswer': list(),
+            # Send the trayicon object
+
             'OnMenuRefreshPressed': list(),
             # When database refresh is requested
             # glade
@@ -67,10 +70,6 @@ class ExtensionsLoader(object):
             'OnModuleConfigurationSave': list(),
             # When: Exit from module's configuration
             # module
-
-            'OnStatusIconAnswer': list(),
-            # We send the gtk.StatusIcon
-            # status_icon_id
 
             'OnPlaylistRequested': list(),
             # When we open a playlist

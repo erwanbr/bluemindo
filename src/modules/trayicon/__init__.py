@@ -16,6 +16,7 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 from gettext import gettext as _
+from gobject import timeout_add
 from gtk.glade import XML as glade_XML
 from gtk.gdk import POINTER_MOTION_MASK, pixbuf_new_from_file, INTERP_BILINEAR
 from gtk import STOCK_INFO, EventBox, Image
@@ -46,17 +47,20 @@ class Trayicon:
             ebox.set_visible_window(False)
             ebox.set_events(POINTER_MOTION_MASK)
             ebox.connect('button-press-event', self.on_clicked)
-            ebox.connect('motion-notify-event', self.on_tray_motion)
+            ebox.connect('enter-notify-event', self.on_tray_enter)
+            ebox.connect('leave-notify-event', self.on_tray_leave)
 
             self.tray_icon = Image()
             pixbuf = pixbuf_new_from_file(default)
             pixbuf = pixbuf.scale_simple(20, 20, INTERP_BILINEAR)
             self.tray_icon.set_from_pixbuf(pixbuf)
-            self.tray.set_tooltip_text(_('Bluemindo music player'))
 
             ebox.add(self.tray_icon)
             self.tray.add(ebox)
             self.tray.show_all()
+
+            self.extensions.load_event('OnTrayIconAnswer', self.tray)
+            self.is_the_cursor_on_tray = False
 
         # Connect to Bluemindo's signals
         self.extensions.connect('OnBluemindoStarted', start_bluemindo)
@@ -112,9 +116,18 @@ class Trayicon:
             wdg.get_widget('menu-previous').connect('activate', tray_previous)
             wdg.get_widget('menu-next').connect('activate', tray_next)
 
-    def on_tray_motion(self, widget, event):
+    def on_tray_enter(self, widget, event):
         """The tray is focused by the mouse: show current song if any."""
-        self.extensions.load_event('OnNotificationRequest')
+        def show_notif():
+            print 'ok', self.is_the_cursor_on_tray
+            if self.is_the_cursor_on_tray:
+                self.extensions.load_event('OnNotificationRequest')
+
+        self.is_the_cursor_on_tray = True
+        timeout_add(2000, show_notif)
+
+    def on_tray_leave(self, widget, event):
+        self.is_the_cursor_on_tray = False
 
     def handler_stop(self):
         """Updates the status icon when we stop our music."""

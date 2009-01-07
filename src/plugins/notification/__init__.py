@@ -23,6 +23,7 @@ from os.path import join
 from common.config import ConfigLoader
 
 from plugins.notification.notify import Notify
+from plugins.notification.config import Config
 
 class Notification:
     def __init__(self, extensionsloader):
@@ -40,26 +41,34 @@ class Notification:
         name = self.plugin['name'].lower() + '.cfg'
         self.config = ConfigLoader()
         self.config_file = join(self.config.confdir, 'plugins', name)
-        self.data_dir = join(self.config.datadir, 'modules', 'player')
+        self.player_dir = join(self.config.datadir, 'modules', 'player')
 
         # Start notification agent
         config = self.get_configuration()
         self.notify = Notify(config)
 
-        print 'notif STARTED'
+        self.config_gui = Config(self.plugin, self.notify,
+                                 self.config_file,self.get_configuration)
 
-        """
-        self.extensions.connect('OnModuleConfiguration', self.loadconfig)
-        self.extensions.connect('OnModuleConfigurationSave', self.saveconfig)
-        self.extensions.connect('OnPlayNewSong', self.handler_play_new_song)
-        self.extensions.connect('OnStatusIconAnswer', self.handler_statusicon)
-        """
+        def loadconfig(args):
+            self.config_gui.configuration(args)
+
+        def saveconfig(args):
+            self.config_gui.save_config(args)
+
+        # Connect to Bluemindo's signals
+        self.extensions.connect('OnTrayIconAnswer', self.notify._get_tray)
+        self.extensions.connect('OnPlayNewSong', self.notify.load_new_song)
+        self.extensions.connect('OnNotificationRequest', self.notify.show)
+        self.extensions.connect('OnModuleConfiguration', loadconfig)
+        self.extensions.connect('OnModuleConfigurationSave', saveconfig)
 
     def stop_plugin(self):
-        print 'notif STOPPED'
+        self.notify._stop_plugin()
 
     def get_configuration(self):
         configparser = ConfigParser()
+        configparser.read(self.config_file)
         config = {}
 
         try:
@@ -75,11 +84,6 @@ class Notification:
             config['text'] = '<i>{artist}</i>\n{album}'
             config['timeout'] = 10000
 
+        config['__player-data'] = self.player_dir
+
         return config
-
-    def save_configuration(config):
-        for item in config:
-            print config[item] + ' → ' + item
-
-        config = self.get_configuration()
-        self.notify.reload_configuration(config)

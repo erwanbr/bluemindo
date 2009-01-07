@@ -15,7 +15,15 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
-from pynotify import (init as pynotify_init)
+from gobject import markup_escape_text as escape
+from gtk.gdk import pixbuf_new_from_file, INTERP_BILINEAR
+from gtk import STOCK_DIALOG_INFO
+from pynotify import init as pynotify_init, URGENCY_LOW, Notification
+from os.path import isfile, join
+
+from common.functions import Functions
+functions = Functions()
+hlength = functions.human_length
 
 class Notify:
     def __init__(self, config):   
@@ -23,7 +31,90 @@ class Notify:
 
         # Start pynotify
         self.notif = None
+        self.tray = None
         pynotify_init('bluemindo')
 
-    def reload_configuration(config):
-        self.config = config
+        # Fake stopped if plugin is desactivated during execution
+        self.is_activated = True
+
+    def _reload_conf(self, newconf):
+        """Reload the configuration of the plugin."""
+        del self.config
+        self.config = newconf
+
+    def _stop_plugin(self):
+        """Fake the unload of the plugin."""
+        self.is_activated = False
+
+    def _create_notification(self, title, text, icon):
+        """Create or update a notification and show it."""
+
+        # Quit if plugin has been desactivated
+        if not self.is_activated:
+            return
+
+        if self.notif:
+            if icon:
+                self.notif.update(title, text)
+            else:
+                self.notif.update(title, text, STOCK_DIALOG_INFO)
+        else:
+            if icon:
+                self.notif = Notification(title, text, None, self.tray)
+            else:
+                self.notif = Notification(title, text,
+                                          STOCK_DIALOG_INFO, self.tray)
+
+            self.notif.set_urgency(URGENCY_LOW)
+            self.notif.set_timeout(self.config['timeout'])
+
+        if icon:
+            self.notif.set_icon_from_pixbuf(icon)
+
+        self.notif.show()
+
+    def _get_tray(self, tray):
+        """Get the trayicon."""
+        self.tray = tray
+
+    def load_new_song(self, song):
+        """Handler for a new playing song."""
+        title = song[0]
+        artist = song[1]
+        album = song[2]
+        comment = song[3]
+        genre = song[4]
+        year = song[5]
+        track = song[6]
+        length = song[7]
+
+        def parse(string):
+            string = string.replace('{title}', escape(title))
+            string = string.replace('{artist}', escape(artist))
+            string = string.replace('{album}', escape(album))
+            string = string.replace('{comment}', escape(comment))
+            string = string.replace('{genre}', escape(genre))
+            string = string.replace('{year}', str(year))
+            string = string.replace('{track}', str(track))
+            string = string.replace('{length}', hlength(length))
+
+            return string
+
+        album_file = join(self.config['__player-data'], 'covers',
+                          functions.get_hash(album, artist))
+
+        if isfile(album_file):
+            icon = pixbuf_new_from_file(album_file)
+            icon = icon.scale_simple(50, 50, INTERP_BILINEAR)
+        else:
+            icon = None
+
+        notif_title = parse(self.config['title'])
+        notif_text = parse(self.config['text'])
+
+        self._create_notification(notif_title, notif_text, icon)
+
+    def show(self):
+        """Force notification."""
+        if self.notif is not None:
+            self.notif.show()

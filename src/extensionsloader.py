@@ -63,6 +63,10 @@ class ExtensionsLoader(object):
             'OnToolSaveLyricsPressed': list(),
             # When lyrics save button is pressed
 
+            'OnLyricsRequest': list(),
+            # When we whant to show the lyrics of a song
+            # (title, artist, album, comment, genre, year, track, length, file)
+
             'OnModuleConfiguration': list(),
             # When a module is waiting for configuration
             # (module, confglade)

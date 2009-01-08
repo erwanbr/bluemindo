@@ -1,271 +1,158 @@
 # -*- coding: utf-8 -*-
 
-#  Bluemindo (Base modules)
-#  lyrics.py
+# Bluemindo: A really simple but powerful audio player in Python/PyGTK.
+# Copyright (C) 2007-2009  Erwan Briand
 
-#    Bluemindo: A really simple but powerful audio player in Python/PyGTK.
-#    Copyright (C) 2007-2008  Erwan Briand
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation version 3 of the License.
 
-#    This program is free software: you can redistribute it and/or modify
-#    it under the terms of the GNU General Public License as published by
-#    the Free Software Foundation version 3 of the License.
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
 
-#    This program is distributed in the hope that it will be useful,
-#    but WITHOUT ANY WARRANTY; without even the implied warranty of
-#    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-#    GNU General Public License for more details.
-
-#    You should have received a copy of the GNU General Public License
-#    along with this program.  If not, see <http://www.gnu.org/licenses/>.
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 from gettext import gettext as _
-from threading import Thread as pythread
-from gobject import idle_add
-from os.path import join, isdir, isfile, expanduser
-from gtk import WRAP_WORD, STOCK_FILE, WIN_POS_CENTER_ALWAYS
-from gtk.glade import XML as glade_XML
-from os import makedirs, remove
-from urllib import urlopen as urllib_urlopen, quote as urllib_quote
-from re import findall as re_findall
-import ConfigParser
+from gtk import STOCK_FILE, WRAP_WORD
+from threading import Thread
+from ConfigParser import ConfigParser, NoSectionError
+from os.path import join
 
 from common.config import ConfigLoader
-from common.functions import Functions
+
+from modules.lyrics.config import Config
+from modules.lyrics.lyricsdownloader import LyricsDownloader
 
 class Lyrics:
-    def __init__(self, module):   
+    def __init__(self, extensionsloader):
+        self.extensions = extensionsloader
         self.module = {'name': 'Lyrics',
                        'logo': STOCK_FILE,
                        'configurable': True}
 
-        module.connect('OnBluemindoStarted', self.loadmodule)
-        module.connect('OnModuleConfiguration', self.loadconfig)
-        module.connect('OnModuleConfigurationSave', self.saveconfig)
-        module.connect('OnPlayNewSong', self.handler_play_new_song)
-        module.connect('OnToolLyricsPressed', self.hideorshow)
-        module.connect('OnToolReloadLyricsPressed', self.handler_reload_lyrics)
-        module.connect('OnToolSaveLyricsPressed', self.handler_save_lyrics)
-        
-        config = ConfigLoader()
-        self.module_conf = join(config.confdir, 'modules', 'lyrics')
-        if not isdir(self.module_conf):
-            makedirs(self.module_conf)
+    def start_module(self):
+        """This function starts the module."""
+        # Start configuration
+        name = self.module['name'].lower() + '.cfg'
+        self.config = ConfigLoader()
+        self.config_file = join(self.config.confdir, 'modules', name)
+        self.data_dir = join(self.config.datadir, 'modules', 'lyrics')
 
-        self.configfile = ConfigParser.ConfigParser()
-        self.configfile_ = self.module['name'] + '.cfg'
-
-        self.default_server = 'lyricwiki.org'
-        self.default_active = 'True'
-
-        if not isfile(join(self.module_conf, self.configfile_)):
-            self.write_default_config()
-
-        self.module_data = join(config.datadir, 'modules', 'lyrics')
-        if not isdir(self.module_data):
-            makedirs(self.module_data)
-
-        self.functions = Functions()
-
-    def loadmodule(self, glade):
-        self.glade = glade
-        self.lyrics_text = glade.get_widget('hbox3')
-        self.lyrics_tool = glade.get_widget('toolbar3')
-        
-        self.lyrics_text.hide()
-        self.lyrics_tool.hide()
-        
-        self.bluemindo = glade.get_widget('vpaned1')
-        self.toolbarplaylist = glade.get_widget('toolbar4')
-        self.state = 0
-
-    def hideorshow(self):
-        if self.state == 0:
-            self.state = 1
-            self.lyrics_text.show()
-            self.lyrics_tool.show()
-            self.bluemindo.hide()
-            self.toolbarplaylist.hide()
-
-        elif self.state == 1:
+        def open_bluemindo(glade):
+            """Bluemindo has been opened."""
             self.state = 0
-            self.lyrics_text.hide()
-            self.lyrics_tool.hide()
-            self.bluemindo.show()
-            self.toolbarplaylist.show()
+            self.glade = glade
+            self.current = None
 
-    def handler_play_new_song(self, song):
-        title = song[1]
-        artist = song[2]
-        pythread(None, self.download_lyrics, None, (title, artist), {}).start()
+            conf = self.get_configuration()
+            self.lcdown = LyricsDownloader(conf)
+            self.cfg = Config(self.module, self.lcdown,
+                              self.config_file, self.get_configuration)
 
-    def download_lyrics(self, title, artist):
-        self.configfile.read(join(self.module_conf, self.configfile_))
-        lyricsactive = self.configfile.get(self.module['name'], 'active')
-        lyricsserver = self.configfile.get(self.module['name'], 'server')
-        lyricsfile = join(self.module_data,
-                          self.functions.get_hash(title, artist) + '.lyrics')
+        def show_lyrics_for_song(song):
+            title = song[0]
+            artist = song[1]
+            self.current = (title, artist)
 
-        lyrics = None
+            thread = Thread(group=None, target=self.get_lyrics,
+                            name='lyrics', args=(title, artist))
+            thread.start()
 
-        if not isfile(lyricsfile) and lyricsactive == self.default_active:
-            if lyricsserver == 'lyricwiki.org':
-                artist.replace(' ', '_')
-                title.replace(' ', '_')
-                url = ("http://www.lyricwiki.org/%s:%s" %
-                       (urllib_quote(artist.encode('utf-8')), 
-                        urllib_quote(title.encode('utf-8'))))
+        def force_show_lyrics(song):
+            self.glade.get_widget('tool-lyrics').set_active(True)
 
-                page = urllib_urlopen(url).read(200000)
-                for lyrics in re_findall('(?s)<div id="lyric">(.*?)</div>',
-                                         page):
-                    lyrics = lyrics.replace('<br/>', '\n')
+        def configuration(args):
+            self.cfg.configuration(args)
 
-            elif lyricsserver == 'lyrc.com.ar':
-                url = (
-                    'http://lyrc.com.ar/en/tema1en.php?artist=%s&songname=%s' %
-                    (urllib_quote(artist.encode('utf-8')),
-                     urllib_quote(title.encode('utf-8'))))
-                page = urllib_urlopen(url).read(200000)
-                for lyrics in re_findall(
-                    '(?s)</script></td></tr></table>(.*?)<br><br><a href="',
-                    page):
-                    lyrics = lyrics.replace('<br />', '')
+        def save_config(args):
+            self.cfg.save_config(args)
 
-            elif lyricsserver == 'lyriki.com':
-                artist.replace(' ', '_')
-                title.replace(' ', '_')
-                url = ('http://www.lyriki.com/%s:%s' %
-                       (urllib_quote(artist.encode('utf-8')), 
-                        urllib_quote(title.encode('utf-8'))))
+        # Connect to Bluemindo's signals
+        self.extensions.connect('OnBluemindoStarted', open_bluemindo)
+        self.extensions.connect('OnPlayNewSong', show_lyrics_for_song)
+        self.extensions.connect('OnLyricsRequest', show_lyrics_for_song)
+        self.extensions.connect('OnLyricsRequest', force_show_lyrics)
+        self.extensions.connect('OnToolLyricsPressed', self.hideorshow)
+        self.extensions.connect('OnToolReloadLyricsPressed', self.reload_lyric)
+        self.extensions.connect('OnToolSaveLyricsPressed', self.save_lyric)
+        self.extensions.connect('OnModuleConfiguration', configuration)
+        self.extensions.connect('OnModuleConfigurationSave', save_config)
 
-                page = urllib_urlopen(url).read(200000)
-                for lyrics in re_findall('(?s)<p>(.*?)</p>', page):
-                    lyrics = lyrics.replace('<br />', '\n')
+    def get_configuration(self):
+        configparser = ConfigParser()
+        configparser.read(self.config_file)
+        config = {}
 
-            if not lyrics == None:
-                file_ = open(lyricsfile, 'w')
-                file_.write(lyrics)
-                file_.close()
+        try:
+            for item in configparser.items(self.module['name']):
+                try:
+                    value = int(item[1])
+                except ValueError:
+                    value = str(item[1])
 
-            else:
-                lyrics = _('Lyrics not found (for %(title)s - %(artist)s).' % {'title': title, 'artist': artist})
+                config[item[0]] = value
+        except NoSectionError:
+            config['server'] = 'lyricwiki.org'
+            config['active'] = True
 
-        elif isfile(lyricsfile) and lyricsactive == self.default_active:
-            file_ = open(lyricsfile)
-            lyrics = file_.read()
-            file_.close()
+        name = self.module['name'].lower() + '.cfg'
+        config['__config-file'] = self.config_file
+        config['__data-dir'] = self.data_dir
 
-        elif not lyricsactive == self.default_active:
-            lyrics = _('Lyrics retrieve disabled.')
+        return config
 
-        idle_add(self.show_lyrics, lyrics)
-
-    def show_lyrics(self, lyrics):
+    def get_lyrics(self, title, artist):
+        """Set the lyrics in the textview."""
         text = self.glade.get_widget('textview1')
         text.set_wrap_mode(WRAP_WORD)
         buffer_ = text.get_buffer()
+
+        buffer_.set_text(_('Downloading lyrics for %s - %s…') % self.current)
+
+        lyrics = self.lcdown.get_lyrics(title, artist)
+        if lyrics == '':
+            lyrics = _('No lyrics found for %s - %s!') % self.current
+
         buffer_.set_text(lyrics)
 
-    def handler_reload_lyrics(self):
-        title = unicode(self.glade.get_widget('label1').get_text())
-        artist = unicode(self.glade.get_widget('label2').get_text())
-        
-        if not title == '' and not artist == '':
-            lyricsfile = join(self.module_data,
-                              self.functions.get_hash(title, artist) + '.lyrics')
-        
-            if isfile(lyricsfile):
-                remove(lyricsfile)
+    def reload_lyric(self):
+        """Reload the current lyric."""
+        (title, artist) = self.current
+        self.current = (title, artist)
 
-            pythread(None, self.download_lyrics, None,
-                     (title, artist), {}).start()
-    
-    def handler_save_lyrics(self):
-        title = unicode(self.glade.get_widget('label1').get_text())
-        artist = unicode(self.glade.get_widget('label2').get_text())
-        
-        if not title == '' and not artist == '':
-            lyricsfile = join(self.module_data,
-                              self.functions.get_hash(title, artist) + '.lyrics')
-            text = self.glade.get_widget('textview1')
-            buffer_ = text.get_buffer()
-            lyrics = buffer_.get_text(buffer_.get_start_iter(),
-                                      buffer_.get_end_iter())
-            file_ = open(lyricsfile, 'w')
-            file_.write(lyrics)
-            file_.close()
+        thread = Thread(group=None, target=self.get_lyrics,
+                        name='lyrics', args=(title, artist))
+        thread.start()
 
-    # This function shows the configuration and interface
-    def loadconfig(self, (module, confglade)):
-        if module == self.module['name']:
-            # Load the glade and put the vertical box in the module's
-            # configuration one
-            self.conf_widgets = glade_XML('modules/lyrics/configuration.glade',
-                                          'vbox1', domain='bluemindo')
+    def save_lyric(self):
+        """Save the lyric (usefull if user has made corrections)."""
+        (title, artist) = self.current
 
-            hbox = confglade.get_widget('hbox1')
+        song_hash = functions.get_hash(title, artist)
+        lyrics_file = join(self.config['__data-dir'], '%s.lyrics' % song_hash)
 
-            try:
-                kids = hbox.get_children()
-                hbox.remove(kids[2])
-            except:
-                pass
+        text = self.glade.get_widget('textview1')
+        buffer_ = text.get_buffer()
+        lyrics = buffer_.get_text(buffer_.get_start_iter(),
+                                  buffer_.get_end_iter())
+        file_ = open(lyrics_file, 'w')
+        file_.write(lyrics)
+        file_.close()
 
-            hbox.add(self.conf_widgets.get_widget('vbox1'))
+    def hideorshow(self, song=None):
+        if self.state == 0:
+            self.state = 1
+            self.glade.get_widget('hbox3').show()
+            self.glade.get_widget('toolbar3').show()
+            self.glade.get_widget('vpaned1').hide()
+            self.glade.get_widget('toolbar4').hide()
 
-            try:
-                self.configfile.read(join(self.module_conf, self.configfile_))
-                form0 = self.configfile.get(self.module['name'], 'active')
-                form1 = self.configfile.get(self.module['name'], 'server')
-
-                file_exist = True
-            except:
-                file_exist = False
-
-            if file_exist:
-                combo = self.conf_widgets.get_widget('combobox1')
-                chkbox = self.conf_widgets.get_widget('checkbutton1')
-
-                if form1 == self.default_server:
-                    combo.set_active(0)
-                elif form1 == 'lyrc.com.ar':
-                    combo.set_active(1)
-                elif form1 == 'lyriki.com':
-                    combo.set_active(2)
-
-                if form0 == self.default_active:
-                    chkbox.set_active(True)
-
-    # This function saves the configuration
-    def saveconfig(self, extension):
-        if extension == self.module['name']:
-            try:
-                field0 = self.conf_widgets.get_widget('combobox1')
-                field1 = self.conf_widgets.get_widget('checkbutton1')
-                widgets_retrieved = True
-            except:
-                widgets_retrieved = False
-
-            if widgets_retrieved:
-                try:
-                    self.configfile.add_section(self.module['name'])
-                except:
-                    pass
-
-                form0 = field1.get_active()
-                form1 = field0.get_model()[field0.get_active()][0]
-
-                self.configfile.set(self.module['name'], 'active', form0)
-                self.configfile.set(self.module['name'], 'server', form1)
-
-                self.configfile.write(open(join(self.module_conf,
-                                                self.configfile_), 'w'))
-
-    # This function writes the default configuration
-    def write_default_config(self):
-        self.configfile.add_section(self.module['name'])
-        self.configfile.set(self.module['name'], 'active', self.default_active)
-        self.configfile.set(self.module['name'], 'server', self.default_server)
-
-        self.configfile.write(open(join(self.module_conf,
-                                        self.configfile_), 'w'))
+        elif self.state == 1:
+            self.state = 0
+            self.glade.get_widget('hbox3').hide()
+            self.glade.get_widget('toolbar3').hide()
+            self.glade.get_widget('vpaned1').show()
+            self.glade.get_widget('toolbar4').show()

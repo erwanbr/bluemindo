@@ -44,7 +44,8 @@ class PlayerGUI:
         self.new_album_state = None
         self.statistics = Statistics()
 
-        self.glade_file.get_widget('toolbar2').hide()
+        self.glade_file.get_widget('tool-edit').set_sensitive(False)
+        self.glade_file.get_widget('hscale1').set_sensitive(False)
         self.repeat = self.glade_file.get_widget('tool-repeat')
 
         datadir = self.functions.datadir
@@ -318,7 +319,9 @@ class PlayerGUI:
             self.statistics.set_stats_for_album(album, None)
 
         # Update GUI
-        self.glade_file.get_widget('toolbar2').show()
+        self.glade_file.get_widget('tool-edit').set_sensitive(True)
+        self.glade_file.get_widget('hscale1').set_sensitive(True)
+        self.glade_file.get_widget('toolbar2').set_sensitive(True)
         self.glade_file.get_widget('label1').set_markup(
                                    '<b>%s</b>' % markup_escape_text(title))
         self.glade_file.get_widget('label2').set_markup(
@@ -411,6 +414,7 @@ class PlayerGUI:
 
         # Update GUI
         self.glade_file.get_widget('tool-play').set_stock_id(STOCK_MEDIA_PAUSE)
+        self.glade_file.get_widget('toolbar2').set_sensitive(False)
         self.glade_file.get_widget('hscale1').set_value(0)
         self.glade_file.get_widget('label2').set_text('')
         self.glade_file.get_widget('label3').set_text('')

@@ -301,7 +301,7 @@ class Playlist(object):
 
                 def get_lyrics(widget):
                     """Show lyrics of the song."""
-                    print 'not-yet-implemented' # TODO
+                    self.extensions.load_event('OnLyricsRequest', infos)
 
                 def edit_song(widget):
                     """Edit song's datas."""

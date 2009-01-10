@@ -81,7 +81,7 @@ class LyricWiki(WebServices):
         title.replace(' ', '_')
 
         url = ("http://www.lyricwiki.org/%s:%s" % (
-               urllib_quote(artist), urllib_quote(title)))
+               urllib_quote(str(artist)), urllib_quote(str(title))))
 
         page = self.get_html(url)
         for lyrics in re_findall('(?s)<div id="lyric">(.*?)</div>', page):
@@ -96,7 +96,7 @@ class Lyrc(WebServices):
     def get_lyrics(self, title, artist):
         lyrics = ''
         url = ('http://lyrc.com.ar/en/tema1en.php?artist=%s&songname=%s' % (
-               urllib_quote(artist), urllib_quote(title)))
+               urllib_quote(str(artist)), urllib_quote(str(title))))
 
         pagepage = self.get_html(url)
         for lyrics in re_findall('(?s)</script></td></tr></table>(.*?)<br>'
@@ -115,7 +115,7 @@ class Lyriki(WebServices):
         title.replace(' ', '_')
 
         url = ('http://www.lyriki.com/%s:%s' % (
-               urllib_quote(artist), urllib_quote(title)))
+               urllib_quote(str(artist)), urllib_quote(str(title))))
 
         page = self.get_html(url)
         for lyrics in re_findall('(?s)<p>(.*?)</p>', page):

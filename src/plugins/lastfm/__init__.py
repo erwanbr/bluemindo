@@ -1,139 +1,144 @@
 # -*- coding: utf-8 -*-
 
-#  Bluemindo
-#  lastfm.py
+# Bluemindo: A really simple but powerful audio player in Python/PyGTK.
+# Copyright (C) 2007-2009  Erwan Briand
 
-#    Bluemindo: A really simple but powerful audio player in Python/PyGTK.
-#    Copyright (C) 2007-2008  Erwan Briand
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation version 3 of the License.
 
-#    This program is free software: you can redistribute it and/or modify
-#    it under the terms of the GNU General Public License as published by
-#    the Free Software Foundation version 3 of the License.
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
 
-#    This program is distributed in the hope that it will be useful,
-#    but WITHOUT ANY WARRANTY; without even the implied warranty of
-#    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-#    GNU General Public License for more details.
-
-#    You should have received a copy of the GNU General Public License
-#    along with this program.  If not, see <http://www.gnu.org/licenses/>.
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 from gettext import gettext as _
-from gtk import WIN_POS_CENTER_ALWAYS
-from thread import start_new_thread
-from base64 import b64decode, b64encode
-from gtk.glade import XML as glade_XML
-from os.path import join, isdir, isfile, expanduser
-from os import makedirs, chmod
-from time import strftime, gmtime
-import ConfigParser
+from threading import Thread
+from ConfigParser import ConfigParser, NoSectionError
+from time import time
+from os.path import join
 
-from libs.audioscrobbler import AudioScrobblerPost
 from common.config import ConfigLoader
 
+from plugins.lastfm.audioscrobbler import AudioScrobbler
+from plugins.lastfm.config import Config
+
 class Lastfm:
-    def __init__(self, plugin):
-        self.plugin = {'name': 'Last.fm',
+    def __init__(self, extensionsloader):
+        self.extensions = extensionsloader
+        self.plugin = {'name': 'Lastfm',
                        'version': 0.1,
                        'logo': 'plugins/lastfm/lastfm_small.png',
                        'configurable': True,
                        'authors': 'Erwan Briand <erwan@codingteam.net>',
                        'license': 'GNU General Public License 3',
-                       'description': _('Send current song to Last.fm profile')}
+                       'description': _('Send song notification to Last.fm')}
 
-        plugin.connect('OnModuleConfiguration', self.loadconfig)
-        plugin.connect('OnModuleConfigurationSave', self.saveconfig)
-        plugin.connect('OnPlayNewSong', self.handler_play_new_song)
-        
-        config = ConfigLoader()
-        self.plugin_conf = join(config.confdir, 'plugins', 'lastfm')
-        if not isdir(self.plugin_conf):
-            makedirs(self.plugin_conf)
+    def start_plugin(self):
+        # Start configuration
+        name = self.plugin['name'].lower() + '.cfg'
+        self.config = ConfigLoader()
+        self.config_file = join(self.config.confdir, 'plugins', name)
 
-        self.configfile = ConfigParser.ConfigParser()
-        self.configfile_ = self.plugin['name'] + '.cfg'
+        self.config_gui = Config(self.plugin, self.config_file,
+                                 self.get_configuration)
 
-    def handler_play_new_song(self, song):
-        start_new_thread(self.lasfm_query, (song[1], song[2], song[3], song[7]))
+        # Start Last.fm scobbler agent
+        conf = self.get_configuration()
+        self.song_to_scrobble = None
+        self.scrob = audioscrobbler.AudioScrobbler()
+        self.scrob_post = self.scrob.post(conf['username'], conf['password'])
 
-    def lasfm_query(self, title, artist, album, length):
+        def authenticate():
+            print '[Lastfm plugin] Trying to authenticate account…'
+            try:
+                self.scrob_post.auth()
+                print '[Lastfm plugin] Ok, session opened.'
+            except Exception, error:
+                print '[Lastfm plugin] Error authenticating:\n%s' % str(error)
+                self.scrob_post = None
+
+        thread = Thread(group=None, target=authenticate,
+                        name='lastfmauth', args=tuple())
+        thread.start()
+
+        def loadconfig(args):
+            self.config_gui.configuration(args)
+
+        def saveconfig(args):
+            self.config_gui.save_config(args)
+
+        def handler_play_new_song(song=None):
+            """Scrobble the previous song."""
+            # Get the timestamp
+            timestamp = int(str(time()).split('.')[0])
+
+            if self.song_to_scrobble is not None:
+                # Don't send if the song length is inferior to 30 secs
+                real_duration = int(timestamp - self.song_to_scrobble[1])
+                song_length = self.song_to_scrobble[0][7]
+
+                if real_duration > (song_length / 2) and real_duration > 30:
+                    # Check if user is authentified
+                    if self.scrob_post is not None:
+                        title = self.song_to_scrobble[0][0]
+                        artist =self.song_to_scrobble[0][1]
+                        album = self.song_to_scrobble[0][2]
+                        track = str(self.song_to_scrobble[0][7])
+                        start = self.song_to_scrobble[1]
+
+                        # Send the song to Last.fm
+                        self.scrob_post.addtrack(artist, title, song_length,
+                                                 start, track, album)
+                        self.scrob_post.post()
+
+            # Add the new song to the queue
+            if song is not None:
+                # If user authentified, we send the now-playing notification
+                if self.scrob_post is not None:
+                    title = song[0]
+                    artist = song[1]
+                    album = song[2]
+                    track = str(song[6])
+                    length = str(song[7])
+                    start = str(time()).split('.')[0]
+
+                    self.scrob_post.nowplaying(artist, title, length,
+                                               track, album, start)
+
+                # Save the song to be scrobbled in the future
+                self.song_to_scrobble = [song, timestamp]
+            else:
+                self.song_to_scrobble = None
+
+        # Connect to Bluemindo's signals
+        self.extensions.connect('OnPlayNewSong', handler_play_new_song)
+        self.extensions.connect('OnStopPressed', handler_play_new_song)
+        self.extensions.connect('OnBluemindoQuitted', handler_play_new_song)
+        self.extensions.connect('OnModuleConfiguration', loadconfig)
+        self.extensions.connect('OnModuleConfigurationSave', saveconfig)
+
+    def stop_plugin(self):
+        self.scrob_post = None
+
+    def get_configuration(self):
+        configparser = ConfigParser()
+        configparser.read(self.config_file)
+        config = {}
+
         try:
-            self.configfile.read(join(self.plugin_conf, self.configfile_))
-            form0 = self.configfile.get(self.plugin['name'], 'username')
-            form1 = self.configfile.get(self.plugin['name'], 'password')
-            file_exist = True
-        except:
-            file_exist = False
-
-        if file_exist and not form0 == '' and not form1 == '':
-            datetime = strftime("%Y-%m-%d %H:%M:%S", gmtime())
-            
-            track = dict(
-                            artist_name = artist,
-                            song_title = title,
-                            length = length,
-                            date_played = datetime,
-                            album = album,
-                            mbid = ''
-                        )
-
-            post = AudioScrobblerPost(form0, b64decode(form1))
-            post(**track)
-
-    # This function shows the configuration and interface
-    def loadconfig(self, (plugin, confglade)):
-        if plugin == self.plugin['name']:
-            # Load the glade and put the vertical box in the plugin's
-            # configuration one
-            self.conf_widgets = glade_XML('plugins/lastfm/configuration.glade',
-                                          'vbox1', domain='bluemindo')
-
-            hbox = confglade.get_widget('hbox2')
-
-            try:
-                kids = hbox.get_children()
-                hbox.remove(kids[2])
-            except:
-                pass
-
-            hbox.add(self.conf_widgets.get_widget('vbox1'))
-
-            try:
-                self.configfile.read(join(self.plugin_conf, self.configfile_))
-                form0 = self.configfile.get(self.plugin['name'], 'username')
-                form1 = self.configfile.get(self.plugin['name'], 'password')
-
-                file_exist = True
-            except:
-                file_exist = False
-
-            if file_exist:
-                self.conf_widgets.get_widget('entry1').set_text(form0)
-                self.conf_widgets.get_widget('entry2').set_text(b64decode(form1))
-
-    # This function saves the configuration
-    def saveconfig(self, extension):
-        if extension == self.plugin['name']:
-            try:
-                field0 = self.conf_widgets.get_widget('entry1')
-                field1 = self.conf_widgets.get_widget('entry2')
-                widgets_retrieved = True
-            except:
-                widgets_retrieved = False
-
-            if widgets_retrieved:
+            for item in configparser.items(self.plugin['name']):
                 try:
-                    self.configfile.add_section(self.plugin['name'])
-                except:
-                    pass
+                    value = int(item[1])
+                except ValueError:
+                    value = str(item[1])
 
-                form0 = field0.get_text()
-                form1 = field1.get_text()
+                config[item[0]] = value
+        except NoSectionError:
+            config['username'] = ''
+            config['password'] = ''
 
-                self.configfile.set(self.plugin['name'], 'username', form0)
-                self.configfile.set(self.plugin['name'],
-                                    'password', b64encode(form1))
-
-                self.configfile.write(open(join(self.plugin_conf,
-                                                self.configfile_), 'w'))
-                chmod(join(self.plugin_conf, self.configfile_), 0600)
+        return config

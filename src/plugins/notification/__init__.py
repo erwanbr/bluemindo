@@ -34,7 +34,7 @@ class Notification:
                        'configurable': True,
                        'authors': 'Erwan Briand <erwan@codingteam.net>',
                        'license': 'GNU General Public License 3',
-                       'description': _('Shows desktop notification')}
+                       'description': _('Show desktop notification')}
 
     def start_plugin(self):
         # Start configuration

@@ -18,16 +18,27 @@
 from gobject import markup_escape_text as escape
 from gtk.gdk import pixbuf_new_from_file, INTERP_BILINEAR
 from gtk import STOCK_DIALOG_INFO
-from pynotify import init as pynotify_init, URGENCY_LOW, Notification
 from os.path import isfile, join
+
+try:
+    from pynotify import init as pynotify_init, URGENCY_LOW, Notification
+    pynotify_imported = True
+except ImportError:
+    pynotify_imported = False
 
 from common.functions import Functions
 functions = Functions()
 hlength = functions.human_length
 
 class Notify:
-    def __init__(self, config):   
+    def __init__(self, config):
         self.config = config
+
+        # pynotify is an optional depends
+        if not pynotify_imported:
+            self.is_activated = False
+            print '[Notify plugin] You need python-notify.'
+            return
 
         # Start pynotify
         self.notif = None

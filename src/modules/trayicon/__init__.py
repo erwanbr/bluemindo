@@ -119,7 +119,6 @@ class Trayicon:
     def on_tray_enter(self, widget, event):
         """The tray is focused by the mouse: show current song if any."""
         def show_notif():
-            print 'ok', self.is_the_cursor_on_tray
             if self.is_the_cursor_on_tray:
                 self.extensions.load_event('OnNotificationRequest')
 

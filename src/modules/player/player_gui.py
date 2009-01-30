@@ -23,6 +23,7 @@ from gtk import (FileChooserDialog, FILE_CHOOSER_ACTION_OPEN, STOCK_CANCEL,
                  RESPONSE_CANCEL, STOCK_OPEN, RESPONSE_OK, FileFilter,
                  STOCK_MEDIA_PAUSE, STOCK_MEDIA_PLAY, MAPPED)
 from os.path import join, isfile
+from os import remove
 from shutil import copyfile
 from gst import QueryError as gst_QueryError
 
@@ -104,7 +105,8 @@ class PlayerGUI:
                         remove(_file)
 
                     copyfile(file_, _file)
-                    self.image_set(self.glade.get_widget('image1'), _file, 90)
+                    self.image_set(self.glade_file.get_widget('image1'),
+                                   _file, 90)
 
             file_selector.destroy()
 

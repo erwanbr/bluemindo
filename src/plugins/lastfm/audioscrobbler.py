@@ -301,8 +301,8 @@ pyscrobbler_version = u'1.0'
 # Please don't use that for your software, but tst as client name and 1.0 as
 # client version (only for tests purpose: you have to contact Last.fm to obtain
 # your own client id).
-client_name = u'tst'
-client_version = u'1.0'
+client_name = u'blu'
+client_version = u'trunk'
 
 class AudioScrobblerError(Exception):
 	

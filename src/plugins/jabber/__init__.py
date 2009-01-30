@@ -1,83 +1,73 @@
 # -*- coding: utf-8 -*-
 
-#  Bluemindo
-#  jabber.py
+# Bluemindo: A really simple but powerful audio player in Python/PyGTK.
+# Copyright (C) 2007-2009  Erwan Briand
 
-#    Bluemindo: A really simple but powerful audio player in Python/PyGTK.
-#    Copyright (C) 2007-2008  Erwan Briand
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation version 3 of the License.
 
-#    This program is free software: you can redistribute it and/or modify
-#    it under the terms of the GNU General Public License as published by
-#    the Free Software Foundation version 3 of the License.
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
 
-#    This program is distributed in the hope that it will be useful,
-#    but WITHOUT ANY WARRANTY; without even the implied warranty of
-#    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-#    GNU General Public License for more details.
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
-#    You should have received a copy of the GNU General Public License
-#    along with this program.  If not, see <http://www.gnu.org/licenses/>.
+from gettext import gettext as _
+from gtk import STOCK_DIALOG_INFO
+from ConfigParser import ConfigParser, NoSectionError
+from base64 import b64decode
+from thread import start_new_thread
+from os.path import join
+from time import sleep
 
 try:
-    from xmpp import NS_PUBSUB, Node, Iq, Client, Presence
+    from xmpp import NS_PUBSUB, NS_PRIVACY, Node, Iq, Client, Presence
+    NS_TUNE = 'http://jabber.org/protocol/tune'
     xmpp_imported = True
 except ImportError:
     xmpp_imported = False
 
-from gettext import gettext as _
-from gtk import WIN_POS_CENTER_ALWAYS
-from gtk.glade import XML as glade_XML
-from thread import start_new_thread
-from base64 import b64decode, b64encode
-from os.path import isdir, join
-from os import makedirs, chmod
-from sys import exit
-import ConfigParser
-
 from common.config import ConfigLoader
-from common.functions import Functions
+
+from plugins.jabber.config import Config
 
 class Jabber:
-    def __init__(self, plugin):   
+    def __init__(self, extensionsloader):
+        self.extensions = extensionsloader
         self.plugin = {'name': 'Jabber',
                        'version': 0.1,
                        'logo': 'plugins/jabber/jabber_small.png',
                        'configurable': True,
                        'authors': 'Erwan Briand <erwan@codingteam.net>',
                        'license': 'GNU General Public License 3',
-                       'description': _('Send PEP notifications via your '
-                                        'Jabber account.')}
+                       'description': _('Send PEP notifications')}
 
-        plugin.connect('OnModuleConfiguration', self.loadconfig)
-        plugin.connect('OnModuleConfigurationSave', self.saveconfig)
-        plugin.connect('OnPlayNewSong', self.handler_play_new_song)
-        plugin.connect('OnBluemindoQuitted', self.close_jabber_connection)
-        
-        config = ConfigLoader()
-        self.plugin_conf = join(config.confdir, 'plugins', 'jabber')
-        if not isdir(self.plugin_conf):
-            makedirs(self.plugin_conf)
+    def start_plugin(self):
+        # python-xmpp is an optional depends
+        if not xmpp_imported:
+            self.stop_plugin()
+            return
 
-        self.configfile = ConfigParser.ConfigParser()
-        self.configfile_ = self.plugin['name'] + '.cfg'
-        
-        self.functions = Functions()
+        # Start configuration
+        name = self.plugin['name'].lower() + '.cfg'
+        self.config = ConfigLoader()
+        self.config_file = join(self.config.confdir, 'plugins', name)
 
-        # Get config
-        try:
-            self.configfile.read(join(self.plugin_conf, self.configfile_))
-            form0 = self.configfile.get(self.plugin['name'], 'username')
-            form1 = self.configfile.get(self.plugin['name'], 'password')
-            file_exist = True
-        except:
-            file_exist = False
+        self.config_gui = Config(self.plugin, self.config_file,
+                                 self.get_configuration)
+
+        # Start a new Jabber client
+        config = self.get_configuration()
 
         # Get Jabber account
-        if file_exist and not form0 == '' and not form1 == '':
-            self.is_jabber_account = False
-            self.jid = form0
+        self.is_jabber_account = False
+        if config['username'] != '' and config['password'] != '':
+            self.jid = config['username']
 
-            pwd = b64decode(form1)
+            pwd = b64decode(config['password'])
 
             try:
                 user = self.jid.split('@')[0]
@@ -89,20 +79,21 @@ class Jabber:
             self.connection = Client(server)
 
             def connect_to_account(server, user, pwd):
+                """Connect to the Jabber account of the user."""
                 if not self.connection.connect():
                     raise Exception('Unable to connect to %s' % server)
-                if not self.connection.auth(user=user,
-                                            password=pwd,
+                if not self.connection.auth(user=user, password=pwd,
                                             resource='Bluemindo'):
-                    raise Exception('Unable to authenticate as %s' % (self.jid))
+                    raise Exception('Unable to authenticate as %s' % self.jid)
 
                 self.is_jabber_account = True
 
-                # We _really_ don't care about the roster
-                self.connection.sendInitPresence(requestRoster=0)
+                # Use an invisible list (Omega, I love you <3)
+                if not self.check_invisible_list():
+                    self.create_invisible_list()
+                self.activate_invisible_list()
 
-                # And we don't give a **** with messages too :)
-                self.connection.send(Presence(frm=self.jid, priority=-42))
+                self.connection.send(Presence(priority=-42))
 
                 while 1:
                     try:
@@ -112,109 +103,135 @@ class Jabber:
 
             # Thread the conection
             start_new_thread(connect_to_account, (server, user, pwd))
-        else:
-            self.is_jabber_account = False
 
-    def handler_play_new_song(self, song):
-        title = song[1]
-        artist = song[2]
-        album = song[3]
-        track = song[0]
-        length = song[7]
+        def loadconfig(args):
+            self.config_gui.configuration(args)
 
+        def saveconfig(args):
+            self.config_gui.save_config(args)
+
+        def load_new_song(song):
+            title = song[0]
+            artist = song[1]
+            album = song[2]
+            track = song[6]
+            length = song[7]
+
+            if self.is_jabber_account:
+                # Test if connection is active, if not, reconnect and reauth
+                if not self.connection.isConnected():
+                    self.connection.reconnectAndReauth()
+
+                # Create the PEP stanza
+                item = Node('tune', {'xmlns': NS_TUNE})
+
+                itemchild = item.addChild('artist')
+                itemchild.addData(artist)
+
+                itemchild = item.addChild('source')
+                itemchild.addData(album)
+
+                itemchild = item.addChild('title')
+                itemchild.addData(title)
+
+                itemchild = item.addChild('track')
+                itemchild.addData(track)
+
+                itemchild = item.addChild('length')
+                itemchild.addData(length)
+
+                query = Iq('set', to=self.jid)
+                querychild = query.addChild('pubsub', namespace=NS_PUBSUB)
+                querychild = querychild.addChild('publish', {'node': NS_TUNE})
+                querychild = querychild.addChild('item', {}, [item])
+
+                # Send the PEP notification
+                self.connection.send(query)
+
+        # Connect to Bluemindo's signals
+        self.extensions.connect('OnPlayNewSong', load_new_song)
+        self.extensions.connect('OnStopPressed', self.stop_publish_anything)
+        self.extensions.connect('OnBluemindoQuitted', self.quit_jabber_account)
+        self.extensions.connect('OnModuleConfiguration', loadconfig)
+        self.extensions.connect('OnModuleConfigurationSave', saveconfig)
+
+    def stop_publish_anything(self):
+        """Send empty PEP notification."""
+        iq = Iq(typ='set')
+        iq.pubsub = iq.addChild('pubsub', namespace=NS_PUBSUB)
+        iq.pubsub.publish = iq.pubsub.addChild('publish',
+                                                     attrs={'node': NS_TUNE})
+        iq.pubsub.publish.item = iq.pubsub.publish.addChild('item',
+                                                     attrs={'id': 'current'})
+
+        tune = iq.pubsub.publish.item.addChild('tune')
+        tune.setNamespace(NS_TUNE)
+
+        self.connection.send(iq)
+
+    def quit_jabber_account(self):
+        """Quit Bluemindo, so disconnect from Jabber network."""
         if self.is_jabber_account:
-            # Test if connection is active, if not, reconnect and reauth
-            if not self.connection.isConnected():
-                self.connection.reconnectAndReauth()
-
-            # Create the PEP stanza
-            item = Node('tune', {'xmlns': 'http://jabber.org/protocol/tune'})
-
-            itemchild = item.addChild('artist')
-            itemchild.addData(artist)
-
-            itemchild = item.addChild('source')
-            itemchild.addData(album)
-
-            itemchild = item.addChild('title')
-            itemchild.addData(title)
-
-            itemchild = item.addChild('track')
-            itemchild.addData(track)
-
-            itemchild = item.addChild('length')
-            itemchild.addData(length)
-
-            query = Iq('set', to=self.jid)
-            querychild = query.addChild('pubsub', namespace=NS_PUBSUB)
-            querychild = querychild.addChild('publish',
-                         {'node': 'http://jabber.org/protocol/tune'})
-            querychild = querychild.addChild('item', {}, [item])
-
-            # Send the PEP notification
-            self.connection.send(query)
-
-    # This function disconnects from the Jabber account
-    def close_jabber_connection(self):
-        if self.is_jabber_account:
             self.is_jabber_account = False
+            self.stop_publish_anything()
             self.connection.send(Presence(frm=self.jid, typ='unavailable'))
+            sleep(1)
             del self.connection
 
-    # This function shows the configuration and interface
-    def loadconfig(self, (module, confglade)):
-        if module == self.plugin['name']:
-            # Load the glade and put the vertical box in the plugin's
-            # configuration one
-            self.conf_widgets = glade_XML('plugins/jabber/configuration.glade',
-                                          'vbox1', domain='bluemindo')
+    def check_invisible_list(self):
+        """Return TRUE if this account has a privacy list for invisibility."""
+        has_privacy = False
 
-            hbox = confglade.get_widget('hbox2')
+        request = Iq(typ='get')
+        request.addChild('query', namespace=NS_PRIVACY)
 
-            try:
-                kids = hbox.get_children()
-                hbox.remove(kids[2])
-            except:
-                pass
+        query = self.connection.SendAndWaitForResponse(request, timeout=25)
+        children = query.getQueryChildren()
 
-            hbox.add(self.conf_widgets.get_widget('vbox1'))
+        if children is not None:
+            for child in children:
+                if (child.getName() == 'list' and
+                    child.getAttr('name') == 'bluemindo'):
+                    has_privacy = True
 
-            try:
-                self.configfile.read(join(self.plugin_conf, self.configfile_))
-                form0 = self.configfile.get(self.plugin['name'], 'username')
-                form1 = self.configfile.get(self.plugin['name'], 'password')
+        return has_privacy
 
-                file_exist = True
-            except:
-                file_exist = False
+    def create_invisible_list(self):
+        """Create an invisible list."""
+        iq = Iq(typ='set')
+        iq.query = iq.addChild('query', namespace=NS_PRIVACY)
+        iq.query.list = iq.query.addChild('list', attrs={'name': 'bluemindo'})
+        iq.query.list.item = iq.query.list.addChild('item', attrs={
+                                                    'action': 'deny',
+                                                    'order': '1'})
+        iq.query.list.item.addChild('presence-out')
+        self.connection.send(iq)
 
-            if file_exist:
-                self.conf_widgets.get_widget('entry1').set_text(form0)
-                self.conf_widgets.get_widget('entry2').set_text(b64decode(form1))
+    def activate_invisible_list(self):
+        """Activate the invisible list."""
+        iq = Iq(typ='set')
+        iq.query = iq.addChild('query', namespace=NS_PRIVACY)
+        iq.query.addChild('active', attrs={'name': 'bluemindo'})
+        self.connection.send(iq)
 
-    # This function saves the configuration
-    def saveconfig(self, extension):
-        if extension == self.plugin['name']:
-            try:
-                field0 = self.conf_widgets.get_widget('entry1')
-                field1 = self.conf_widgets.get_widget('entry2')
-                widgets_retrieved = True
-            except:
-                widgets_retrieved = False
+    def stop_plugin(self):
+        self.quit_jabber_account()
 
-            if widgets_retrieved:
+    def get_configuration(self):
+        configparser = ConfigParser()
+        configparser.read(self.config_file)
+        config = {}
+
+        try:
+            for item in configparser.items(self.plugin['name']):
                 try:
-                    self.configfile.add_section(self.plugin['name'])
-                except:
-                    pass
+                    value = int(item[1])
+                except ValueError:
+                    value = str(item[1])
 
-                form0 = field0.get_text()
-                form1 = field1.get_text()
+                config[item[0]] = value
+        except NoSectionError:
+            config['username'] = ''
+            config['password'] = ''
 
-                self.configfile.set(self.plugin['name'], 'username', form0)
-                self.configfile.set(self.plugin['name'],
-                                    'password', b64encode(form1))
-
-                self.configfile.write(open(join(self.plugin_conf,
-                                                self.configfile_), 'w'))
-                chmod(join(self.plugin_conf, self.configfile_), 0600)
+        return config

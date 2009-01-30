@@ -71,10 +71,14 @@ class Notify:
                 self.notif.update(title, text, STOCK_DIALOG_INFO)
         else:
             if icon:
-                self.notif = Notification(title, text, None, self.tray)
+                self.notif = Notification(title, text, None)
             else:
-                self.notif = Notification(title, text,
-                                          STOCK_DIALOG_INFO, self.tray)
+                self.notif = Notification(title, text, STOCK_DIALOG_INFO)
+
+            try:
+                self.notif.attach_to_widget(self.tray)
+            except TypeError:
+                self.notif.attach_to_status_icon(self.tray)
 
             self.notif.set_urgency(URGENCY_LOW)
             self.notif.set_timeout(self.config['timeout'])

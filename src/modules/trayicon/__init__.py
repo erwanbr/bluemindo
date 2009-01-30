@@ -19,10 +19,15 @@ from gettext import gettext as _
 from gobject import timeout_add
 from gtk.glade import XML as glade_XML
 from gtk.gdk import POINTER_MOTION_MASK, pixbuf_new_from_file, INTERP_BILINEAR
-from gtk import STOCK_INFO, EventBox, Image
-from egg.trayicon import TrayIcon
+from gtk import STOCK_INFO, EventBox, Image, status_icon_new_from_file
 from os.path import join
 from os import getcwd
+
+try:
+    from egg.trayicon import TrayIcon
+    trayicon_type = 'egg'
+except ImportError:
+    trayicon_type = 'gtk'
 
 from media.gstreamer import GStreamer
 from common.functions import Functions
@@ -42,25 +47,31 @@ class Trayicon:
             self.window = glade.get_widget('window1')
             default = join(functions.datadir, 'image', 'logo_head_small.png')
 
-            self.tray = TrayIcon('Bluemindo')
-            ebox = EventBox()
-            ebox.set_visible_window(False)
-            ebox.set_events(POINTER_MOTION_MASK)
-            ebox.connect('button-press-event', self.on_clicked)
-            ebox.connect('enter-notify-event', self.on_tray_enter)
-            ebox.connect('leave-notify-event', self.on_tray_leave)
+            if trayicon_type == 'egg':
+                self.tray = TrayIcon('Bluemindo')
+                ebox = EventBox()
+                ebox.set_visible_window(False)
+                ebox.set_events(POINTER_MOTION_MASK)
+                ebox.connect('button-press-event', self.on_clicked)
+                ebox.connect('enter-notify-event', self.on_tray_enter)
+                ebox.connect('leave-notify-event', self.on_tray_leave)
 
-            self.tray_icon = Image()
-            pixbuf = pixbuf_new_from_file(default)
-            pixbuf = pixbuf.scale_simple(20, 20, INTERP_BILINEAR)
-            self.tray_icon.set_from_pixbuf(pixbuf)
+                self.tray_icon = Image()
+                pixbuf = pixbuf_new_from_file(default)
+                pixbuf = pixbuf.scale_simple(20, 20, INTERP_BILINEAR)
+                self.tray_icon.set_from_pixbuf(pixbuf)
 
-            ebox.add(self.tray_icon)
-            self.tray.add(ebox)
-            self.tray.show_all()
+                ebox.add(self.tray_icon)
+                self.tray.add(ebox)
+                self.tray.show_all()
+
+                self.is_the_cursor_on_tray = False
+            else:
+                self.tray = status_icon_new_from_file(default)
+                self.tray.connect('activate', self.on_gtk_clicked)
+                self.tray.connect('popup-menu', self.trayicon_menu)
 
             self.extensions.load_event('OnTrayIconAnswer', self.tray)
-            self.is_the_cursor_on_tray = False
 
         # Connect to Bluemindo's signals
         self.extensions.connect('OnBluemindoStarted', start_bluemindo)
@@ -78,43 +89,49 @@ class Trayicon:
             self.window.show()
             functions.open_bluemindo(self.window)
 
+    def on_gtk_clicked(self, widget):
+        self.hideshow()
+
+    def trayicon_menu(self, status_icon=None, button=None, activate_time=None):
+        def tray_window(widget):
+            """Hide or show the window."""
+            self.hideshow()
+
+        def tray_quit(widget):
+            """Quit Bluemindo. :'("""
+            self.extensions.load_event('OnBluemindoQuitted')
+            functions.close_bluemindo(self.window)
+
+        def tray_play(widget):
+            """Load the Play button."""
+            self.extensions.load_event('OnPlayPressed')
+
+        def tray_next(widget):
+            """Load the next button."""
+            self.extensions.load_event('OnNextPressed')
+
+        def tray_previous(widget):
+            """Load the Previous button."""
+            self.extensions.load_event('OnPreviousPressed')
+
+        # Right button: context menu
+        wdg = glade_XML(join(getcwd(), 'modules', 'trayicon',
+                 'traycontext.glade'), 'menu1', domain='bluemindo')
+        wdg.get_widget('menu1').popup(None, None, None, 0, 0)
+
+        wdg.get_widget('tray-bluemindo').connect('activate', tray_window)
+        wdg.get_widget('tray-quit').connect('activate', tray_quit)
+        wdg.get_widget('menu-play').connect('activate', tray_play)
+        wdg.get_widget('menu-previous').connect('activate', tray_previous)
+        wdg.get_widget('menu-next').connect('activate', tray_next)
+
     def on_clicked(self, widget, event):
         if event.button == 1:
             # Left button: hide/show
             self.hideshow()
         elif event.button == 3:
             # Functions for the right click context menu
-            def tray_window(widget):
-                """Hide or show the window."""
-                self.hideshow()
-
-            def tray_quit(widget):
-                """Quit Bluemindo. :'("""
-                self.extensions.load_event('OnBluemindoQuitted')
-                functions.close_bluemindo(self.window)
-
-            def tray_play(widget):
-                """Load the Play button."""
-                self.extensions.load_event('OnPlayPressed')
-
-            def tray_next(widget):
-                """Load the next button."""
-                self.extensions.load_event('OnNextPressed')
-
-            def tray_previous(widget):
-                """Load the Previous button."""
-                self.extensions.load_event('OnPreviousPressed')
-
-            # Right button: context menu
-            wdg = glade_XML(join(getcwd(), 'modules', 'trayicon',
-                     'traycontext.glade'), 'menu1', domain='bluemindo')
-            wdg.get_widget('menu1').popup(None, None, None, 0, 0)
-
-            wdg.get_widget('tray-bluemindo').connect('activate', tray_window)
-            wdg.get_widget('tray-quit').connect('activate', tray_quit)
-            wdg.get_widget('menu-play').connect('activate', tray_play)
-            wdg.get_widget('menu-previous').connect('activate', tray_previous)
-            wdg.get_widget('menu-next').connect('activate', tray_next)
+            self.trayicon_menu()
 
     def on_tray_enter(self, widget, event):
         """The tray is focused by the mouse: show current song if any."""
@@ -143,6 +160,9 @@ class Trayicon:
             self._set_icon('play')
 
     def _set_icon(self, what):
+        if trayicon_type == 'gtk':
+            return
+
         wtf = join(functions.datadir, 'image', 'logo_head_small_%s.png' % what)
 
         pixbuf = pixbuf_new_from_file(wtf)

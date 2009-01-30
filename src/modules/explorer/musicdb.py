@@ -36,6 +36,9 @@ class MusicDatabase:
     def do_scan(self):
         """This function scan the music directory."""
         songs = list()
+        songs_filename = list()
+        songs_artists = list()
+        songs_albums = list()
         nb_song = 0
         fileregxp = re_compile('.+\.(flac|ogg|oga|mp3|mpc)$')
 
@@ -66,6 +69,10 @@ class MusicDatabase:
 
                     self.pbar.set_text(_('Added %d songs') % nb_song)
 
+                    songs_filename.append(filename)
+                    songs_artists.append(artist)
+                    songs_albums.append(album)
+
                     songs.append((title, artist, album, comment, genre,
                                   year, track, length, filename))
 
@@ -75,6 +82,41 @@ class MusicDatabase:
         sqlite.executemany('insert into songs (title, artist, album, '
                            'comment, genre, year, track, length, filename) '
                            'values (?, ?, ?, ?, ?, ?, ?, ?, ?)', songs)
+
+        # Update statistics
+        self.pbar.set_text(_('Update statistics…'))
+
+        # Update songs
+        cursor = sqlite.execute('select * from stats_songs')
+        for song in cursor.fetchall():
+            filename = song[0]
+
+            if filename not in songs_filename:
+                # Delete this songs from statistics
+                sqlite.execute('delete from stats_songs where filename=:val',
+                               {'val': filename})
+
+        # Update artists
+        cursor = sqlite.execute('select * from stats_artists')
+        for artist in cursor.fetchall():
+            artist = artist[0]
+
+            if artist not in songs_artists:
+                # Delete this artist from statistics
+                sqlite.execute('delete from stats_artists where artist=:val',
+                               {'val': artist})
+
+        # Update albums
+        cursor = sqlite.execute('select * from stats_albums')
+        for album in cursor.fetchall():
+            album = album[0]
+
+            if album not in songs_albums:
+                # Delete this album from statistics
+                sqlite.execute('delete from stats_albums where album=:val',
+                               {'val': album})
+
+        # The job is ended o/
         sqlite.close()
 
     def scan(self):

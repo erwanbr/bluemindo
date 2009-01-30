@@ -1,6 +1,5 @@
 Depends:
  * python              http://www.python.org
- * python-eggtrayicon  
  * python-gtk2         http://www.pygtk.org
  * python-glade2       
  * python-gst0.10      http://gstreamer.freedesktop.org/modules/gst-python.html
@@ -11,6 +10,7 @@ Python =< 2.4 depends:
  * python-pysqlite2    http://oss.itsystementwicklung.de/trac/pysqlite
 
 Optional depends:
+ * python-eggtrayicon  
  * python-dbus         http://www.freedesktop.org/wiki/Software/DBusBindings
  * python-notify       http://www.galago-project.org
  * python-xmpp         http://xmpppy.sourceforge.net

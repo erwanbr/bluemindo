@@ -205,11 +205,12 @@ class View:
 
             if isfile(_file):
                 icon = pixbuf_new_from_file(_file)
+                icon = icon.scale_simple(120, 100, INTERP_BILINEAR)
             else:
                 icon = pixbuf_new_from_file(join(self.functions.datadir,
                                                  'image', 'logo_head_big.png'))
+                icon = icon.scale_simple(85, 85, INTERP_BILINEAR)
 
-            icon = icon.scale_simple(120, 100, INTERP_BILINEAR)
             widgets_.get_widget('image5').set_from_pixbuf(icon)
 
             album_button.show_all()

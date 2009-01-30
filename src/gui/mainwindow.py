@@ -54,7 +54,6 @@ class MainWindow(object):
         self.handler = hmain.MainHandlers(self.extensions, config,
                                           self.widgets, gst)
         window = self.widgets.get_widget('window1')
-        window.show()
         functions.open_bluemindo(window)
         window.connect('delete_event', self.handler.on_window_close)
 

@@ -17,12 +17,7 @@ Author informations are in the ~/AUTHORS.
 For the list of contributors, see ~/THANKS.
 
 Bluemindo's sources include these libs:
- * PyAmazon            http://www.josephson.org/projects/pyamazon/
-   From:
-   Author: Mark Pilgrim <f8dy@diveintomark.org>
-   License: Python
- 
- * PyScrobbler         http://svn.berlios.de/wsvn/sonata/trunk/audioscrobbler.py
+ * PyScrobbler        http://svn.berlios.de/wsvn/sonata/trunk/audioscrobbler.py
    From: Sonata
    Author: Andy Theyers <andy@isotoma.com>
    License: GPLv3

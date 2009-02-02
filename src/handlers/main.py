@@ -16,7 +16,6 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 from gui.aboutdialog import AboutDialog
-from gui.editsong import EditSong
 from gui.extensionsconfig import ExtensionsConfig
 from common.functions import Functions
 
@@ -42,9 +41,6 @@ class MainHandlers:
 
         self.fullscreen = not self.fullscreen
 
-    def on_menu_refresh(self, widget):
-        self.extensions.load_event('OnMenuRefreshPressed', self.widgets)
-
     def on_menu_quit(self, widget):
         self.extensions.load_event('OnBluemindoQuitted')
         self.functions.close_bluemindo(self.widgets.get_widget('window1'))
@@ -66,7 +62,7 @@ class MainHandlers:
         self.extensions.load_event('OnNextPressed')
 
     def on_tool_edit(self, widget):
-        EditSong(self.widgets, self.gst)
+        raise NotImplementedError('cannot edit')
 
     def on_tool_lyrics(self, widget):
         self.extensions.load_event('OnToolLyricsPressed')

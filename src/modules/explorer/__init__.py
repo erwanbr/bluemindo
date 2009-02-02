@@ -41,6 +41,7 @@ class Explorer:
         """This function starts the module."""
         def launch_explorer(glade_file):
             """This function launch the explorer."""
+            self.widgets = glade_file
 
             # Create the View object
             config = self.get_configuration()

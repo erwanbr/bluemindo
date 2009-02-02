@@ -152,6 +152,8 @@ class View:
                     # Top 10 albums
                     albums = self.statistics.get_top('album', 10)
 
+                    songs_list.sort(lambda x,y:cmp(x[6], y[6]))
+
                     for album in albums:
                         for sg in songs_list:
                             if sg[2] == album[0]:

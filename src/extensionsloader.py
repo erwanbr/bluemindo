@@ -50,10 +50,6 @@ class ExtensionsLoader(object):
             'OnTrayIconAnswer': list(),
             # Send the trayicon object
 
-            'OnMenuRefreshPressed': list(),
-            # When database refresh is requested
-            # glade
-
             'OnToolLyricsPressed': list(),
             # When lyrics button is pressed
 

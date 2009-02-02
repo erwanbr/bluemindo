@@ -93,9 +93,6 @@ class MainWindow(object):
         tool_show_fullscreen.connect('activate',
                                      self.handler.on_menu_fullscreen)
 
-        tool_refresh = self.widgets.get_widget('menu-refresh')
-        tool_refresh.connect('activate', self.handler.on_menu_refresh)
-
         tool_quit = self.widgets.get_widget('menu-quit')
         tool_quit.connect('activate', self.handler.on_menu_quit)
 

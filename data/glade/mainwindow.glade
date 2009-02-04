@@ -20,6 +20,14 @@
                 <child>
                   <widget class="GtkMenu" id="menuitem1_menu">
                     <child>
+                      <widget class="GtkImageMenuItem" id="menu-refresh">
+                        <property name="visible">True</property>
+                        <property name="label" translatable="yes">gtk-refresh</property>
+                        <property name="use_underline">True</property>
+                        <property name="use_stock">True</property>
+                      </widget>
+                    </child>
+                    <child>
                       <widget class="GtkImageMenuItem" id="menu-prefs">
                         <property name="visible">True</property>
                         <property name="label">gtk-preferences</property>
@@ -563,15 +571,6 @@
                                 <property name="visible">True</property>
                                 <property name="tooltip" translatable="yes">Show song lyrics</property>
                                 <property name="stock_id">gtk-file</property>
-                              </widget>
-                              <packing>
-                                <property name="homogeneous">True</property>
-                              </packing>
-                            </child>
-                            <child>
-                              <widget class="GtkToolButton" id="tool-edit">
-                                <property name="tooltip" translatable="yes">Edit song tags</property>
-                                <property name="stock_id">gtk-edit</property>
                               </widget>
                               <packing>
                                 <property name="homogeneous">True</property>

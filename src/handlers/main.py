@@ -61,9 +61,6 @@ class MainHandlers:
     def on_tool_next(self, widget):
         self.extensions.load_event('OnNextPressed')
 
-    def on_tool_edit(self, widget):
-        raise NotImplementedError('cannot edit')
-
     def on_tool_lyrics(self, widget):
         self.extensions.load_event('OnToolLyricsPressed')
 
@@ -75,6 +72,10 @@ class MainHandlers:
 
     def on_menu_prefs(self, widget):
         ExtensionsConfig(self.extensions)
+
+    def on_menu_refresh(self, widget):
+        config = Explorer(self.extensions).get_configuration()
+        views = Views(glade_file=self.widgets, conf=config, force_reload=True)
 
     def on_menu_about(self, widget):
         AboutDialog()

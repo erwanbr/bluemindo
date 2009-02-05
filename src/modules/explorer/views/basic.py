@@ -29,14 +29,14 @@ from modules.explorer.musicdb import MusicDatabase
 from modules.explorer import viewscommon
 unescape = viewscommon.unescape
 
-class View:
+class BasicView(object):
     ref = None
     ref2 = None
 
     def __new__(cls, *args, **kws):
         # Singleton
         if cls.ref is None:
-            cls.ref = super(View, cls).__new__(cls, args, kws)
+            cls.ref = super(BasicView, cls).__new__(cls, args, kws)
         return cls.ref
 
     def __init__(self, glade_file, config, userconf):
@@ -49,8 +49,8 @@ class View:
         self.glade_file.get_widget('vbox2').show()
         self.glade_file.get_widget('scrolledwindow7').show()
 
-        if View.ref2 is None: 
-            View.ref2 = 42 
+        if BasicView.ref2 is None: 
+            BasicView.ref2 = 42 
             self.launch()
 
     def launch(self):
@@ -71,12 +71,19 @@ class View:
         tview.connect('row-activated', self.add_to_playlist)
 
         # Add artists
+        self.reload_database()
+
+    def reload_database(self, force_scan=False):
+        tview = self.glade_file.get_widget('treeview7')
+        treestore = tview.get_model()
+
         pbar = self.glade_file.get_widget('progressbar1')
         pbar.set_text(_('Opening folder…'))
         pbar.show()
 
         thread = Thread(group=None, target=self.insert_artists,
-                        name='artists', args=(pbar, treestore, tview))
+                        name='artists', args=(pbar, treestore, tview,
+                                              force_scan))
         self.thread_name = thread
 
         timeout_add(100, self.timeout_progress, pbar)
@@ -89,14 +96,14 @@ class View:
         else:
             pbar.hide()
 
-    def insert_artists(self, pbar, treestore, tview):
+    def insert_artists(self, pbar, treestore, tview, force_scan):
         """This function is called at the start-up and add artists."""
         threads_enter()
 
         # Call database
         musicdb = MusicDatabase(self.config, pbar)
 
-        if self.config['scan']:
+        if self.config['scan'] or force_scan:
             musicdb.scan()
 
         pbar.set_text(_('Loading music…'))
@@ -109,6 +116,7 @@ class View:
         items.sort()
         items_sort = [key for key, value in items]
 
+        treestore.clear()
         for artist in items_sort:
             logo = tview.render_icon(STOCK_DIRECTORY, ICON_SIZE_MENU)
             t = treestore.append(None, (logo, '<b>%s</b>' % escape(artist)))

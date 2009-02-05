@@ -36,14 +36,14 @@ from modules.explorer import viewscommon
 from common.sqlite import SQLite
 unescape = viewscommon.unescape
 
-class View:
+class WebradiosView(object):
     ref = None
     ref2 = None
 
     def __new__(cls, *args, **kws):
         # Singleton
         if cls.ref is None:
-            cls.ref = super(View, cls).__new__(cls, args, kws)
+            cls.ref = super(WebradiosView, cls).__new__(cls, args, kws)
         return cls.ref
 
     def __init__(self, glade_file, config, userconf):
@@ -70,8 +70,8 @@ class View:
         self.glade_file.get_widget('tool-radios-delete').hide()
         self.glade_file.get_widget('tool-radios-refresh').hide()
 
-        if View.ref2 is None: 
-            View.ref2 = 42 
+        if WebradiosView.ref2 is None: 
+            WebradiosView.ref2 = 42 
             self.launch()
 
     def launch(self):

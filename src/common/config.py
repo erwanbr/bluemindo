@@ -30,7 +30,7 @@ class ConfigLoader(object):
             cls.ref = super(ConfigLoader, cls).__new__(cls, args, kws) 
         return cls.ref 
 	 	     
-    def __init__(self): 
+    def __init__(self):
         if ConfigLoader.ref2 is None: 
             ConfigLoader.ref2 = 42 
             self.launch()

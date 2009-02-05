@@ -45,7 +45,6 @@ class PlayerGUI:
         self.new_album_state = None
         self.statistics = Statistics()
 
-        self.glade_file.get_widget('tool-edit').set_sensitive(False)
         self.glade_file.get_widget('hscale1').set_sensitive(False)
         self.repeat = self.glade_file.get_widget('tool-repeat')
 
@@ -321,7 +320,6 @@ class PlayerGUI:
             self.statistics.set_stats_for_album(album, None)
 
         # Update GUI
-        self.glade_file.get_widget('tool-edit').set_sensitive(True)
         self.glade_file.get_widget('hscale1').set_sensitive(True)
         self.glade_file.get_widget('toolbar2').set_sensitive(True)
         self.glade_file.get_widget('label1').set_markup(

@@ -31,14 +31,14 @@ unescape = viewscommon.unescape
 
 from common.functions import Functions
 
-class View:
+class NormalView(object):
     ref = None
     ref2 = None
 
     def __new__(cls, *args, **kws):
         # Singleton
         if cls.ref is None:
-            cls.ref = super(View, cls).__new__(cls, args, kws)
+            cls.ref = super(NormalView, cls).__new__(cls, args, kws)
         return cls.ref
 
     def __init__(self, glade_file, config, userconf):
@@ -56,8 +56,8 @@ class View:
         self.glade_file.get_widget('scrolledwindow5').show()
         self.glade_file.get_widget('frame2').hide()
 
-        if View.ref2 is None: 
-            View.ref2 = 42 
+        if NormalView.ref2 is None: 
+            NormalView.ref2 = 42 
             self.launch()
 
     def launch(self):
@@ -109,13 +109,18 @@ class View:
         artistview.append_column(column1_)
 
         # Add artists
+        self.vinfos = [treestore, treestore_, column1, column0_]
+        self.reload_database()
+
+    def reload_database(self, force_scan=False):
         pbar = self.glade_file.get_widget('progressbar1')
         pbar.set_text(_('Opening folder…'))
         pbar.show()
 
         thread = Thread(group=None, target=self.insert_artists,
-                        name='artists', args=(pbar, treestore, treestore_,
-                                              column1, column0_))
+                        name='artists', args=(pbar, self.vinfos[0],
+                                              self.vinfos[1], self.vinfos[2],
+                                              self.vinfos[3], force_scan))
         self.thread_name = thread
 
         timeout_add(100, self.timeout_progress, pbar)
@@ -128,14 +133,15 @@ class View:
         else:
             pbar.hide()
 
-    def insert_artists(self, pbar, treestore, treestore_, column1, column0):
+    def insert_artists(self, pbar, treestore, treestore_, column1, column0,
+                       force_scan):
         """This function is called at the start-up and add artists."""
         threads_enter()
 
         # Call database
         musicdb = MusicDatabase(self.config, pbar)
 
-        if self.config['scan']:
+        if self.config['scan'] or force_scan:
             musicdb.scan()
 
         pbar.set_text(_('Loading music…'))
@@ -147,6 +153,9 @@ class View:
         items = self.songs_tree.items()
         items.sort()
         items_sort = [key for key, value in items]
+
+        treestore_.clear()
+        treestore.clear()
 
         ni = -1
         for artist in items_sort:
@@ -163,7 +172,6 @@ class View:
         self.browse_artist(None, treestore_, column1)
 
         threads_leave()
-
 
     def browse_artist(self, selection, treestore_, column):
         """This function show albums by artist."""

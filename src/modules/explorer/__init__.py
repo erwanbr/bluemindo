@@ -17,12 +17,14 @@
 
 from ConfigParser import ConfigParser, NoSectionError
 from gtk import STOCK_DIRECTORY
+from random import randrange
 from os.path import join
 
 from common.config import ConfigLoader
 
 from modules.explorer.views import Views
 from modules.explorer.config import Config
+from modules.explorer.musicdb import MusicDatabase
 
 class Explorer:
     def __init__(self, extensionsloader):
@@ -50,6 +52,17 @@ class Explorer:
             self.cfg = Config(self.module, self.view, self.config_file,
                                                       self.get_configuration)
 
+            pbar = glade_file.get_widget('progressbar1')
+            self.musicdb = MusicDatabase(config, pbar)
+
+        def play_item():
+            songs_list = self.musicdb.load()
+            if len(songs_list) > 1:
+                index = randrange(len(songs_list) - 1)
+                song = songs_list[index]
+
+                self.extensions.load_event('OnPlayNewSong', song)
+
         def configuration(args):
             """Load the configuration interface."""
             self.cfg.configuration(args)
@@ -60,6 +73,7 @@ class Explorer:
 
         # Connect to Bluemindo's signals
         self.extensions.connect('OnBluemindoStarted', launch_explorer)
+        self.extensions.connect('OnPlayPressedWithoutQueue', play_item)
         self.extensions.connect('OnModuleConfiguration', configuration)
         self.extensions.connect('OnModuleConfigurationSave', save_config)
 

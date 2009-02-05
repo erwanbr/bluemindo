@@ -222,7 +222,7 @@ class Playlist(object):
         self.glade_file.get_widget('entry1').set_text('')
         self.liststore_filter.refilter()
 
-    def clear_playlist(self, widget):
+    def clear_playlist(self, widget=None):
         """This function clears all songs in the playlist."""
         self.liststore.clear()
         self.named_playlist = None
@@ -380,7 +380,7 @@ class Playlist(object):
                 _album = start + markup_escape_text(song[2]) + end
                 _comment = start + markup_escape_text(song[3]) + end
                 _genre = start + markup_escape_text(song[4]) + end
-                _year = start + str(song[5]) + end
+                _year = start + markup_escape_text(str(song[5])) + end
                 _track = start + add_zero(str(song[6])) + end
                 _length = start + self.functions.human_length(song[7]) + end
 
@@ -395,6 +395,7 @@ class Playlist(object):
         if orderise:
             ordered_songs.sort(lambda x,y:cmp(x[0], y[0]))
             ordered_songs.sort(lambda x,y:cmp(x[3], y[3]))
+            ordered_songs.sort(lambda x,y:cmp(x[2], y[2]))
 
         for song in ordered_songs:
             self.liststore.append(song)

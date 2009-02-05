@@ -20,13 +20,18 @@ from gobject import timeout_add
 from os.path import isfile, join
 
 from modules.explorer.playlist import Playlist
-from modules.explorer.views import (full, normal, basic, lightweight,
-                                    playlists, webradios)
+
+from modules.explorer.views.lightweight import LightweightView
+from modules.explorer.views.basic import BasicView
+from modules.explorer.views.normal import NormalView
+from modules.explorer.views.full import FullView
+from modules.explorer.views.playlists import PlaylistsView
+from modules.explorer.views.webradios import WebradiosView
 
 from common.config import ConfigLoader
 
 class Views:
-    def __init__(self, glade_file, conf, force_view=False):
+    def __init__(self, glade_file, conf, force_view=False, force_reload=False):
         if not force_view:
             if conf['mode'] not in ('full', 'normal', 'basic', 'lightweight',
                                     'playlists', 'webradios'):
@@ -75,7 +80,11 @@ class Views:
                   'able to configure all Bluemindo\'s modules.'))
 
         # Start the view
-        eval(view_mode).View(self.glade_file, self.config, self.userconf)
+        class_name = eval(view_mode.capitalize() + 'View')
+        v = class_name(self.glade_file, self.config, self.userconf)
+
+        if force_reload:
+            v.reload_database(force_scan=True)
 
     def reload_config(self, newconf):
         """This function sends new config parameters."""

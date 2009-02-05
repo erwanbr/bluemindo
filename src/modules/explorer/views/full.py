@@ -36,14 +36,14 @@ unescape = viewscommon.unescape
 from common.functions import Functions
 from common.webservices import LastFm
 
-class View:
+class FullView(object):
     ref = None
     ref2 = None
 
     def __new__(cls, *args, **kws):
         # Singleton
         if cls.ref is None:
-            cls.ref = super(View, cls).__new__(cls, args, kws)
+            cls.ref = super(FullView, cls).__new__(cls, args, kws)
         return cls.ref
 
     def __init__(self, glade_file, config, userconf):
@@ -60,8 +60,8 @@ class View:
         self.glade_file.get_widget('vbox2').show()
         self.glade_file.get_widget('scrolledwindow1').show()
 
-        if View.ref2 is None: 
-            View.ref2 = 42 
+        if FullView.ref2 is None: 
+            FullView.ref2 = 42 
             self.launch()
 
     def launch(self):
@@ -99,12 +99,18 @@ class View:
         tview.connect('query-tooltip', self.query_tooltip)
 
         # Add artists
+        self.reload_database()
+
+    def reload_database(self, force_scan=False):
+        tview = self.glade_file.get_widget('treeview1')
+        treestore = tview.get_model()
+
         pbar = self.glade_file.get_widget('progressbar1')
         pbar.set_text(_('Opening folder…'))
         pbar.show()
 
         thread = Thread(group=None, target=self.insert_artists,
-                        name='artists', args=(pbar, treestore))
+                        name='artists', args=(pbar, treestore, force_scan))
         self.thread_name = thread
 
         timeout_add(100, self.timeout_progress, pbar)
@@ -117,14 +123,14 @@ class View:
         else:
             pbar.hide()
 
-    def insert_artists(self, pbar, treestore):
+    def insert_artists(self, pbar, treestore, force_scan):
         """This function is called at the start-up and add artists."""
         threads_enter()
 
         # Call database
         musicdb = MusicDatabase(self.config, pbar)
 
-        if self.config['scan']:
+        if self.config['scan'] or force_scan:
             musicdb.scan()
 
         pbar.set_text(_('Loading music…'))
@@ -136,6 +142,8 @@ class View:
         items = self.songs_tree.items()
         items.sort()
         items_sort = [key for key, value in items]
+
+        treestore.clear()
 
         artists_list = []
         for artist in items_sort:

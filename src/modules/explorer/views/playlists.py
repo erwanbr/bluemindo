@@ -38,14 +38,14 @@ playlists_management = Playlists()
 from modules.explorer.playlist import Playlist
 from modules.explorer.musicdb import MusicDatabase
 
-class View:
+class PlaylistsView(object):
     ref = None
     ref2 = None
 
     def __new__(cls, *args, **kws):
         # Singleton
         if cls.ref is None:
-            cls.ref = super(View, cls).__new__(cls, args, kws)
+            cls.ref = super(PlaylistsView, cls).__new__(cls, args, kws)
         return cls.ref
 	 	     
     def __init__(self, glade_file, config, userconf): 
@@ -62,8 +62,8 @@ class View:
         self.glade_file.get_widget('vbox2').show()
         self.glade_file.get_widget('frame4').show()
 
-        if View.ref2 is None: 
-            View.ref2 = 42 
+        if PlaylistsView.ref2 is None: 
+            PlaylistsView.ref2 = 42 
             self.launch()
 
     def launch(self):

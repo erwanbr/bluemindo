@@ -77,9 +77,6 @@ class MainWindow(object):
         tool_next = self.widgets.get_widget('tool-next')
         tool_next.connect('clicked', self.handler.on_tool_next)
 
-        tool_edit = self.widgets.get_widget('tool-edit')
-        tool_edit.connect('clicked', self.handler.on_tool_edit)
-
         tool_lyrics = self.widgets.get_widget('tool-lyrics')
         tool_lyrics.connect('clicked', self.handler.on_tool_lyrics)
 
@@ -98,6 +95,9 @@ class MainWindow(object):
 
         tool_prefs = self.widgets.get_widget('menu-prefs')
         tool_prefs.connect('activate', self.handler.on_menu_prefs)
+
+        tool_refresh = self.widgets.get_widget('menu-refresh')
+        tool_refresh.connect('activate', self.handler.on_menu_refresh)
 
         tool_about = self.widgets.get_widget('menu-about')
         tool_about.connect('activate', self.handler.on_menu_about)

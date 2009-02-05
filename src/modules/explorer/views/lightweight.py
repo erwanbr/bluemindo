@@ -23,23 +23,33 @@ from gtk.gdk import threads_enter, threads_leave
 from modules.explorer.playlist import Playlist
 from modules.explorer.musicdb import MusicDatabase
 
-class View:
-    """This view is not in a singleton because it just load all songs in the
-    playlist, no specific design is needed for this work."""
+class LightweightView(object):
+    ref = None
+    ref2 = None
+
+    def __new__(cls, *args, **kws):
+        # Singleton
+        if cls.ref is None:
+            cls.ref = super(LightweightView, cls).__new__(cls, args, kws)
+        return cls.ref
 
     def __init__(self, glade_file, config, userconf):
         self.config = config
+        self.glade_file = glade_file
 
         # Start the playlist
-        playlist = Playlist(glade_file, config, userconf)
+        self.playlist = Playlist(glade_file, config, userconf)
 
         # Add all songs to the playlist
-        pbar = glade_file.get_widget('progressbar1')
+        self.reload_database()
+
+    def reload_database(self, force_scan=False):
+        pbar = self.glade_file.get_widget('progressbar1')
         pbar.set_text(_('Opening folder…'))
         pbar.show()
 
         thread = Thread(group=None, target=self.add_songs_to_playlist,
-                        name='artists', args=(pbar, playlist))
+                        name='artists', args=(pbar, force_scan))
         self.thread_name = thread
 
         timeout_add(100, self.timeout_progress, pbar)
@@ -52,18 +62,21 @@ class View:
         else:
             pbar.hide()
 
-    def add_songs_to_playlist(self, pbar, playlist):
+    def add_songs_to_playlist(self, pbar, force_scan):
         """This function is called at the start-up and add songs."""
         threads_enter()
 
         # Call database
         musicdb = MusicDatabase(self.config, pbar)
 
-        if self.config['scan']:
+        if self.config['scan'] or force_scan:
             musicdb.scan()
 
         pbar.set_text(_('Loading music…'))
         self.database = musicdb.load()
-        playlist.add_songs(self.database)
+        from time import sleep
+        sleep(1)
+        self.playlist.clear_playlist()
+        self.playlist.add_songs(self.database)
 
         threads_leave()

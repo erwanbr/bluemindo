@@ -83,20 +83,27 @@ class Functions(object):
         """Handle the Bluemindo's window open and change width,
         height and position on the screen."""
         config = ConfigLoader()
-        configfile = ConfigParser.ConfigParser()
-        configfile_ = 'Bluemindo.cfg'
-        conf_ = configfile.read(join(config.confdir, configfile_))
+        parser = ConfigParser.ConfigParser()
+        configfile = join(config.confdir, 'Bluemindo.cfg')
 
-        try:
-            width = configfile.get('Window', 'width')
-            height = configfile.get('Window', 'height')
-            x = configfile.get('Window', 'x')
-            y = configfile.get('Window', 'y')
+        if isfile(configfile):
+            conf_ = parser.read(configfile)
 
-            window.resize(int(width), int(height))
-            window.move(int(x), int(y))
-        except ConfigParser.NoSectionError:
-            pass
+            try:
+                width = parser.get('Window', 'width')
+                height = parser.get('Window', 'height')
+                x = parser.get('Window', 'x')
+                y = parser.get('Window', 'y')
+
+                window.resize(int(width), int(height))
+                window.move(int(x), int(y))
+            except ConfigParser.NoSectionError:
+                pass
+        else:
+            # Create the default config file
+            parser.add_section('Audio')
+            parser.set('Audio', 'volume', 1.0)
+            parser.write(open(configfile, 'w'))
 
     def close_bluemindo(self, window, quit=True):
         """This function is called when the Bluemindo's main window is

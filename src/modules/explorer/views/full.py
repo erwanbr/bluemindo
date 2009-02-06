@@ -35,6 +35,7 @@ unescape = viewscommon.unescape
 
 from common.functions import Functions
 from common.webservices import LastFm
+from common.statistics import Statistics
 
 class FullView(object):
     ref = None
@@ -291,6 +292,12 @@ class FullView(object):
 
             wdg.get_widget('label10').set_text(_('%d albums') % nb_albums)
             wdg.get_widget('label11').set_text(_('%d songs') % nb_songs)
+
+            # Show statistics
+            stats = Statistics()
+            nb_times = stats.get_stats_for_artist(value)
+            wdg.get_widget('label17').set_markup(_('<b>%d</b> plays')
+                                                 % nb_times)
 
             vbox = VBox()
             hbox = wdg.get_widget('hbox7')

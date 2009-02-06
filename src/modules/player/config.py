@@ -31,9 +31,19 @@ class Config:
         if name == self.module['name']:
             check_popup = self.conf_widgets.get_widget('checkbutton4')
             check_title = self.conf_widgets.get_widget('checkbutton3')
+            radio_gstpb_default = self.conf_widgets.get_widget('radiobutton1')
+            radio_gstpb_gapless = self.conf_widgets.get_widget('radiobutton2')
+            check_minimize = self.conf_widgets.get_widget('checkbutton1')
 
             popup = check_popup.get_active()
             title = check_title.get_active()
+
+            if radio_gstpb_default.get_active():
+                playback = 'default'
+            elif radio_gstpb_gapless.get_active():
+                playback = 'gapless'
+
+            start = check_minimize.get_active()
 
             configparser = ConfigParser()
             configparser.read(self.config_file)
@@ -45,6 +55,8 @@ class Config:
 
             configparser.set(self.module['name'], 'popup', int(popup))
             configparser.set(self.module['name'], 'title', int(title))
+            configparser.set(self.module['name'], 'gstplayback', playback)
+            configparser.set(self.module['name'], 'startminimized', int(start))
 
             configparser.write(open(self.config_file, 'w'))
             self.player_gui.reload_config(self.get_configuration())
@@ -77,3 +89,18 @@ class Config:
             check_title = self.conf_widgets.get_widget('checkbutton3')
             if config['title']:
                 check_title.set_active(True)
+
+            radio_gstpb_default = self.conf_widgets.get_widget('radiobutton1')
+            radio_gstpb_gapless = self.conf_widgets.get_widget('radiobutton2')
+
+            radio_gstpb_gapless.set_group(radio_gstpb_default)
+
+            if config['gstplayback'] == 'default':
+                radio_gstpb_default.set_active(True)
+            elif config['gstplayback'] == 'gapless':
+                radio_gstpb_gapless.set_active(True)
+
+            check_minimized = self.conf_widgets.get_widget('checkbutton1')
+
+            if config['startminimized']:
+                check_minimized.set_active(True)

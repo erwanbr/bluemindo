@@ -96,6 +96,8 @@ class Player:
         except NoSectionError:
             config['popup'] = True
             config['title'] = True
+            config['gstplayback'] = 'default'
+            config['startminimized'] = True
 
         name = self.module['name'].lower() + '.cfg'
         config['__config-file'] = self.config_file

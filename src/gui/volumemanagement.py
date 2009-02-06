@@ -29,7 +29,21 @@ functions = Functions()
 gst = GStreamer()
 
 class VolumeManagement(object):
+    ref = None
+    ref2 = None
+
+    def __new__(cls, *args, **kws):
+        # Singleton
+        if cls.ref is None:
+            cls.ref = super(VolumeManagement, cls).__new__(cls, args, kws)
+        return cls.ref
+	 	     
     def __init__(self, widgets):
+        if VolumeManagement.ref2 is None:
+            VolumeManagement.ref2 = 42
+            self.launch(widgets)
+
+    def launch(self, widgets):
         self.widgets = widgets
         self.show_volume = False
 
@@ -44,7 +58,6 @@ class VolumeManagement(object):
             volume = 1.0
 
         self.volume = volume
-        self.change_volume(volume)
 
     def volume_more(self, datagram):
         """This function handles the user's command to increase the volume."""

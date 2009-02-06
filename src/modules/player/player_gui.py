@@ -16,7 +16,7 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 from gettext import gettext as _
-from gobject import markup_escape_text, timeout_add
+from gobject import markup_escape_text, timeout_add, idle_add
 from gtk.glade import XML as glade_XML
 from gtk.gdk import pixbuf_new_from_file, INTERP_BILINEAR, display_get_default
 from gtk import (FileChooserDialog, FILE_CHOOSER_ACTION_OPEN, STOCK_CANCEL,
@@ -26,6 +26,8 @@ from os.path import join, isfile
 from os import remove
 from shutil import copyfile
 from gst import QueryError as gst_QueryError
+
+from gui.volumemanagement import VolumeManagement
 
 from common.statistics import Statistics
 from common.functions import Functions
@@ -41,12 +43,26 @@ class PlayerGUI:
         self.config = config
         self.userconf = ConfigLoader()
         self.functions = Functions()
-        self.gst = GStreamer()
         self.new_album_state = None
         self.statistics = Statistics()
 
+        # Minimize
+        if not config['startminimized']:
+            self.glade_file.get_widget('window1').show()
+
+        # GStreamer
+        self.gst = GStreamer()
+        self.gst.set_playback(config['gstplayback'])
+
+        if config['gstplayback'] == 'gapless':
+            self.gst.player.connect('about-to-finish', self.song_nearly_ended)
+
         self.glade_file.get_widget('hscale1').set_sensitive(False)
         self.repeat = self.glade_file.get_widget('tool-repeat')
+
+        # VolumeManagement
+        volume = VolumeManagement(self.glade_file)
+        volume.change_volume(volume.volume)
 
         datadir = self.functions.datadir
         album_cover = self.glade_file.get_widget('image1')
@@ -68,6 +84,9 @@ class PlayerGUI:
     def reload_config(self, newconf):
         self.config['title'] = newconf['title']
         self.config['popup'] = newconf['popup']
+
+    def song_nearly_ended(self, *args):
+        idle_add(self.handler_next, True)
 
     def image_set(self, pimg, pfile, pscale):
         """Change album art image from a pixbuf."""
@@ -261,10 +280,11 @@ class PlayerGUI:
         else:
             tplay.set_stock_id(STOCK_MEDIA_PAUSE)
 
-    def handler_next(self):
+    def handler_next(self, gapless=False):
         """This is the handler for the OnNextPressed signal."""
         cur = self.gst.getnow()
-        self.gst.stop()
+        if not gapless:
+            self.gst.stop()
         extensions = self.config['__extensions']
 
         tree_pls = self.glade_file.get_widget('treeview2')
@@ -438,7 +458,7 @@ class PlayerGUI:
         try:
             label = self.glade_file.get_widget('label5')
             hscale = self.glade_file.get_widget('hscale1')
-
+            pos = self.gst.getposition()
             position = int(self.gst.getposition() / 1000000000)
             label.set_text(self.functions.human_length(position))
             hscale.set_value(position)
@@ -447,6 +467,6 @@ class PlayerGUI:
             pass
 
         state = self.gst.getstatus()
-        if state == 'NULL':
+        if state == 'NULL' and self.config['gstplayback'] != 'gapless':
             extensions = self.config['__extensions']
             extensions.load_event('OnNextPressed')

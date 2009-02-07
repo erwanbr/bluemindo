@@ -55,13 +55,16 @@ class GStreamer(object):
             self.player.set_state(gst.STATE_PLAYING)
             self.status = 'PLAYING'
             return self.status
+        # Nothing have been done
+        elif song == None and self.status == 'NULL':
+            self.status = 'NULL'
+            return self.status
         # Huh, we can't do anything
         elif song == None and self.status == 'STOP':
             return 42
         else:
             # Launch this song
             if self.nowplaying == None:
-                #if exists(unicode(song)):
                 self.launch(song)
                 return 'PLAYING'
             else:

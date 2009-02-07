@@ -144,7 +144,7 @@ class Playlist(object):
                 column.set_expand(True)
                 column.set_sizing(TREE_VIEW_COLUMN_FIXED)
             else:
-                column.set_max_width(width)
+                column.set_min_width(width)
 
             render_text = CellRendererText()
             column.pack_start(render_text, expand=True)

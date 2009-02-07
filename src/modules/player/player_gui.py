@@ -272,6 +272,9 @@ class PlayerGUI:
             # If the playlist is not empty, load the first song
             song_data = eval(unescape(str(model[0][8])))
             extensions.load_event('OnPlayNewSong', song_data)
+        elif len(model) == 0 and (sta == 'NULL' or sta == 'STOP'):
+            # The playlist is empty but we want another song
+            extensions.load_event('OnPlayPressedWithoutQueue')
 
         # Play button
         tplay = self.glade_file.get_widget('tool-play')

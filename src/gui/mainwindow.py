@@ -17,11 +17,10 @@
 
 from gobject import threads_init
 
-from gtk.gdk import pixbuf_new_from_file, CONTROL_MASK
+from gtk.gdk import pixbuf_new_from_file
 from gtk.glade import XML as glade_XML
 from gtk import (main as gtk_main, window_set_default_icon_list, pygtk_version,
-                 gtk_version, image_new_from_file, settings_get_default,
-                 AccelGroup, accel_map_change_entry)
+                 gtk_version, image_new_from_file)
 from os.path import join
 from os import getcwd
 
@@ -101,43 +100,6 @@ class MainWindow(object):
 
         tool_about = self.widgets.get_widget('menu-about')
         tool_about.connect('activate', self.handler.on_menu_about)
-
-        # Change view menu
-        menubar = self.widgets.get_widget('viewmenu')
-        views = dict()
-
-        settings = settings_get_default()
-        settings.set_property('gtk-can-change-accels', True)
-        ag = AccelGroup()
-        menubar.set_accel_group(ag)
-        window.add_accel_group(ag)
-
-        # Add accelerators
-        menubar.set_accel_path('<main>/_Show')
-
-        accel_map_change_entry('<main>/_Show/Lightweight',
-                               ord('l'), CONTROL_MASK, True)
-        accel_map_change_entry('<main>/_Show/Basic',
-                               ord('b'), CONTROL_MASK, True)
-        accel_map_change_entry('<main>/_Show/Normal',
-                               ord('n'), CONTROL_MASK, True)
-        accel_map_change_entry('<main>/_Show/Full',
-                               ord('f'), CONTROL_MASK, True)
-        accel_map_change_entry('<main>/_Show/Playlists',
-                               ord('p'), CONTROL_MASK, True)
-        accel_map_change_entry('<main>/_Show/Webradios',
-                               ord('w'), CONTROL_MASK, True)
-
-        # Connect menu items
-        views['lightweight'] = self.widgets.get_widget('menu-view-lightweight')
-        views['basic'] = self.widgets.get_widget('menu-view-basic')
-        views['normal'] = self.widgets.get_widget('menu-view-normal')
-        views['full'] = self.widgets.get_widget('menu-view-full')
-        views['playlists'] = self.widgets.get_widget('menu-view-playlists')
-        views['webradios'] = self.widgets.get_widget('menu-view-webradio')
-
-        for view in views:
-            views[view].connect('activate', self.handler.on_view_change, view)
 
         # GNOME multimedia keys
         GnomeMultimediaKeys(extensions)

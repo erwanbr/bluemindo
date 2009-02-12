@@ -16,7 +16,9 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 from ConfigParser import ConfigParser, NoSectionError
-from gtk import STOCK_DIRECTORY
+from gtk.gdk import CONTROL_MASK
+from gtk import (STOCK_DIRECTORY, settings_get_default, AccelGroup,
+                 accel_map_change_entry)
 from random import randrange
 from os.path import join
 
@@ -54,6 +56,62 @@ class Explorer:
 
             pbar = glade_file.get_widget('progressbar1')
             self.musicdb = MusicDatabase(config, pbar)
+
+            # Change view menu
+            menubar = self.widgets.get_widget('viewmenu')
+            views = dict()
+
+            settings = settings_get_default()
+            settings.set_property('gtk-can-change-accels', True)
+            ag = AccelGroup()
+            menubar.set_accel_group(ag)
+            window = self.widgets.get_widget('window1')
+            window.add_accel_group(ag)
+
+            # Add accelerators
+            menubar.set_accel_path('<main>/_Show')
+
+            accel_map_change_entry('<main>/_Show/Lightweight',
+                                   ord('l'), CONTROL_MASK, True)
+            accel_map_change_entry('<main>/_Show/Basic',
+                                   ord('b'), CONTROL_MASK, True)
+            accel_map_change_entry('<main>/_Show/Normal',
+                                   ord('n'), CONTROL_MASK, True)
+            accel_map_change_entry('<main>/_Show/Full',
+                                   ord('f'), CONTROL_MASK, True)
+            accel_map_change_entry('<main>/_Show/Playlists',
+                                   ord('p'), CONTROL_MASK, True)
+            accel_map_change_entry('<main>/_Show/Webradios',
+                                   ord('w'), CONTROL_MASK, True)
+
+            # Connect menu items
+            views['lightweight'] = self.widgets.get_widget('menu-view-lightweight')
+            views['basic'] = self.widgets.get_widget('menu-view-basic')
+            views['normal'] = self.widgets.get_widget('menu-view-normal')
+            views['full'] = self.widgets.get_widget('menu-view-full')
+            views['playlists'] = self.widgets.get_widget('menu-view-playlists')
+            views['webradios'] = self.widgets.get_widget('menu-view-webradio')
+
+            # Check the radio button
+            if config['mode'] == 'lightweight':
+                views['lightweight'].set_active(True)
+            elif config['mode'] == 'basic':
+                views['basic'].set_active(True)
+            elif config['mode'] == 'normal':
+                views['normal'].set_active(True)
+            elif config['mode'] == 'full':
+                views['full'].set_active(True)
+            elif config['mode'] == 'playlists':
+                views['playlists'].set_active(True)
+            else:
+                views['webradios'].set_active(True)
+
+            def on_view_change(widget, view_name):
+                conf = self.get_configuration()
+                Views(self.widgets, conf, view_name)
+
+            for view in views:
+                views[view].connect('activate', on_view_change, view)
 
         def play_item():
             songs_list = self.musicdb.load()
@@ -94,7 +152,7 @@ class Explorer:
             config['repeat'] = True
             config['artwork'] = True
             config['scan'] = False
-            config['mode'] = 'playlists'
+            config['mode'] = 'full'
             config['folder'] = ''
             config['columns'] = 'track,title,artist,album,length'
 

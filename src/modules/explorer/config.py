@@ -19,7 +19,7 @@ from gettext import gettext as _
 from gtk.glade import XML as glade_XML
 from gtk import STOCK_DIRECTORY, ListStore
 from ConfigParser import ConfigParser, DuplicateSectionError
-from os.path import join
+from os.path import join, isfile
 from os import getcwd
 
 class Config:
@@ -81,8 +81,13 @@ class Config:
             configparser.set(self.module['name'], 'folder', folder)
             configparser.set(self.module['name'], 'columns', columns)
 
+            if isfile(self.config_file):
+                force_reload = False
+            else:
+                force_reload = True
+
             configparser.write(open(self.config_file, 'w'))
-            self.view.reload_config(self.get_configuration())
+            self.view.reload_config(self.get_configuration(), force_reload)
 
     def configuration(self, args):
         (name, widgets) = args

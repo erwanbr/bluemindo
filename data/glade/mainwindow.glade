@@ -59,45 +59,56 @@
                 <child>
                   <widget class="GtkMenu" id="viewmenu">
                     <child>
-                      <widget class="GtkMenuItem" id="menu-view-lightweight">
+                      <widget class="GtkRadioMenuItem" id="menu-view-lightweight">
                         <property name="visible">True</property>
                         <property name="label" translatable="yes">Lightweight</property>
                         <property name="use_underline">True</property>
+                        <property name="draw_as_radio">True</property>
                       </widget>
                     </child>
                     <child>
-                      <widget class="GtkMenuItem" id="menu-view-basic">
+                      <widget class="GtkRadioMenuItem" id="menu-view-basic">
                         <property name="visible">True</property>
                         <property name="label" translatable="yes">Basic</property>
                         <property name="use_underline">True</property>
+                        <property name="draw_as_radio">True</property>
+                        <property name="group">menu-view-lightweight</property>
                       </widget>
                     </child>
                     <child>
-                      <widget class="GtkMenuItem" id="menu-view-normal">
+                      <widget class="GtkRadioMenuItem" id="menu-view-normal">
                         <property name="visible">True</property>
                         <property name="label" translatable="yes">Normal</property>
                         <property name="use_underline">True</property>
+                        <property name="draw_as_radio">True</property>
+                        <property name="group">menu-view-lightweight</property>
                       </widget>
                     </child>
                     <child>
-                      <widget class="GtkMenuItem" id="menu-view-full">
+                      <widget class="GtkRadioMenuItem" id="menu-view-full">
                         <property name="visible">True</property>
                         <property name="label" translatable="yes">Full</property>
                         <property name="use_underline">True</property>
+                        <property name="draw_as_radio">True</property>
+                        <property name="group">menu-view-lightweight</property>
                       </widget>
                     </child>
                     <child>
-                      <widget class="GtkMenuItem" id="menu-view-playlists">
+                      <widget class="GtkRadioMenuItem" id="menu-view-playlists">
                         <property name="visible">True</property>
                         <property name="label" translatable="yes">Playlists</property>
                         <property name="use_underline">True</property>
+                        <property name="draw_as_radio">True</property>
+                        <property name="group">menu-view-lightweight</property>
                       </widget>
                     </child>
                     <child>
-                      <widget class="GtkMenuItem" id="menu-view-webradio">
+                      <widget class="GtkRadioMenuItem" id="menu-view-webradio">
                         <property name="visible">True</property>
                         <property name="label" translatable="yes">Webradios</property>
                         <property name="use_underline">True</property>
+                        <property name="draw_as_radio">True</property>
+                        <property name="group">menu-view-lightweight</property>
                       </widget>
                     </child>
                     <child>
@@ -287,6 +298,7 @@
                                 <child>
                                   <widget class="GtkToolButton" id="tool-playlists-add">
                                     <property name="visible">True</property>
+                                    <property name="tooltip" translatable="yes">Add a new playlist</property>
                                     <property name="stock_id">gtk-add</property>
                                   </widget>
                                   <packing>
@@ -296,6 +308,7 @@
                                 <child>
                                   <widget class="GtkToolButton" id="tool-playlists-remove">
                                     <property name="visible">True</property>
+                                    <property name="tooltip" translatable="yes">Delete</property>
                                     <property name="stock_id">gtk-delete</property>
                                   </widget>
                                   <packing>
@@ -313,6 +326,7 @@
                                 <child>
                                   <widget class="GtkToolButton" id="tool-playlists-import">
                                     <property name="visible">True</property>
+                                    <property name="tooltip" translatable="yes">Import</property>
                                     <property name="stock_id">gtk-go-down</property>
                                   </widget>
                                   <packing>
@@ -322,6 +336,7 @@
                                 <child>
                                   <widget class="GtkToolButton" id="tool-playlists-export">
                                     <property name="visible">True</property>
+                                    <property name="tooltip" translatable="yes">Export</property>
                                     <property name="stock_id">gtk-go-up</property>
                                   </widget>
                                   <packing>
@@ -888,6 +903,7 @@
                     <child>
                       <widget class="GtkToolButton" id="toolbutton5">
                         <property name="visible">True</property>
+                        <property name="tooltip" translatable="yes">Delete filter</property>
                         <property name="label" translatable="yes">Cancel filter</property>
                         <property name="use_underline">True</property>
                         <property name="stock_id">gtk-remove</property>
@@ -958,6 +974,7 @@
                     <child>
                       <widget class="GtkToolButton" id="tool-radios-add">
                         <property name="visible">True</property>
+                        <property name="tooltip" translatable="yes">Add</property>
                         <property name="stock_id">gtk-add</property>
                       </widget>
                       <packing>
@@ -967,6 +984,7 @@
                     <child>
                       <widget class="GtkToolButton" id="tool-radios-delete">
                         <property name="visible">True</property>
+                        <property name="tooltip" translatable="yes">Delete</property>
                         <property name="stock_id">gtk-remove</property>
                       </widget>
                       <packing>
@@ -976,6 +994,7 @@
                     <child>
                       <widget class="GtkToolButton" id="tool-radios-refresh">
                         <property name="visible">True</property>
+                        <property name="tooltip" translatable="yes">Refresh</property>
                         <property name="stock_id">gtk-refresh</property>
                       </widget>
                       <packing>
@@ -1051,14 +1070,38 @@
           </packing>
         </child>
         <child>
-          <widget class="GtkLabel" id="label4">
-            <property name="width_request">400</property>
+          <widget class="GtkAlignment" id="alignment6">
             <property name="visible">True</property>
-            <property name="label">label</property>
-            <property name="use_markup">True</property>
-            <property name="justify">GTK_JUSTIFY_CENTER</property>
-            <property name="wrap">True</property>
-            <property name="width_chars">0</property>
+            <property name="yscale">0</property>
+            <child>
+              <widget class="GtkVBox" id="vbox10">
+                <property name="visible">True</property>
+                <child>
+                  <widget class="GtkImage" id="image4">
+                    <property name="visible">True</property>
+                    <property name="stock">gtk-missing-image</property>
+                  </widget>
+                  <packing>
+                    <property name="expand">False</property>
+                    <property name="fill">False</property>
+                    <property name="padding">10</property>
+                  </packing>
+                </child>
+                <child>
+                  <widget class="GtkLabel" id="label4">
+                    <property name="visible">True</property>
+                    <property name="label">label</property>
+                    <property name="use_markup">True</property>
+                    <property name="wrap">True</property>
+                  </widget>
+                  <packing>
+                    <property name="expand">False</property>
+                    <property name="fill">False</property>
+                    <property name="position">1</property>
+                  </packing>
+                </child>
+              </widget>
+            </child>
           </widget>
           <packing>
             <property name="position">3</property>

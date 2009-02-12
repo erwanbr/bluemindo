@@ -174,7 +174,7 @@ class ExtensionsLoader(object):
         return {'modules': self.modules, 'plugins': self.plugins}
 
     def get_actived_plugins(self):
-        return self.actived_plugins
+        return load(open(join(config.confdir, 'Plugins.cfg')))
 
     def activate_plugin(self, name):
         for plugin in self.plugins:

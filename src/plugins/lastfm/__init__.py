@@ -20,6 +20,7 @@ from threading import Thread
 from ConfigParser import ConfigParser, NoSectionError
 from time import time
 from os.path import join
+from thread import start_new_thread
 
 from common.config import ConfigLoader
 
@@ -93,7 +94,7 @@ class Lastfm:
                         # Send the song to Last.fm
                         self.scrob_post.addtrack(artist, title, song_length,
                                                  start, track, album)
-                        self.scrob_post.post()
+                        start_new_thread(self.scrob_post.post, tuple())
 
             # Add the new song to the queue
             if song is not None:
@@ -106,8 +107,12 @@ class Lastfm:
                     length = str(song[7])
                     start = str(time()).split('.')[0]
 
-                    self.scrob_post.nowplaying(artist, title, length,
-                                               track, album, start)
+                    start_new_thread(self.scrob_post.nowplaying, (artist,
+                                                                  title,
+                                                                  length,
+                                                                  track,
+                                                                  album,
+                                                                  start))
 
                 # Save the song to be scrobbled in the future
                 self.song_to_scrobble = [song, timestamp]

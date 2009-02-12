@@ -211,6 +211,7 @@ class PlayerGUI:
         self.gst.stop()
 
         # Update GUI
+        self.glade_file.get_widget('hscale1').set_sensitive(False)
         self.glade_file.get_widget('tool-play').set_stock_id(STOCK_MEDIA_PLAY)
         self.glade_file.get_widget('hscale1').set_value(0)
         self.glade_file.get_widget('label1').set_text('')

@@ -18,6 +18,7 @@
 from gettext import gettext as _
 from gobject import timeout_add
 from os.path import isfile, join
+from gtk.gdk import pixbuf_new_from_file, INTERP_BILINEAR
 
 from modules.explorer.playlist import Playlist
 
@@ -29,6 +30,7 @@ from modules.explorer.views.playlists import PlaylistsView
 from modules.explorer.views.webradios import WebradiosView
 
 from common.config import ConfigLoader
+from common.functions import Functions
 
 class Views:
     def __init__(self, glade_file, conf, force_view=False, force_reload=False):
@@ -44,13 +46,14 @@ class Views:
         self.glade_file = glade_file
         self.config = conf
         self.userconf = ConfigLoader()
+        self.functions = Functions()
 
         # Hide all widgets, will be shown after by the selected view
         self.glade_file.get_widget('hbox3').hide()
         self.glade_file.get_widget('vpaned1').hide()
         self.glade_file.get_widget('toolbar3').hide()
         self.glade_file.get_widget('progressbar1').hide()
-        self.glade_file.get_widget('label4').hide()
+        self.glade_file.get_widget('alignment6').hide()
         self.glade_file.get_widget('vbox2').hide()
         self.glade_file.get_widget('hbox6').hide()
         self.glade_file.get_widget('frame4').hide()
@@ -70,9 +73,17 @@ class Views:
             self.glade_file.get_widget('hpaned1').hide()
             self.glade_file.get_widget('hbox4').hide()
             self.glade_file.get_widget('menu-refresh').set_sensitive(False)
+            self.glade_file.get_widget('menuitem2').set_sensitive(False)
+
+            self.glade_file.get_widget('alignment6').show()
+
+            pimg = self.glade_file.get_widget('image4')
+            pixbuf = pixbuf_new_from_file(join(self.functions.datadir, 'image',
+                                               'logo_head_big.png'))
+            pixbuf = pixbuf.scale_simple(85, 85, INTERP_BILINEAR)
+            pimg.set_from_pixbuf(pixbuf)
 
             widget = self.glade_file.get_widget('label4')
-            widget.show()
             widget.set_markup(_('<b>Welcome in Bluemindo!</b>\n\n'
                   'First of all, you need to configure the explorer module '
                   'in order to choose your root music directory. This is easy!'
@@ -86,11 +97,18 @@ class Views:
         if force_reload:
             v.reload_database(force_scan=True)
 
-    def reload_config(self, newconf):
+    def reload_config(self, newconf, force_reload=False):
         """This function sends new config parameters."""
+        # Show widgets if they were hidden
+        self.glade_file.get_widget('hpaned1').show()
+        self.glade_file.get_widget('hbox4').show()
+        self.glade_file.get_widget('menu-refresh').set_sensitive(True)
+        self.glade_file.get_widget('menuitem2').set_sensitive(True)
+        self.glade_file.get_widget('alignment6').hide()
+
         # We need to change the view mode
-        if self.config['mode'] != newconf['mode']:
-            Views(self.glade_file, newconf, newconf['mode'])
+        if self.config['mode'] != newconf['mode'] or force_reload:
+            Views(self.glade_file, newconf, newconf['mode'], force_reload)
 
         # And we need to show/hide columns in the playlist
         playlist = Playlist(self.glade_file, newconf, self.userconf)

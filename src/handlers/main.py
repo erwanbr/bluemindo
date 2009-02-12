@@ -79,7 +79,3 @@ class MainHandlers:
 
     def on_menu_about(self, widget):
         AboutDialog()
-
-    def on_view_change(self, widget, view_name):
-        conf = Explorer(self.extensions).get_configuration()
-        Views(self.widgets, conf, view_name)

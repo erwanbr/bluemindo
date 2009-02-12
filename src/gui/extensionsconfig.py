@@ -98,8 +98,8 @@ class ExtensionsConfig(object):
         render_bool.connect_object('toggled', self.on_toggle, plugins_list)
         m = 'modules'
         p = 'plugins'
-        modules_tree.connect('row-activated', self.openconf, m)
-        plugins_tree.connect('row-activated', self.openconf, p)
+        modules_tree.get_selection().connect('changed', self.openconf, m)
+        plugins_tree.get_selection().connect('changed', self.openconf, p)
 
         for module in found_extensions['modules']:
             if isfile(module['logo']):
@@ -150,7 +150,7 @@ class ExtensionsConfig(object):
 
         window.destroy()
 
-    def openconf(self, widget, row, column, exttype):
+    def openconf(self, selection, exttype):
         """Open the configuration for a given extension."""
         # Configure current extension
         if self.is_in_config:
@@ -159,13 +159,14 @@ class ExtensionsConfig(object):
             self.is_in_config = False
 
         # Start new configuration
-        (mod, iter_) = widget.get_selection().get_selected()
+        (mod, iter_) = selection.get_selected()
 
         if iter_:
             pname = mod.get_value(iter_, 1).split('\n')
             name = functions.clear_html(pname[0])
 
             extensions = self.extensions.get_extensions()
+            actived = self.extensions.get_actived_plugins()
             for ext in extensions[exttype]:
                 if ext['name'] == name:
 
@@ -182,6 +183,23 @@ class ExtensionsConfig(object):
 
                         lbl = Label('<b>%s</b>' % _('This extension is not '
                                                     'configurable.'))
+                        lbl.set_use_markup(True)
+                        hbox.add(lbl)
+                        lbl.show()
+                    elif name.lower() not in actived and exttype == 'plugins':
+                        # This plugin is deactivated
+                        self.is_in_config = False
+                        hbox = self.widgets.get_widget('hbox2')
+
+                        try:
+                            kids = hbox.get_children()
+                            hbox.remove(kids[2])
+                        except IndexError:
+                            pass
+
+                        lbl = Label('<b>%s</b>' % _('You should start the '
+                                                    'plugin before trying to '
+                                                    'configure it.'))
                         lbl.set_use_markup(True)
                         hbox.add(lbl)
                         lbl.show()

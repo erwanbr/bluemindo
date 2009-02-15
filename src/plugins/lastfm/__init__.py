@@ -31,7 +31,7 @@ class Lastfm:
     def __init__(self, extensionsloader):
         self.extensions = extensionsloader
         self.plugin = {'name': 'Lastfm',
-                       'version': 0.1,
+                       'version': 0.2,
                        'logo': 'plugins/lastfm/lastfm_small.png',
                        'configurable': True,
                        'authors': 'Erwan Briand <erwan@codingteam.net>',

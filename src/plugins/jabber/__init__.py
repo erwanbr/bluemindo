@@ -38,7 +38,7 @@ class Jabber:
     def __init__(self, extensionsloader):
         self.extensions = extensionsloader
         self.plugin = {'name': 'Jabber',
-                       'version': 0.1,
+                       'version': 0.2,
                        'logo': 'plugins/jabber/jabber_small.png',
                        'configurable': True,
                        'authors': 'Erwan Briand <erwan@codingteam.net>',

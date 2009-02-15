@@ -29,7 +29,7 @@ class Notification:
     def __init__(self, extensionsloader):
         self.extensions = extensionsloader
         self.plugin = {'name': 'Notification',
-                       'version': 0.1,
+                       'version': 0.2,
                        'logo': STOCK_DIALOG_INFO,
                        'configurable': True,
                        'authors': 'Erwan Briand <erwan@codingteam.net>',

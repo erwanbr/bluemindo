@@ -38,6 +38,12 @@ class GStreamer(object):
         # Gstreamer initialization
         self.playback = playback
 
+        try:
+            vol = self.player.get_property('volume')
+            force_volume = True
+        except AttributeError:
+            force_volume = False
+
         if playback == 'default':
             self.player = gst.element_factory_make('playbin', 'bluemindo')
             bus = self.player.get_bus()
@@ -45,6 +51,9 @@ class GStreamer(object):
             bus.connect('message', self.on_message)
         elif playback == 'gapless':
             self.player = gst.element_factory_make('playbin2', 'bluemindo')
+
+        if force_volume:
+            self.player.set_property('volume', vol)
 
     def playpause(self, song):
         # We want to pause the actual song

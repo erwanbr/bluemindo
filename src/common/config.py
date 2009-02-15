@@ -62,10 +62,10 @@ class ConfigLoader(object):
 
         # Create directories for extensions config files
         if not isdir(join(self.confdir, 'modules')):
-            makdirs(join(self.confdir, 'modules'))
+            makedirs(join(self.confdir, 'modules'))
 
         if not isdir(join(self.confdir, 'plugins')):
-            makdirs(join(self.confdir, 'plugins'))
+            makedirs(join(self.confdir, 'plugins'))
 
         # Create the plugin configuration file
         if not isfile(join(self.confdir, 'Plugins.cfg')):

@@ -66,6 +66,9 @@ class PlaylistsView(object):
             PlaylistsView.ref2 = 42 
             self.launch()
 
+    def reload_database(self, force_scan=False):
+        pass
+
     def launch(self):
         # Start GUI
         label_automatic = self.glade_file.get_widget('label12')

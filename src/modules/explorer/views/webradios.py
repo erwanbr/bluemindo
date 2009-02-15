@@ -74,6 +74,9 @@ class WebradiosView(object):
             WebradiosView.ref2 = 42 
             self.launch()
 
+    def reload_database(self, force_scan=False):
+        pass
+
     def launch(self):
         # Start GUI
         tview = self.glade_file.get_widget('treeview8')

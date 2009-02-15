@@ -130,31 +130,42 @@ class PlayerGUI:
 
     def on_album_enter(self, widget):
         """Create a popup window with the album cover."""
-        if self.config['popup']:
-            img = self.glade_file.get_widget('image1')
-            pixbuf = img.get_pixbuf()
+        def show_cover():
+            if self.is_the_cursor_on_album and self.config['popup']:
+                try:
+                    self.new_album_state.destroy()
+                except AttributeError:
+                    pass
 
-            widg = glade_XML(join(self.functions.datadir,
-                             'glade', 'albumpreview.glade'))
-            main_window = widg.get_widget('window1')
-            self.new_album_state = main_window
+                img = self.glade_file.get_widget('image1')
+                pixbuf = img.get_pixbuf()
 
-            # Position
-            dsp = display_get_default()
-            scr = dsp.get_default_screen()
-            tmp1, x0, y0, tmp2 = dsp.get_pointer()
-            main_window.move((x0 + 5), (y0 + 5))
+                widg = glade_XML(join(self.functions.datadir,
+                                 'glade', 'albumpreview.glade'))
+                main_window = widg.get_widget('window1')
+                self.new_album_state = main_window
 
-            main_window.show()
+                # Position
+                dsp = display_get_default()
+                scr = dsp.get_default_screen()
+                tmp1, x0, y0, tmp2 = dsp.get_pointer()
+                main_window.move((x0 + 5), (y0 + 5))
 
-            # Change image from pixbuf
-            pimg = widg.get_widget('image1')
-            pixbuf = pixbuf_new_from_file(self.current_file[0])
-            pixbuf = pixbuf.scale_simple(285, 285, INTERP_BILINEAR)
-            pimg.set_from_pixbuf(pixbuf)
+                main_window.show()
+
+                # Change image from pixbuf
+                pimg = widg.get_widget('image1')
+                pixbuf = pixbuf_new_from_file(self.current_file[0])
+                pixbuf = pixbuf.scale_simple(285, 285, INTERP_BILINEAR)
+                pimg.set_from_pixbuf(pixbuf)
+
+        self.is_the_cursor_on_album = True
+        timeout_add(1000, show_cover)
 
     def on_album_leave(self, widget):
         """Delete the popup window if exists."""
+        self.is_the_cursor_on_album = False
+
         if self.new_album_state:
             self.new_album_state.destroy()
 
@@ -353,6 +364,9 @@ class PlayerGUI:
         self.glade_file.get_widget('label3').set_text(album)
         self.glade_file.get_widget('label5').set_text('00:00')
         self.glade_file.get_widget('label6').set_text(' - ' + length)
+
+        # Scale
+        self.glade_file.get_widget('hscale1').set_range(0, float(song[7]))
 
         # Play button
         tplay = self.glade_file.get_widget('tool-play')

@@ -84,6 +84,10 @@ class PlayerGUI:
     def reload_config(self, newconf):
         self.config['title'] = newconf['title']
         self.config['popup'] = newconf['popup']
+        self.gst.set_playback(newconf['gstplayback'])
+
+        if newconf['gstplayback'] == 'gapless':
+            self.gst.player.connect('about-to-finish', self.song_nearly_ended)
 
     def song_nearly_ended(self, *args):
         idle_add(self.handler_next, True)

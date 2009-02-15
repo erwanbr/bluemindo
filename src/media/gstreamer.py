@@ -37,7 +37,6 @@ class GStreamer(object):
     def set_playback(self, playback):
         # Gstreamer initialization
         self.playback = playback
-        print self.playback
 
         if playback == 'default':
             self.player = gst.element_factory_make('playbin', 'bluemindo')
@@ -126,8 +125,6 @@ class GStreamer(object):
         # Handle Gstreamer messages
         if self.playback == 'gapless':
             return
-
-        print 'oh jsuis dedans c bon lol XDXD'
 
         _type = message.type
         if _type == gst.MESSAGE_EOS:

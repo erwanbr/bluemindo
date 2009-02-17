@@ -25,8 +25,8 @@ from os.path import join
 from os import getcwd
 
 # Raise if GTK is not up-to-date
-if pygtk_version < (2, 10) or gtk_version < (2, 10):
-    raise ImportError, 'Bluemindo needs GTK >= 2.10'
+if pygtk_version < (2, 12) or gtk_version < (2, 12):
+    raise ImportError, 'Bluemindo needs GTK >= 2.12'
 
 from media.gstreamer import GStreamer
 from common.config import ConfigLoader

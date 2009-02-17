@@ -16,7 +16,7 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 from gtk.glade import XML as glade_XML
-from gtk import ICON_SIZE_LARGE_TOOLBAR
+from gtk import ICON_SIZE_LARGE_TOOLBAR, VolumeButton
 from ConfigParser import ConfigParser
 from os.path import join, exists
 
@@ -47,8 +47,12 @@ class VolumeManagement(object):
         self.widgets = widgets
         self.show_volume = False
 
-        tool_volume = self.widgets.get_widget('tool-volume')
-        tool_volume.connect('clicked', self.show_volume_window)
+        tool_wdg = self.widgets.get_widget('tool')
+        self.tool_volume = VolumeButton()
+        tool_wdg.add(self.tool_volume)
+        self.tool_volume.show()
+
+        self.tool_volume.connect('value-changed', self.user_set_volume)
 
         configparser = ConfigParser()
         configparser.read(join(config.confdir, 'Bluemindo.cfg'))
@@ -85,50 +89,8 @@ class VolumeManagement(object):
         """This function handles the user's command to change the volume."""
         self.change_volume((float(volume) / 100.))
 
-    def show_volume_window(self, widget):
-        """This function shows a popup window with a volume scale."""
-        if self.show_volume:
-            # Close the window
-            self.show_volume.destroy()
-            self.show_volume = False
-        else:
-            # Create the popup window and place it near the cursor
-            glade = join(functions.datadir, 'glade', 'volumecontrol.glade')
-            volume_widg = glade_XML(glade)
-            main_window = self.widgets.get_widget('window1')
-            volume_window = volume_widg.get_widget('window1')
-            self.show_volume = volume_window
-
-            x0, y0 = main_window.get_position()
-            x1, y1 = main_window.get_pointer()
-            volume_window.move((x0 + x1), (y0 + y1 + 30))
-
-            volume_widg.get_widget('vscale1').set_value(self.volume * 100.0)
-
-            def more_volume(widget):
-                # Add a level to the vertical scale
-                volume = self.volume + 0.1
-                volume_widg.get_widget('vscale1').set_value(volume * 100.0)
-                self.change_volume(volume)
-
-            def less_volume(widget):
-                # Delete a level to the vertical scale
-                volume = self.volume - 0.1
-                volume_widg.get_widget('vscale1').set_value(volume * 100.0)
-                self.change_volume(volume)
-
-            def adapt_volume(widget, gtkscroll, value):
-                # Adapt the level with the vertical scale
-                volume = (value / 100.0)
-                self.change_volume(volume)
-
-            # GTK handlers
-            volume_widg.get_widget('button-more').connect(
-                                   'clicked', more_volume)
-            volume_widg.get_widget('button-less').connect(
-                                   'clicked', less_volume)
-            volume_widg.get_widget('vscale1').connect(
-                                   'change-value', adapt_volume)
+    def user_set_volume(self, widget, volume):
+        self.change_volume(volume)
 
     def change_volume(self, volume):
         """This function changes the volume."""
@@ -144,18 +106,8 @@ class VolumeManagement(object):
         player = gst.getplayer()
         player.set_property('volume', volume)
 
-        # Change the icon
-        if volume > 0.66:
-            img = 'stock_volume-max'
-        elif volume > 0.33:
-            img = 'stock_volume-med'
-        elif volume > 0:
-            img = 'stock_volume-min'
-        else:
-            img = 'stock_volume-mute'
-
-        self.widgets.get_widget('tool-volume-img').set_from_icon_name(img,
-                                ICON_SIZE_LARGE_TOOLBAR)
+        # Update gtk.VolumeButton
+        self.tool_volume.set_value(volume)
 
         # Save the new volume level
         configparser = ConfigParser()

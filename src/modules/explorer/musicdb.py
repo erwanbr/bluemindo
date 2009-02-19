@@ -48,33 +48,44 @@ class MusicDatabase:
         else:
             folder = self.config['folder']
 
+        song_files = list()
         for (dir_, rep, files) in walk(folder):
             for file_ in files:
                 if fileregxp.match(file_):
                     nb_song += 1
+                    song_files.append(join(dir_, file_))
 
-                    filename = join(dir_, file_)
-                    tagpy_file = tagpy.FileRef(filename)
-                    tags = tagpy_file.tag()
-                    audio = tagpy_file.audioProperties()
+        self.pbar.set_fraction(0)
 
-                    title = tags.title
-                    artist = tags.artist
-                    album = tags.album
-                    comment = tags.comment
-                    genre = tags.genre
-                    year = tags.year
-                    track = tags.track
-                    length = audio.length
+        id_song = 0
+        for song in song_files:
+            id_song += 1
 
-                    self.pbar.set_text(_('Added %d songs') % nb_song)
+            filename = song
+            tagpy_file = tagpy.FileRef(filename)
+            tags = tagpy_file.tag()
+            audio = tagpy_file.audioProperties()
 
-                    songs_filename.append(filename)
-                    songs_artists.append(artist)
-                    songs_albums.append(album)
+            title = tags.title
+            artist = tags.artist
+            album = tags.album
+            comment = tags.comment
+            genre = tags.genre
+            year = tags.year
+            track = tags.track
+            length = audio.length
 
-                    songs.append((title, artist, album, comment, genre,
-                                  year, track, length, filename))
+            if id_song % 5:
+                self.pbar.set_fraction(float(id_song) / float(nb_song))
+
+            self.pbar.set_text(_('Added %d songs') % id_song)
+
+            songs_filename.append(filename)
+            songs_artists.append(artist)
+            songs_albums.append(album)
+
+            songs.append((title, artist, album, comment, genre,
+                          year, track, length, filename))
 
         # Serialize songs
         sqlite = SQLite()

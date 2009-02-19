@@ -19,6 +19,7 @@ from gettext import gettext as _
 from threading import Thread
 from gobject import timeout_add
 from gtk.gdk import threads_enter, threads_leave
+from time import sleep
 
 from modules.explorer.playlist import Playlist
 from modules.explorer.musicdb import MusicDatabase
@@ -52,7 +53,6 @@ class LightweightView(object):
                         name='artists', args=(pbar, force_scan))
         self.thread_name = thread
 
-        timeout_add(100, self.timeout_progress, pbar)
         thread.start()
 
     def timeout_progress(self, pbar):
@@ -74,8 +74,10 @@ class LightweightView(object):
 
         pbar.set_text(_('Loading music…'))
         self.database = musicdb.load()
-        from time import sleep
+
         sleep(1)
+
+        timeout_add(100, self.timeout_progress, pbar)
         self.playlist.clear_playlist()
         self.playlist.add_songs(self.database)
 

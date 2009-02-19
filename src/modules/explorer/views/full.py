@@ -114,7 +114,6 @@ class FullView(object):
                         name='artists', args=(pbar, treestore, force_scan))
         self.thread_name = thread
 
-        timeout_add(100, self.timeout_progress, pbar)
         thread.start()
 
     def timeout_progress(self, pbar):
@@ -136,7 +135,10 @@ class FullView(object):
 
         pbar.set_text(_('Loading music…'))
         self.database = musicdb.load()
-        self.songs_tree = viewscommon.get_representation(self.database)
+
+        timeout_add(100, self.timeout_progress, pbar)
+        self.songs_tree = viewscommon.get_representation(self.database,
+                                                        self.config['artwork'])
         self.continue_to_pulse = False
 
         pbar.set_text(_('Loading artists…'))

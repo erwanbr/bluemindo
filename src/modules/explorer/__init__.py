@@ -79,6 +79,8 @@ class Explorer:
                                    ord('n'), CONTROL_MASK, True)
             accel_map_change_entry('<main>/_Show/Full',
                                    ord('f'), CONTROL_MASK, True)
+            accel_map_change_entry('<main>/_Show/Albums',
+                                   ord('a'), CONTROL_MASK, True)
             accel_map_change_entry('<main>/_Show/Playlists',
                                    ord('p'), CONTROL_MASK, True)
             accel_map_change_entry('<main>/_Show/Webradios',
@@ -89,6 +91,7 @@ class Explorer:
             views['basic'] = self.widgets.get_widget('menu-view-basic')
             views['normal'] = self.widgets.get_widget('menu-view-normal')
             views['full'] = self.widgets.get_widget('menu-view-full')
+            views['albums'] = self.widgets.get_widget('menu-view-albums')
             views['playlists'] = self.widgets.get_widget('menu-view-playlists')
             views['webradios'] = self.widgets.get_widget('menu-view-webradio')
 
@@ -101,6 +104,8 @@ class Explorer:
                 views['normal'].set_active(True)
             elif config['mode'] == 'full':
                 views['full'].set_active(True)
+            elif config['mode'] == 'albums':
+                views['albums'].set_active(True)
             elif config['mode'] == 'playlists':
                 views['playlists'].set_active(True)
             else:

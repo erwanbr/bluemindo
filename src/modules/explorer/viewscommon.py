@@ -56,8 +56,8 @@ def get_representation(list_songs, fetch_artwork=True):
         artists.append(result[1])
         albums.append((result[1], result[2]))
 
-        artists = unique(artists)
-        albums = unique(albums)
+    artists = unique(artists)
+    albums = unique(albums)
 
     for a in artists:
         songs_tree[a] = {}

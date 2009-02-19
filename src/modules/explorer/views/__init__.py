@@ -26,6 +26,7 @@ from modules.explorer.views.lightweight import LightweightView
 from modules.explorer.views.basic import BasicView
 from modules.explorer.views.normal import NormalView
 from modules.explorer.views.full import FullView
+from modules.explorer.views.albums import AlbumsView
 from modules.explorer.views.playlists import PlaylistsView
 from modules.explorer.views.webradios import WebradiosView
 
@@ -36,7 +37,7 @@ class Views:
     def __init__(self, glade_file, conf, force_view=False, force_reload=False):
         if not force_view:
             if conf['mode'] not in ('full', 'normal', 'basic', 'lightweight',
-                                    'playlists', 'webradios'):
+                                    'albums', 'playlists', 'webradios'):
                 raise SystemExit('Ahah. You are funny.')
 
             view_mode = conf['mode']
@@ -61,6 +62,7 @@ class Views:
         self.glade_file.get_widget('scrolledwindow7').hide()
         self.glade_file.get_widget('scrolledwindow10').hide()
         self.glade_file.get_widget('scrolledwindow11').hide()
+        self.glade_file.get_widget('vbox11').hide()
         self.glade_file.get_widget('toolbar6').hide()
 
         # Hide the playlist's widgets

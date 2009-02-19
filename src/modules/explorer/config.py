@@ -119,6 +119,7 @@ class Config:
                      (_('Basic'), 'basic'),
                      (_('Normal'), 'normal'),
                      (_('Full'), 'full'),
+                     (_('Albums'), 'albums'),
                      (_('Playlists'), 'playlists'),
                      (_('Webradios'), 'webradios')]
 

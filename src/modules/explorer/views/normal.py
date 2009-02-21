@@ -28,6 +28,7 @@ from modules.explorer.playlist import Playlist
 from modules.explorer.musicdb import MusicDatabase
 from modules.explorer import viewscommon
 unescape = viewscommon.unescape
+insensitive_sort = viewscommon.insensitive_sort
 
 from common.functions import Functions
 
@@ -153,7 +154,7 @@ class NormalView(object):
 
         pbar.set_text(_('Loading artists…'))
         items = self.songs_tree.items()
-        items.sort()
+        items.sort(insensitive_sort)
         items_sort = [key for key, value in items]
 
         treestore_.clear()
@@ -185,7 +186,7 @@ class NormalView(object):
             try:
                 treestore_.clear()
                 items = self.songs_tree[unicode(artist)].items()
-                items.sort()
+                items.sort(insensitive_sort)
                 items_sort = [key for key, value in items]
             except UnboundLocalError:
                 return

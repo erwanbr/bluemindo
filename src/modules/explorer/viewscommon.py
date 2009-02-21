@@ -28,6 +28,23 @@ def unescape(string):
     return _str
 
 
+def insensitive_sort(x, y):
+    """Sort a list, no matter of case."""
+    if isinstance(x, dict) and isinstance(y, dict):
+        x = x['album']
+        y = y['album']
+    else:
+        x = x[0]
+        y = y[0]
+
+    if x.lower() == y.lower():
+        return 0
+    elif x.lower() < y.lower():
+        return -1
+    else:
+        return 1
+
+
 def get_representation(list_songs, fetch_artwork=True):
     """This function returns a artist→album→songs presentation."""
 

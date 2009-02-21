@@ -33,6 +33,7 @@ from modules.explorer.playlist import Playlist
 from modules.explorer.musicdb import MusicDatabase
 from modules.explorer import viewscommon
 unescape = viewscommon.unescape
+insensitive_sort = viewscommon.insensitive_sort
 
 class AlbumsView(object):
     ref = None
@@ -144,7 +145,7 @@ class AlbumsView(object):
                     self.albums_tree.append({'album': alb, 'artist': [art]})
                     i = i + 1
 
-        self.albums_tree.sort()
+        self.albums_tree.sort(insensitive_sort)
 
         Thread(group=None, target=self.show_albums,
                name='add_albums', args=tuple()).start()

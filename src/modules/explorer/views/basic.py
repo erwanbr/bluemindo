@@ -28,6 +28,7 @@ from modules.explorer.playlist import Playlist
 from modules.explorer.musicdb import MusicDatabase
 from modules.explorer import viewscommon
 unescape = viewscommon.unescape
+insensitive_sort = viewscommon.insensitive_sort
 
 class BasicView(object):
     ref = None
@@ -115,7 +116,7 @@ class BasicView(object):
 
         pbar.set_text(_('Loading artists…'))
         items = self.songs_tree.items()
-        items.sort()
+        items.sort(insensitive_sort)
         items_sort = [key for key, value in items]
 
         treestore.clear()

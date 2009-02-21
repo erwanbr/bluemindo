@@ -20,7 +20,8 @@ from gtk.gdk import CONTROL_MASK
 from gtk import (STOCK_DIRECTORY, settings_get_default, AccelGroup,
                  accel_map_change_entry)
 from random import randrange
-from os.path import join
+from os.path import join, isdir
+from os import makedirs
 
 from common.config import ConfigLoader
 
@@ -40,6 +41,9 @@ class Explorer:
         self.config = ConfigLoader()
         self.config_file = join(self.config.confdir, 'modules', name)
         self.data_dir = join(self.config.datadir, 'modules', 'explorer')
+
+        if not isdir(self.data_dir):
+            makedirs(self.data_dir)
 
     def start_module(self):
         """This function starts the module."""

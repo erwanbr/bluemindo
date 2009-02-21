@@ -167,13 +167,21 @@ class ExtensionsConfig(object):
 
             extensions = self.extensions.get_extensions()
             actived = self.extensions.get_actived_plugins()
+
+            if exttype != 'modules':
+                exttype = 'plugins'
+
             for ext in extensions[exttype]:
                 if ext['name'] == name:
 
                     if not ext['configurable']:
                         # This extension is not configurable
                         self.is_in_config = False
-                        hbox = self.widgets.get_widget('hbox1')
+
+                        if exttype == 'modules':
+                            hbox = self.widgets.get_widget('hbox1')
+                        else:
+                            hbox = self.widgets.get_widget('hbox2')
 
                         try:
                             kids = hbox.get_children()

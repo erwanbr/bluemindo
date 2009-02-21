@@ -17,7 +17,8 @@
 
 from gtk import STOCK_MEDIA_PLAY
 from ConfigParser import ConfigParser, NoSectionError
-from os.path import join
+from os.path import join, isdir
+from os import makedirs
 
 from common.config import ConfigLoader
 
@@ -38,6 +39,9 @@ class Player:
         self.config = ConfigLoader()
         self.config_file = join(self.config.confdir, 'modules', name)
         self.data_dir = join(self.config.datadir, 'modules', 'player')
+
+        if not isdir(self.data_dir):
+            makedirs(self.data_dir)
 
         def launch_player(glade_file):
             conf = self.get_configuration()

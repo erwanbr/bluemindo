@@ -18,6 +18,8 @@
 from pickle import load
 from os.path import join, isdir, isfile, realpath
 from os import listdir, getcwd
+from imp import find_module
+from sys import path
 
 from common.functions import Functions
 from common.config import ConfigLoader
@@ -104,6 +106,7 @@ class ExtensionsLoader(object):
         self.plugins = []
         self.conflist = {}
         self.is_in_config = False
+        path.append(config.unofficial_plugins)
 
     def load(self):
         """Load all modules and plugins"""
@@ -120,9 +123,19 @@ class ExtensionsLoader(object):
 
                     # Try to load the module
                     try:
-                        module = __import__(''.join([exttype + '.', name]))
-                        cls = getattr(getattr(module, name), name.capitalize())
-                        obj = cls(self)
+                        if exttype in ('modules', 'plugins'):
+                            module = __import__(''.join([exttype + '.', name]))
+                            cls = getattr(getattr(module, name),
+                                                  name.capitalize())
+                            obj = cls(self)
+                        else:
+                            fp, pathname, desc = find_module(name)
+                            if pathname.startswith(exttype):
+                                module = __import__(name)
+                                cls = getattr(module, name.capitalize())
+                                obj = cls(self)
+                            else:
+                                continue
 
                         if exttype == 'modules':
                             # Start the module
@@ -133,7 +146,7 @@ class ExtensionsLoader(object):
 
                         if exttype == 'modules':
                             self.modules.append(obj.module)
-                        elif exttype == 'plugins':
+                        else:
                             obj.plugin['__object'] = obj
                             self.plugins.append(obj.plugin)
 

@@ -19,7 +19,8 @@ from gettext import gettext as _
 from gtk import STOCK_FILE, WRAP_WORD
 from threading import Thread
 from ConfigParser import ConfigParser, NoSectionError
-from os.path import join
+from os.path import join, isdir
+from os import makedirs
 
 from common.config import ConfigLoader
 
@@ -40,6 +41,9 @@ class Lyrics:
         self.config = ConfigLoader()
         self.config_file = join(self.config.confdir, 'modules', name)
         self.data_dir = join(self.config.datadir, 'modules', 'lyrics')
+
+        if not isdir(self.data_dir):
+            makedirs(self.data_dir)
 
         def open_bluemindo(glade):
             """Bluemindo has been opened."""

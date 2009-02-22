@@ -27,6 +27,8 @@ from gtk import (ListStore, TreeViewColumn, CellRendererText,
 from common.functions import Functions
 from common.playlists import Playlists
 
+from modules.explorer.editsong import EditSong
+
 from modules.explorer import viewscommon
 unescape = viewscommon.unescape
 
@@ -305,7 +307,9 @@ class Playlist(object):
 
                 def edit_song(widget):
                     """Edit song's datas."""
-                    print 'not-yet-implemented' # TODO
+                    song = eval(unescape(unicode(mod[iter_][8])))
+                    editsong = EditSong()
+                    editsong.edit_song_datas(song)
 
                 def remove_item(widget):
                     """Remove a song from the playlist."""
@@ -316,7 +320,7 @@ class Playlist(object):
 
                     del mod[iter_]
 
-                def insert_in_playlist(widget, playlist_name):
+                def add_in_playlist(widget, playlist_name):
                     """This function adds an item to a playlist."""
                     self.playlists_management.add_item_to_playlist(
                                               filename, playlist_name)
@@ -326,7 +330,6 @@ class Playlist(object):
 
                 menu = widgets.get_widget('menu1')
                 menu.attach_to_widget(widget, None)
-                menu.show_all()
                 menu.popup(None, None, None, event.button, event.time)
 
                 widgets.get_widget('menu-play').connect('activate',
@@ -345,10 +348,15 @@ class Playlist(object):
                 playlist_menu = widgets.get_widget('menu-playlist-add_menu')
                 for plist in self.playlists_management.get_playlists_list():
                     menu_item = MenuItem(label=plist, use_underline=False)
-                    menu_item.connect('activate', insert_in_playlist, plist)
-
                     playlist_menu.append(menu_item)
-                    menu_item.show()
+
+                    menu_item.connect('activate', add_in_playlist, plist)
+                    del menu_item
+
+                menu.show_all()
+
+                # Hide song edit for the moment
+                widgets.get_widget('menu-playlist-edit').hide()
 
     def song_already_in(self, song):
         """Return TRUE if the song is already in the playlist."""

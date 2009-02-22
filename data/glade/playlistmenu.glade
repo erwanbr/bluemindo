@@ -78,7 +78,6 @@
     </child>
     <child>
       <widget class="GtkImageMenuItem" id="menu-playlist-edit">
-        <property name="visible">True</property>
         <property name="label" translatable="yes">Edit song's datas</property>
         <property name="use_underline">True</property>
         <child internal-child="image">

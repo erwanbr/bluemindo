@@ -15,6 +15,12 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
+from common.functions import Functions
+functions = Functions()
+
+from gtk.glade import bindtextdomain as gtk_glade_bindtextdomain
+gtk_glade_bindtextdomain('bluemindo', functions.localedir)
+
 from gobject import threads_init
 
 from gtk.gdk import pixbuf_new_from_file
@@ -30,12 +36,10 @@ if pygtk_version < (2, 12) or gtk_version < (2, 12):
 
 from media.gstreamer import GStreamer
 from common.config import ConfigLoader
-from common.functions import Functions
 from handlers import main as hmain
 from gui.volumemanagement import VolumeManagement
 from gui.gnomemultimediakeys import GnomeMultimediaKeys
 
-functions = Functions()
 config = ConfigLoader()
 gst = GStreamer()
 

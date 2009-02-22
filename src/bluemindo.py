@@ -16,6 +16,13 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
+from gettext import (bindtextdomain, textdomain, bind_textdomain_codeset,
+                     gettext as _)
+
+bindtextdomain('bluemindo')
+textdomain('bluemindo')
+bind_textdomain_codeset('bluemindo', 'UTF-8')
+
 from os.path import isfile, exists
 from socket import socket, AF_UNIX, SOCK_DGRAM, error as socket_error
 from pickle import dumps
@@ -23,12 +30,12 @@ from sys import argv
 from os import remove
 from os.path import join
 
+from gui.boxes import ErrorBox
 from common.config import ConfigLoader
 from common.functions import Functions
-from gui.boxes import ErrorBox
 
-config = ConfigLoader()
 functions = Functions()
+config = ConfigLoader()
 
 class Bluemindo(object):
     def __init__(self):

@@ -30,7 +30,7 @@ from sys import argv
 from os import remove
 from os.path import join
 
-from gui.boxes import ErrorBox
+from gui.boxes import DialogBox
 from common.config import ConfigLoader
 from common.functions import Functions
 
@@ -72,9 +72,7 @@ class Bluemindo(object):
                     "--reload\t\t"
                      "Reload the songs from your music folder\n"
                     "--quit, --plunge\t"
-                     "Quit Bluemindo\n"
-                    "--gruik\t\t\t"
-                     "Launch Bluemindo when there is an existing socket")
+                     "Quit Bluemindo")
 
         elif len(argv) > 1 and argv[1].startswith('--current'):
             # Get the current song
@@ -115,9 +113,31 @@ class Bluemindo(object):
                     print csong
 
         elif len(argv) > 1 and exists(SOCKET_NAME):
-            # If the user is a pig, he can launch Bluemindo after closed it
-            # within a very strange way, just by using --gruik…
-            if argv[1] == '--gruik':
+            # Create a client and connect to the UNIX socket in
+            # order to send the user's request
+            try:
+                client = socket(AF_UNIX, SOCK_DGRAM)
+                client.connect_ex(SOCKET_NAME)
+                client.send(dumps(argv))
+                client.close()
+            except socket_error:
+                print 'Socket error.'
+
+        elif len(argv) > 1 and not exists(SOCKET_NAME):
+            # We cannot do anything here
+            print 'Socket not found.'
+
+        elif len(argv) == 1 and exists(SOCKET_NAME):
+            # The socket exists but we want to start Bluemindo: it fails
+            db = DialogBox(title='Bluemindo is already started!',
+                           text='The socket file located at '
+                                '<i>/tmp/bluemindo</i> already exists, so '
+                                'Bluemindo cannot start. If you always want '
+                                'to start Bluemindo, hit "yes" but part of '
+                                'the software might be broken.')
+
+            if db.get_answer() == 0:
+                # Remove the existing socket
                 remove(SOCKET_NAME)
                 if isfile(join(config.datadir, 'lock')):
                     remove(join(config.datadir, 'lock'))
@@ -126,33 +146,10 @@ class Bluemindo(object):
                 # is doing crazy things with --help and I'm tired of that. :'(
                 from mainapplication import MainApplication
                 MainApplication()
-            else:
-                # Create a client and connect to the UNIX socket in
-                # order to send the user's request
-                try:
-                    client = socket(AF_UNIX, SOCK_DGRAM)
-                    client.connect_ex(SOCKET_NAME)
-                    client.send(dumps(argv))
-                    client.close()
-                except socket_error:
-                    print 'Socket error.'
-
-        elif len(argv) > 1 and not exists(SOCKET_NAME):
-            # We cannot do anything here
-            print 'Socket not found.'
-
-        elif len(argv) == 1 and exists(SOCKET_NAME):
-            # The socket exists but we want to start Bluemindo: it fails
-            ErrorBox(title='Bluemindo is already started!',
-                      text='The socket file located at <i>/tmp/bluemindo</i> '
-                           'already exists, so Bluemindo cannot start. '
-                           'Please delete it and relaunch Bluemindo or use '
-                           '<b><tt>bluemindo --gruik</tt></b> to delete the '
-                           'existing socket and start Bluemindo.\nIf you need '
-                           'help, take a look at '
-                           '<b><tt>bluemindo --help</tt></b>.')
 
         else:
+            # Start Bluemindo
+
             if isfile(join(config.datadir, 'lock')):
                 remove(join(config.datadir, 'lock'))
 

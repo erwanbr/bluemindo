@@ -33,3 +33,18 @@ class ErrorBox(object):
 
         box_wdg.run()
         box_wdg.destroy()
+
+class DialogBox(object):
+    def __init__(self, title='Question.', text=''):
+        glade_file = join(functions.datadir, 'glade', 'boxes.glade')
+        box = glade_XML(glade_file, 'dialogbox')
+
+        box_wdg = box.get_widget('dialogbox')
+        box_wdg.set_title(title)
+        box.get_widget('label1').set_markup(text)
+
+        self.val = box_wdg.run()
+        box_wdg.destroy()
+
+    def get_answer(self):
+        return self.val

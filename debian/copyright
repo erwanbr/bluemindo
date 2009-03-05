@@ -249,20 +249,10 @@ Copyright: © 2008 Salvatore Tomarchio <tommyx_x@yahoo.it>
 Files: locale/zh_CN/LC_MESSAGES/bluemindo.po
 Copyright: © 2008 Shang Yuanchun <05281253@bjtu.edu.cn>
 
-Files: src/plugins/gajim/__init__.py
-Copyright: © 2008 Ľubomír Remák <lubomirr88@gmail.com>
-Copyright: © 2008 Erwan Briand <erwan@codingteam.net>
-License: GPL-3
-
-Files: src/libs/audioscrobbler.py
+Files: src/plugins/lastfm/audioscrobbler.py
 Copyright: © Andy Theyers <andy@isotoma.com>
 License: GPL-3
  It was originally taken from Sonata:
  http://svn.berlios.de/wsvn/sonata/trunk/audioscrobbler.py
-
-Files: src/libs/amazon.py
-Copyright: © Mark Pilgrim <f8dy@diveintomark.org>
-License: PSF
- http://www.josephson.org/projects/pyamazon/
 
 

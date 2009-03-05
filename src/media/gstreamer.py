@@ -94,7 +94,7 @@ class GStreamer(object):
                     self.stop()
                     self.launch(song)
                     return 'STOPPED'
-    
+
     def stop(self):
         # Stop listening
         self.player.set_state(gst.STATE_NULL)

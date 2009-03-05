@@ -32,6 +32,7 @@ install:
 	done
 
 	install -m755 src/bluemindo.py $(DATADIR)/bluemindo/src
+	install -m644 src/mainapplication.py $(DATADIR)/bluemindo/src
 	install -m644 src/extensionsloader.py $(DATADIR)/bluemindo/src
 
 	for localename in `find locale/ -maxdepth 1 -type d | grep -v '.svn' | sed 's:locale/::g'` ; do \
@@ -54,4 +55,3 @@ uninstall:
 	for gettextfile in `find $(LOCALEDIR) -name 'bluemindo.mo'` ; do \
 		rm -f $$gettextfile; \
 	done
-

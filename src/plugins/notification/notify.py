@@ -75,10 +75,11 @@ class Notify:
             else:
                 self.notif = Notification(title, text, STOCK_DIALOG_INFO)
 
-            try:
-                self.notif.attach_to_widget(self.tray)
-            except TypeError:
-                self.notif.attach_to_status_icon(self.tray)
+            if self.tray is not None:
+                try:
+                    self.notif.attach_to_widget(self.tray)
+                except TypeError:
+                    self.notif.attach_to_status_icon(self.tray)
 
             self.notif.set_urgency(URGENCY_LOW)
             self.notif.set_timeout(self.config['timeout'])

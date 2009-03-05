@@ -195,7 +195,8 @@ class PlayerGUI:
         extensions = self.config['__extensions']
 
         tree_pls = self.glade_file.get_widget('treeview2')
-        if tree_pls.flags() & MAPPED:
+        text_lyr = self.glade_file.get_widget('textview1')
+        if tree_pls.flags() & MAPPED or text_lyr.flags() & MAPPED:
             model = tree_pls.get_model()
         else:
             # TODO: webradios
@@ -237,6 +238,7 @@ class PlayerGUI:
 
         # Update GUI
         self.glade_file.get_widget('hscale1').set_sensitive(False)
+        self.glade_file.get_widget('hscale1').set_value(0)
         self.glade_file.get_widget('tool-play').set_stock_id(STOCK_MEDIA_PLAY)
         self.glade_file.get_widget('hscale1').set_value(0)
         self.glade_file.get_widget('label1').set_text('')
@@ -256,7 +258,8 @@ class PlayerGUI:
         self.current_playing_file('')
 
         tree_pls = self.glade_file.get_widget('treeview2')
-        if tree_pls.flags() & MAPPED:
+        text_lyr = self.glade_file.get_widget('textview1')
+        if tree_pls.flags() & MAPPED or text_lyr.flags() & MAPPED:
             model = tree_pls.get_model()
         else:
             # TODO: webradios
@@ -288,7 +291,8 @@ class PlayerGUI:
         extensions = self.config['__extensions']
 
         tree_pls = self.glade_file.get_widget('treeview2')
-        if tree_pls.flags() & MAPPED:
+        text_lyr = self.glade_file.get_widget('textview1')
+        if tree_pls.flags() & MAPPED or text_lyr.flags() & MAPPED:
             model = tree_pls.get_model()
         else:
             # TODO: webradios
@@ -317,7 +321,8 @@ class PlayerGUI:
         extensions = self.config['__extensions']
 
         tree_pls = self.glade_file.get_widget('treeview2')
-        if tree_pls.flags() & MAPPED:
+        text_lyr = self.glade_file.get_widget('textview1')
+        if tree_pls.flags() & MAPPED or text_lyr.flags() & MAPPED:
             model = tree_pls.get_model()
         else:
             # TODO: webradios
@@ -417,7 +422,8 @@ class PlayerGUI:
 
         # Bold
         tree_pls = self.glade_file.get_widget('treeview2')
-        if tree_pls.flags() & MAPPED:
+        text_lyr = self.glade_file.get_widget('textview1')
+        if tree_pls.flags() & MAPPED or text_lyr.flags() & MAPPED:
             model = tree_pls.get_model()
         else:
             # TODO: webradios

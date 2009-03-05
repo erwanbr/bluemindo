@@ -23,6 +23,8 @@ from os.path import join, isdir
 from os import makedirs
 
 from common.config import ConfigLoader
+from common.functions import Functions
+functions = Functions()
 
 from modules.lyrics.config import Config
 from modules.lyrics.lyricsdownloader import LyricsDownloader
@@ -124,6 +126,9 @@ class Lyrics:
 
     def reload_lyric(self):
         """Reload the current lyric."""
+        if self.current is None:
+            return
+
         (title, artist) = self.current
         self.current = (title, artist)
 
@@ -133,10 +138,13 @@ class Lyrics:
 
     def save_lyric(self):
         """Save the lyric (usefull if user has made corrections)."""
+        if self.current is None:
+            return
+
         (title, artist) = self.current
 
         song_hash = functions.get_hash(title, artist)
-        lyrics_file = join(self.config['__data-dir'], '%s.lyrics' % song_hash)
+        lyrics_file = join(self.data_dir, '%s.lyrics' % song_hash)
 
         text = self.glade.get_widget('textview1')
         buffer_ = text.get_buffer()

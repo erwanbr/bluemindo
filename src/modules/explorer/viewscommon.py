@@ -68,6 +68,7 @@ def get_representation(list_songs, fetch_artwork=True):
     songs_tree = {}
     artists = []
     albums = []
+    albums_dl = []
 
     for result in list_songs:
         artists.append(result[1])
@@ -81,13 +82,19 @@ def get_representation(list_songs, fetch_artwork=True):
 
     for a in albums:
         if fetch_artwork and (a[0] != '' and a[1] != ''):
-            start_new_thread(amazon.get_album_picture, (a[0], a[1]))
+            albums_dl.append((a[0], a[1]))
 
         songs_tree[a[0]][a[1]] = []
 
+    # Download albums pictures
+    if fetch_artwork:
+        start_new_thread(amazon.get_pictures, (albums_dl,))
+
+    # Add songs
     for result in list_songs:
         songs_tree[result[1]][result[2]].append(result)
 
+    # Sort songs
     for artist in songs_tree.values():
         for album in artist.values():
             album.sort(song_sort)

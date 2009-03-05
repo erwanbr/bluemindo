@@ -24,7 +24,7 @@ from base64 import b64decode
 from urllib2 import urlopen, Request, quote as urllib_quote, HTTPError
 from urllib import urlretrieve
 from httplib import BadStatusLine
-from time import time
+from time import time, sleep
 
 try:
     # Python >= 2.5
@@ -69,6 +69,12 @@ class LastFm(WebServices):
         self.api_key = b64decode(self.config.lastfm_key)
         self.api_url = 'http://ws.audioscrobbler.com/2.0/'
 
+    def get_pictures(self, artists):
+        """Get a picture for all albums."""
+        for artist in artists:
+            self.get_artist_picture(artist)
+            sleep(1)
+
     def get_artist_picture(self, artist_name):
         """Get a picture for an artist."""
         url = (self.api_url + '?method=artist.getinfo&artist=%s&api_key=%s' %
@@ -112,6 +118,12 @@ class Amazon(WebServices):
         self.api_reg = re_compile('<noscript><div id="imageViewerDiv"><img '
                                  'src="(.*?)" id="prodImage" /></div>'
                                  '</noscript>')
+
+    def get_pictures(self, albums):
+        """Get a picture for all albums."""
+        for album in albums:
+            self.get_album_picture(album[0], album[1])
+            sleep(1)
 
     def get_album_picture(self, artist_name, album_name):
         """Get a picture for an album."""

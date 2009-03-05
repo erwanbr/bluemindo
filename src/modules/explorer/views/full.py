@@ -154,9 +154,6 @@ class FullView(object):
             artists_list.append(artist)
             artist_ = markup_escape_text(artist)
 
-            start_new_thread(self.lastfm.get_artist_picture,
-                            (unicode(artist),))
-
             artist_picture = join(self.config['__data-dir'], 'artists',
                                   self.functions.get_hash(artist, 'picture'))
 
@@ -168,6 +165,7 @@ class FullView(object):
 
             treestore.append((logo, artist_, 'artist'))
 
+        start_new_thread(self.lastfm.get_pictures, (artists_list,))
         threads_leave()
 
     def show_albums_covers(self, artist):

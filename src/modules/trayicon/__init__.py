@@ -92,7 +92,7 @@ class Trayicon:
     def on_gtk_clicked(self, widget):
         self.hideshow()
 
-    def trayicon_menu(self, status_icon=None, button=None, activate_time=None):
+    def trayicon_menu(self, status_icon=None, button=0, activate_time=0):
         def tray_window(widget):
             """Hide or show the window."""
             self.hideshow()
@@ -117,7 +117,7 @@ class Trayicon:
         # Right button: context menu
         wdg = glade_XML(join(getcwd(), 'modules', 'trayicon',
                  'traycontext.glade'), 'menu1', domain='bluemindo')
-        wdg.get_widget('menu1').popup(None, None, None, 0, 0)
+        wdg.get_widget('menu1').popup(None, None, None, button, activate_time)
 
         wdg.get_widget('tray-bluemindo').connect('activate', tray_window)
         wdg.get_widget('tray-quit').connect('activate', tray_quit)

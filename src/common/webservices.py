@@ -24,6 +24,7 @@ from base64 import b64decode
 from urllib2 import urlopen, Request, quote as urllib_quote, HTTPError
 from urllib import urlretrieve
 from httplib import BadStatusLine
+from threading import Lock
 from time import time, sleep
 
 try:
@@ -44,6 +45,7 @@ class WebServices(object):
 
     config = ConfigLoader()
     functions = Functions()
+    lock = Lock()
 
     def get_xml(self, url):
         """This function downloads a file and returns an ElementTree object."""
@@ -85,8 +87,12 @@ class LastFm(WebServices):
         pictures_dir = join(datadir, 'modules', 'explorer', 'artists')
         artist_file = join(pictures_dir, hash_a)
 
-        if not exists(pictures_dir):
-            makedirs(pictures_dir)
+        self.lock.acquire()
+        try:
+            if not exists(pictures_dir):
+                makedirs(pictures_dir)
+        finally:
+            self.lock.release()
 
         if not exists(artist_file):
             try:
@@ -132,8 +138,12 @@ class Amazon(WebServices):
         pictures_dir = join(datadir, 'modules', 'player', 'covers')
         album_file = join(pictures_dir, hash_a)
 
-        if not exists(pictures_dir):
-            makedirs(pictures_dir)
+        self.lock.acquire()
+        try:
+            if not exists(pictures_dir):
+                makedirs(pictures_dir)
+        finally:
+            self.lock.release()
 
         search_keywords = ('%s %s' % (album_name, artist_name))
         url = (self.api_url + '%s&Operation=ItemSearch&Keywords=%s' % (

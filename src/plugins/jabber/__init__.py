@@ -119,7 +119,7 @@ class Jabber:
 
             if self.is_jabber_account:
                 # Test if connection is active, if not, reconnect and reauth
-                if not self.connection.isConnected():
+                if self.connection.isConnected() is None:
                     self.connection.reconnectAndReauth()
 
                 # Create the PEP stanza

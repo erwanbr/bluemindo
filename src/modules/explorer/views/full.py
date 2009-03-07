@@ -165,7 +165,8 @@ class FullView(object):
 
             treestore.append((logo, artist_, 'artist'))
 
-        start_new_thread(self.lastfm.get_pictures, (artists_list,))
+        if self.config['artwork']:
+            start_new_thread(self.lastfm.get_pictures, (artists_list,))
         threads_leave()
 
     def show_albums_covers(self, artist):

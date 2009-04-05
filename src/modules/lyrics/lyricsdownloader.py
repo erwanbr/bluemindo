@@ -63,10 +63,11 @@ class LyricsDownloader:
             lrcobj = lrc()
             lyrics = lrcobj.get_lyrics(title, artist)
 
-            # Save the lyrics
-            file_ = open(lyrics_file, 'w')
-            file_.write(lyrics)
-            file_.close()
+            if lyrics != '':
+                # Save the lyrics
+                file_ = open(lyrics_file, 'w')
+                file_.write(lyrics)
+                file_.close()
 
         # Return the lyrics
         return lyrics
@@ -82,10 +83,10 @@ class LyricWiki(WebServices):
 
         url = ("http://www.lyricwiki.org/%s:%s" % (
                urllib_quote(str(artist)), urllib_quote(str(title))))
-
         page = self.get_html(url)
-        for lyrics in re_findall('(?s)<div id="lyric">(.*?)</div>', page):
-            lyrics = lyrics.replace('<br/>', '\n')
+
+        for lyrics in re_findall("(?s)<div class='lyricbox' >(.*?)\n", page):
+            lyrics = lyrics.replace('<br />', '\n')
 
         return lyrics
 
@@ -98,7 +99,7 @@ class Lyrc(WebServices):
         url = ('http://lyrc.com.ar/en/tema1en.php?artist=%s&songname=%s' % (
                urllib_quote(str(artist)), urllib_quote(str(title))))
 
-        pagepage = self.get_html(url)
+        page = self.get_html(url)
         for lyrics in re_findall('(?s)</script></td></tr></table>(.*?)<br>'
                                  '<br><a href="', page):
             lyrics = lyrics.replace('<br />', '')

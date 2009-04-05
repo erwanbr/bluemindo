@@ -700,6 +700,7 @@
                                       <widget class="GtkLabel" id="label2">
                                         <property name="visible">True</property>
                                         <property name="use_markup">True</property>
+                                        <property name="wrap">True</property>
                                       </widget>
                                       <packing>
                                         <property name="expand">False</property>
@@ -709,6 +710,7 @@
                                       <widget class="GtkLabel" id="label3">
                                         <property name="visible">True</property>
                                         <property name="use_markup">True</property>
+                                        <property name="wrap">True</property>
                                       </widget>
                                       <packing>
                                         <property name="expand">False</property>
@@ -723,6 +725,7 @@
                               <widget class="GtkLabel" id="label1">
                                 <property name="visible">True</property>
                                 <property name="use_markup">True</property>
+                                <property name="wrap">True</property>
                               </widget>
                               <packing>
                                 <property name="type">label_item</property>

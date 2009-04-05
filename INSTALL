@@ -11,10 +11,12 @@ Python =< 2.4 depends:
 
 Optional depends:
  * python-eggtrayicon  
- * python-dbus         http://www.freedesktop.org/wiki/Software/DBusBindings
  * python-notify       http://www.galago-project.org
  * python-xmpp         http://xmpppy.sourceforge.net
- 
+
+Optional, for GNOME users:
+ * python-dbus         http://www.freedesktop.org/wiki/Software/DBusBindings
+
 Once you installed needed dependencies, you can install Bluemindo,
 by launching (as root):
   # make install

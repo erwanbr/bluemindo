@@ -132,7 +132,7 @@ class Bluemindo(object):
             db = DialogBox(title='Bluemindo is already started!',
                            text='The socket file located at '
                                 '<i>/tmp/bluemindo</i> already exists, so '
-                                'Bluemindo cannot start. If you always want '
+                                'Bluemindo cannot start. If you still want '
                                 'to start Bluemindo, hit "yes" but part of '
                                 'the software might be broken.')
 

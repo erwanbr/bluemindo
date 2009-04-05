@@ -21,6 +21,7 @@ from ConfigParser import ConfigParser, NoSectionError
 from time import time
 from os.path import join
 from thread import start_new_thread
+from time import sleep
 
 from common.config import ConfigLoader
 
@@ -95,6 +96,10 @@ class Lastfm:
                         self.scrob_post.addtrack(artist, title, song_length,
                                                  start, track, album)
                         start_new_thread(self.scrob_post.post, tuple())
+
+                        # Wait one second if we have to send a now-playing
+                        if song is not None:
+                            sleep(1)
 
             # Add the new song to the queue
             if song is not None:

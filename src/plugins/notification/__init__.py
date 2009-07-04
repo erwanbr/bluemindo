@@ -80,7 +80,7 @@ class Notification:
 
                 config[item[0]] = value
         except NoSectionError:
-            config['title'] = '<b>{title}</b>'
+            config['title'] = '{title}'
             config['text'] = '<i>{artist}</i>\n{album}'
             config['timeout'] = 10000
 

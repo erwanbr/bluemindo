@@ -61,7 +61,8 @@
                     <child>
                       <widget class="GtkRadioMenuItem" id="menu-view-lightweight">
                         <property name="visible">True</property>
-                        <property name="label" translatable="yes">Lightweight</property>
+                        <property name="accel_path">&lt;main&gt;/_Show/Lightweight</property>
+                        <property name="label" translatable="yes">_Lightweight</property>
                         <property name="use_underline">True</property>
                         <property name="draw_as_radio">True</property>
                       </widget>
@@ -69,7 +70,8 @@
                     <child>
                       <widget class="GtkRadioMenuItem" id="menu-view-basic">
                         <property name="visible">True</property>
-                        <property name="label" translatable="yes">Basic</property>
+                        <property name="accel_path">&lt;main&gt;/_Show/Basic</property>
+                        <property name="label" translatable="yes">_Basic</property>
                         <property name="use_underline">True</property>
                         <property name="draw_as_radio">True</property>
                         <property name="group">menu-view-lightweight</property>
@@ -78,7 +80,8 @@
                     <child>
                       <widget class="GtkRadioMenuItem" id="menu-view-normal">
                         <property name="visible">True</property>
-                        <property name="label" translatable="yes">Normal</property>
+                        <property name="accel_path">&lt;main&gt;/_Show/Normal</property>
+                        <property name="label" translatable="yes">_Normal</property>
                         <property name="use_underline">True</property>
                         <property name="draw_as_radio">True</property>
                         <property name="group">menu-view-lightweight</property>
@@ -87,7 +90,8 @@
                     <child>
                       <widget class="GtkRadioMenuItem" id="menu-view-full">
                         <property name="visible">True</property>
-                        <property name="label" translatable="yes">Full</property>
+                        <property name="accel_path">&lt;main&gt;/_Show/Full</property>
+                        <property name="label" translatable="yes">_Full</property>
                         <property name="use_underline">True</property>
                         <property name="draw_as_radio">True</property>
                         <property name="group">menu-view-lightweight</property>
@@ -96,7 +100,8 @@
                     <child>
                       <widget class="GtkRadioMenuItem" id="menu-view-albums">
                         <property name="visible">True</property>
-                        <property name="label" translatable="yes">Albums</property>
+                        <property name="accel_path">&lt;main&gt;/_Show/Albums</property>
+                        <property name="label" translatable="yes">Alb_ums</property>
                         <property name="use_underline">True</property>
                         <property name="draw_as_radio">True</property>
                         <property name="group">menu-view-lightweight</property>
@@ -105,7 +110,8 @@
                     <child>
                       <widget class="GtkRadioMenuItem" id="menu-view-playlists">
                         <property name="visible">True</property>
-                        <property name="label" translatable="yes">Playlists</property>
+                        <property name="accel_path">&lt;main&gt;/_Show/Playlists</property>
+                        <property name="label" translatable="yes">_Playlists</property>
                         <property name="use_underline">True</property>
                         <property name="draw_as_radio">True</property>
                         <property name="group">menu-view-lightweight</property>
@@ -114,7 +120,8 @@
                     <child>
                       <widget class="GtkRadioMenuItem" id="menu-view-webradio">
                         <property name="visible">True</property>
-                        <property name="label" translatable="yes">Webradios</property>
+                        <property name="accel_path">&lt;main&gt;/_Show/Webradios</property>
+                        <property name="label" translatable="yes">_Webradios</property>
                         <property name="use_underline">True</property>
                         <property name="draw_as_radio">True</property>
                         <property name="group">menu-view-lightweight</property>
@@ -303,7 +310,7 @@
                             <child>
                               <widget class="GtkToolbar" id="toolbar5">
                                 <property name="visible">True</property>
-                                <property name="icon_size">0</property>
+                                <property name="icon_size">1</property>
                                 <child>
                                   <widget class="GtkToolButton" id="tool-playlists-add">
                                     <property name="visible">True</property>
@@ -1132,7 +1139,7 @@
                 <child>
                   <widget class="GtkToolbar" id="toolbar6">
                     <property name="visible">True</property>
-                    <property name="icon_size">0</property>
+                    <property name="icon_size">1</property>
                     <child>
                       <widget class="GtkToolButton" id="tool-radios-add">
                         <property name="visible">True</property>

@@ -84,7 +84,7 @@ class Explorer:
             accel_map_change_entry('<main>/_Show/Full',
                                    ord('f'), CONTROL_MASK, True)
             accel_map_change_entry('<main>/_Show/Albums',
-                                   ord('a'), CONTROL_MASK, True)
+                                   ord('u'), CONTROL_MASK, True)
             accel_map_change_entry('<main>/_Show/Playlists',
                                    ord('p'), CONTROL_MASK, True)
             accel_map_change_entry('<main>/_Show/Webradios',

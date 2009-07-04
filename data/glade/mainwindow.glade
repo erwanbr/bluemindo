@@ -303,7 +303,7 @@
                             <child>
                               <widget class="GtkToolbar" id="toolbar5">
                                 <property name="visible">True</property>
-                                <property name="icon_size">GTK_ICON_SIZE_MENU</property>
+                                <property name="icon_size">0</property>
                                 <child>
                                   <widget class="GtkToolButton" id="tool-playlists-add">
                                     <property name="visible">True</property>
@@ -737,7 +737,7 @@
                           <widget class="GtkToolbar" id="toolbar2">
                             <property name="visible">True</property>
                             <property name="toolbar_style">GTK_TOOLBAR_ICONS</property>
-                            <property name="icon_size">GTK_ICON_SIZE_MENU</property>
+                            <property name="icon_size">1</property>
                             <child>
                               <widget class="GtkToggleToolButton" id="tool-lyrics">
                                 <property name="visible">True</property>
@@ -935,6 +935,10 @@
                                                   </widget>
                                                 </child>
                                               </widget>
+                                              <packing>
+                                                <property name="expand">False</property>
+                                                <property name="fill">False</property>
+                                              </packing>
                                             </child>
                                           </widget>
                                         </child>
@@ -995,7 +999,7 @@
                   <widget class="GtkToolbar" id="toolbar4">
                     <property name="visible">True</property>
                     <property name="toolbar_style">GTK_TOOLBAR_ICONS</property>
-                    <property name="icon_size">GTK_ICON_SIZE_MENU</property>
+                    <property name="icon_size">1</property>
                     <child>
                       <widget class="GtkToolButton" id="tool-clear">
                         <property name="visible">True</property>
@@ -1080,7 +1084,7 @@
                   <widget class="GtkToolbar" id="toolbar3">
                     <property name="visible">True</property>
                     <property name="toolbar_style">GTK_TOOLBAR_ICONS</property>
-                    <property name="icon_size">GTK_ICON_SIZE_MENU</property>
+                    <property name="icon_size">1</property>
                     <child>
                       <widget class="GtkToolButton" id="tool-reloadlyrics">
                         <property name="visible">True</property>
@@ -1128,7 +1132,7 @@
                 <child>
                   <widget class="GtkToolbar" id="toolbar6">
                     <property name="visible">True</property>
-                    <property name="icon_size">GTK_ICON_SIZE_MENU</property>
+                    <property name="icon_size">0</property>
                     <child>
                       <widget class="GtkToolButton" id="tool-radios-add">
                         <property name="visible">True</property>
@@ -1477,6 +1481,10 @@
                 <property name="use_stock">True</property>
                 <property name="response_id">0</property>
               </widget>
+              <packing>
+                <property name="expand">False</property>
+                <property name="fill">False</property>
+              </packing>
             </child>
             <child>
               <widget class="GtkButton" id="button4">
@@ -1489,6 +1497,8 @@
                 <property name="response_id">1</property>
               </widget>
               <packing>
+                <property name="expand">False</property>
+                <property name="fill">False</property>
                 <property name="position">1</property>
               </packing>
             </child>

@@ -402,8 +402,8 @@ class Playlist(object):
 
         if orderise:
             ordered_songs.sort(lambda x,y:cmp(x[0], y[0]))
-            ordered_songs.sort(lambda x,y:cmp(x[3], y[3]))
-            ordered_songs.sort(lambda x,y:cmp(x[2], y[2]))
+            ordered_songs.sort(lambda x,y:cmp(x[3].lower(), y[3].lower()))
+            ordered_songs.sort(lambda x,y:cmp(x[2].lower(), y[2].lower()))
 
         for song in ordered_songs:
             self.liststore.append(song)

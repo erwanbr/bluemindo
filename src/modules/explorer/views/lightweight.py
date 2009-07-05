@@ -17,7 +17,7 @@
 
 from gettext import gettext as _
 from threading import Thread
-from gobject import timeout_add
+from gobject import timeout_add, idle_add
 from gtk.gdk import threads_enter, threads_leave
 from time import sleep
 
@@ -79,6 +79,6 @@ class LightweightView(object):
 
         timeout_add(100, self.timeout_progress, pbar)
         self.playlist.clear_playlist()
-        self.playlist.add_songs(self.database)
+        idle_add(self.playlist.add_songs, self.database)
 
         threads_leave()

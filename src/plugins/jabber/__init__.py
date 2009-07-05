@@ -77,6 +77,8 @@ class Jabber:
 
             # Start the connection to the Jabber server
             self.connection = Client(server, debug=[])
+            self.connection.RegisterDisconnectHandler(
+              self.connection.reconnectAndReauth)
 
             def connect_to_account(server, user, pwd):
                 """Connect to the Jabber account of the user."""

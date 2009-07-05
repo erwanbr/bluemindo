@@ -75,7 +75,7 @@ class LastFm(WebServices):
         """Get a picture for all albums."""
         for artist in artists:
             self.get_artist_picture(artist)
-            sleep(1)
+            sleep(2)
 
     def get_artist_picture(self, artist_name):
         """Get a picture for an artist."""
@@ -129,7 +129,7 @@ class Amazon(WebServices):
         """Get a picture for all albums."""
         for album in albums:
             self.get_album_picture(album[0], album[1])
-            sleep(1)
+            sleep(2)
 
     def get_album_picture(self, artist_name, album_name):
         """Get a picture for an album."""

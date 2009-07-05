@@ -171,7 +171,8 @@ class NormalView(object):
             ni = ni + nb
 
         lensongs = len(self.songs_tree)
-        column0.set_title(_('%d artists (%d songs)') % (lensongs, ni))
+        column0.set_title(_('%(art)d artists (%(sng)d songs)') %
+                           {'art': lensongs, 'sng': ni})
         self.browse_artist(None, treestore_, column1)
 
         threads_leave()
@@ -211,8 +212,9 @@ class NormalView(object):
                           len(self.songs_tree[unicode(artist)][album_]))
                 ))
     
-            column.set_title(_('%s albums (%s songs)') %
-                              (len(self.songs_tree[unicode(artist)]), nb))
+            column.set_title(_('%(alb)d albums (%(sng)d songs)') %
+                             {'alb': len(self.songs_tree[unicode(artist)]),
+                              'sng': nb})
 
         else:
             albums = []
@@ -227,7 +229,8 @@ class NormalView(object):
 
             albums.sort()
 
-            column.set_title(_('%s albums (%s songs)') % (i, n))
+            column.set_title(_('%(alb)d albums (%(sng)d songs)') %
+                              {'alb': i, 'sng': n})
 
             for alb in albums:
                 album_ = alb['album']

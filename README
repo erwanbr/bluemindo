@@ -1,13 +1,12 @@
 Bluemindo trunk
-A really simple but powerful audio player in Python/PyGTK, using Gstreamer.
-Bluemindo is a free (as in freedom) software, released under GPLv3, only.
+A really simple but powerful audio player in Python/PyGTK, using GStreamer.
 
 Project site:
  * http://bluemindo.codingteam.net
 
 SVN Browse:
- * http://svn.codingteam.net/code/bluemindo
- * http://www.codingteam.net/websvn/listing.php?repname=bluemindo
+ * http://svn.codingteam.net/bluemindo
+ * http://codingteam.net/project/bluemindo/browse
 
  ************
    CREDITS
@@ -27,11 +26,9 @@ Bluemindo's sources include these libs:
  ************
  
  → Create the POT model:
-    find . -name '*.py' | grep -v '.svn/' | grep -v './src/libs/' > file_list.txt && find . -name '*.glade' | grep -v '.svn/' >> file_list.txt
+    find . -name '*.py' | grep -v '.svn/' > file_list.txt && find . -name '*.glade' | grep -v '.svn/' >> file_list.txt
     xgettext -f file_list.txt --from-code=utf-8 --keyword=_ -o locale/bluemindo.pot
     rm file_list.txt
-
-    xgettext src/*.py src/gui/*.py src/modules/*.py src/modules/*.glade data/glade/*.glade --from-code=utf-8 --keyword=_ -output=locale/bluemindo.pot
 
  → Create a PO file for your language:
     msginit -i locale/bluemindo.pot -o locale/$LANG/LC_MESSAGES/bluemindo.po --locale=$LL_CC
@@ -41,12 +38,3 @@ Bluemindo's sources include these libs:
 
  → Compile a MO file:
     msgfmt locale/$LANG/LC_MESSAGES/bluemindo.po -o locale/$LANG/LC_MESSAGES/bluemindo.mo -v
-
-
-
-
-
-Bluemindo works better with tagged songs. Be cool, add tags!
-Moreover, Bluemindo isn't designed to retag all your librairy: you can 
-just change tags for the listenning song. There are specialized software 
-to do that, take a look at: http://easytag.sourceforge.net/

@@ -116,11 +116,13 @@ class Lyrics:
         text.set_wrap_mode(WRAP_WORD)
         buffer_ = text.get_buffer()
 
-        buffer_.set_text(_('Downloading lyrics for %s - %s…') % self.current)
+        buffer_.set_text(_('Downloading lyrics for %(title)s - %(artist)s…') % 
+                         {'title': self.current[0], 'artist': self.current[1]})
 
         lyrics = self.lcdown.get_lyrics(title, artist, force_download)
         if lyrics == '':
-            lyrics = _('No lyrics found for %s - %s!') % self.current
+            lyrics = (_('No lyrics found for %(title)s - %(artist)s!') %
+                       {'title': self.current[0], 'artist': self.current[1]})
 
         buffer_.set_text(lyrics)
 

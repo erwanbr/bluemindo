@@ -43,7 +43,7 @@ class Bluemindo(object):
 
         if len(argv) > 1 and argv[1] in ('-h', '--help'):
             # Show the help
-            print ("Bluemindo  Copyright (C) 2007-2009  Erwan Briand\n"
+            print _("Bluemindo  Copyright (C) 2007-2009  Erwan Briand\n"
                     "This program comes with ABSOLUTELY NO WARRANTY.\n"
                     "This is free software, and you are welcome to\n"
                     "redistribute it under certain conditions.\n\n"
@@ -129,12 +129,12 @@ class Bluemindo(object):
 
         elif len(argv) == 1 and exists(SOCKET_NAME):
             # The socket exists but we want to start Bluemindo: it fails
-            db = DialogBox(title='Bluemindo is already started!',
-                           text='The socket file located at '
+            db = DialogBox(title=_('Bluemindo is already started!'),
+                           text=_('The socket file located at '
                                 '<i>/tmp/bluemindo</i> already exists, so '
                                 'Bluemindo cannot start. If you still want '
                                 'to start Bluemindo, hit "yes" but part of '
-                                'the software might be broken.')
+                                'the software might be broken.'))
 
             if db.get_answer() == 0:
                 # Remove the existing socket

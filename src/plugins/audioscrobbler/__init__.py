@@ -25,19 +25,19 @@ from time import sleep
 
 from common.config import ConfigLoader
 
-from plugins.lastfm.audioscrobbler import AudioScrobbler
-from plugins.lastfm.config import Config
+from plugins.audioscrobbler.audioscrobbler import AudioScrobbler
+from plugins.audioscrobbler.config import Config
 
-class Lastfm:
+class Audioscrobbler:
     def __init__(self, extensionsloader):
         self.extensions = extensionsloader
-        self.plugin = {'name': 'Lastfm',
-                       'version': 0.2,
-                       'logo': 'plugins/lastfm/lastfm_small.png',
+        self.plugin = {'name': 'Audioscrobbler',
+                       'version': 0.1,
+                       'logo': 'plugins/audioscrobbler/audioscrobbler.png',
                        'configurable': True,
                        'authors': 'Erwan Briand <erwan@codingteam.net>',
                        'license': 'GNU General Public License 3',
-                       'description': _('Send song notification to Last.fm')}
+                       'description': _('Send song notifications')}
 
     def start_plugin(self):
         # Start configuration
@@ -52,19 +52,21 @@ class Lastfm:
         conf = self.get_configuration()
         self.song_to_scrobble = None
         self.scrob = audioscrobbler.AudioScrobbler()
+
+        self.scrob.audioscrobbler_post_host = conf['server']
         self.scrob_post = self.scrob.post(conf['username'], conf['password'])
 
         def authenticate():
-            print '[Lastfm plugin] Trying to authenticate account…'
+            print '[Audioscrobbler] Trying to authenticate account…'
             try:
                 self.scrob_post.auth()
-                print '[Lastfm plugin] Ok, session opened.'
+                print '[Audioscrobbler] Ok, session opened.'
             except Exception, error:
-                print '[Lastfm plugin] Error authenticating:\n%s' % str(error)
+                print '[Audioscrobbler] Error authenticating:\n%s' % str(error)
                 self.scrob_post = None
 
         thread = Thread(group=None, target=authenticate,
-                        name='lastfmauth', args=tuple())
+                        name='scrobblerauth', args=tuple())
         thread.start()
 
         def loadconfig(args):
@@ -125,9 +127,11 @@ class Lastfm:
                 self.song_to_scrobble = None
 
         # Connect to Bluemindo's signals
+        """
         self.extensions.connect('OnPlayNewSong', handler_play_new_song)
         self.extensions.connect('OnStopPressed', handler_play_new_song)
         self.extensions.connect('OnBluemindoQuitted', handler_play_new_song)
+        """
         self.extensions.connect('OnModuleConfiguration', loadconfig)
         self.extensions.connect('OnModuleConfigurationSave', saveconfig)
 
@@ -150,5 +154,6 @@ class Lastfm:
         except NoSectionError:
             config['username'] = ''
             config['password'] = ''
+            config['server'] = 'post.audioscrobbler.com'
 
         return config

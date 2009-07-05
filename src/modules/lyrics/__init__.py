@@ -110,7 +110,7 @@ class Lyrics:
 
         return config
 
-    def get_lyrics(self, title, artist):
+    def get_lyrics(self, title, artist, force_download=False):
         """Set the lyrics in the textview."""
         text = self.glade.get_widget('textview1')
         text.set_wrap_mode(WRAP_WORD)
@@ -118,7 +118,7 @@ class Lyrics:
 
         buffer_.set_text(_('Downloading lyrics for %s - %s…') % self.current)
 
-        lyrics = self.lcdown.get_lyrics(title, artist)
+        lyrics = self.lcdown.get_lyrics(title, artist, force_download)
         if lyrics == '':
             lyrics = _('No lyrics found for %s - %s!') % self.current
 
@@ -133,7 +133,7 @@ class Lyrics:
         self.current = (title, artist)
 
         thread = Thread(group=None, target=self.get_lyrics,
-                        name='lyrics', args=(title, artist))
+                        name='lyrics', args=(title, artist, True))
         thread.start()
 
     def save_lyric(self):

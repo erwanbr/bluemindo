@@ -16,7 +16,7 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 from gettext import gettext as _
-from urllib2 import urlopen, Request, quote as urllib_quote
+from urllib2 import urlopen, Request, quote as urllib_quote, HTTPError
 from re import findall as re_findall
 from os.path import isfile, join
 
@@ -35,7 +35,7 @@ class LyricsDownloader:
         del self.config
         self.config = newconf
 
-    def get_lyrics(self, title, artist):
+    def get_lyrics(self, title, artist, force_download):
         """Return lyrics for a song."""
         song_hash = functions.get_hash(title, artist)
         lyrics_file = join(self.config['__data-dir'], '%s.lyrics' % song_hash)
@@ -43,7 +43,7 @@ class LyricsDownloader:
         if not self.config['active']:
             return _('Lyrics fetching is currently disabled.')
 
-        if isfile(lyrics_file):
+        if isfile(lyrics_file) and not force_download:
             # The lyrics already exists, return them
             file_ = open(lyrics_file)
             lyrics = file_.read()
@@ -83,7 +83,11 @@ class LyricWiki(WebServices):
 
         url = ("http://www.lyricwiki.org/%s:%s" % (
                urllib_quote(str(artist)), urllib_quote(str(title))))
-        page = self.get_html(url)
+
+        try:
+            page = self.get_html(url)
+        except HTTPError:
+            page = ''
 
         for lyrics in re_findall("(?s)<div class='lyricbox' >(.*?)\n", page):
             lyrics = lyrics.replace('<br />', '\n')

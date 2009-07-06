@@ -66,14 +66,17 @@ class MusicDatabase:
             tags = tagpy_file.tag()
             audio = tagpy_file.audioProperties()
 
-            title = tags.title
-            artist = tags.artist
-            album = tags.album
-            comment = tags.comment
-            genre = tags.genre
-            year = tags.year
-            track = tags.track
-            length = audio.length
+            try:
+                title = tags.title
+                artist = tags.artist
+                album = tags.album
+                comment = tags.comment
+                genre = tags.genre
+                year = tags.year
+                track = tags.track
+                length = audio.length
+            except AttributeError:
+                continue
 
             if id_song % 5:
                 self.pbar.set_fraction(float(id_song) / float(nb_song))

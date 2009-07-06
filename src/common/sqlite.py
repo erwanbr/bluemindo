@@ -40,7 +40,7 @@ class SQLite(object):
 
         self.cx = sqlite.connect(sqlfile)
         self.cur = self.cx.cursor()
-        self.cx.text_factory = unicode
+        self.cx.text_factory = str
 
         if not database_exist:
             self.execute('create table songs ( '

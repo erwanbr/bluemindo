@@ -186,7 +186,7 @@ class NormalView(object):
 
             try:
                 treestore_.clear()
-                items = self.songs_tree[unicode(artist)].items()
+                items = self.songs_tree[artist].items()
                 items.sort(insensitive_sort)
                 items_sort = [key for key, value in items]
             except UnboundLocalError:
@@ -194,7 +194,7 @@ class NormalView(object):
 
             nb = 0
             for album_ in items_sort:
-                nb = nb + len(self.songs_tree[unicode(artist)][album_])
+                nb = nb + len(self.songs_tree[artist][album_])
 
                 _file = join(self.player_data, 'covers',
                              self.functions.get_hash(album_, artist))
@@ -209,11 +209,11 @@ class NormalView(object):
                 treestore_.append((icon,
                           '%s' % markup_escape_text(unicode(album_)),
                          ('<b>%s</b>' %
-                          len(self.songs_tree[unicode(artist)][album_]))
+                          len(self.songs_tree[artist][album_]))
                 ))
     
             column.set_title(_('%(alb)d albums (%(sng)d songs)') %
-                             {'alb': len(self.songs_tree[unicode(artist)]),
+                             {'alb': len(self.songs_tree[artist]),
                               'sng': nb})
 
         else:
@@ -257,8 +257,8 @@ class NormalView(object):
         artist = unescape(mod.get_value(iter_, 0))
         songs = []
 
-        for alb in self.songs_tree[unicode(artist)]:
-            for sg in self.songs_tree[unicode(artist)][alb]:
+        for alb in self.songs_tree[artist]:
+            for sg in self.songs_tree[artist][alb]:
                 songs.append(sg)
 
         self.playlist.add_songs(songs)
@@ -278,7 +278,7 @@ class NormalView(object):
         songs = []
 
         if by_artist:
-            for sg in self.songs_tree[unicode(artist)][unicode(album)]:
+            for sg in self.songs_tree[artist][album]:
                 songs.append(sg)
         else:
             for art in self.songs_tree:

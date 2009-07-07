@@ -37,8 +37,8 @@ install:
 
 	for localename in `find locale/ -maxdepth 1 -type d | grep -v '.svn' | sed 's:locale/::g'` ; do \
 		if [ -d locale/$$localename ]; then \
-		    install -d $(LOCALEDIR)/$$localename; \
-		    install -d $(LOCALEDIR)/$$localename/LC_MESSAGES; \
+			install -d $(LOCALEDIR)/$$localename; \
+			install -d $(LOCALEDIR)/$$localename/LC_MESSAGES; \
 			msgfmt locale/$$localename/LC_MESSAGES/bluemindo.po -o locale/$$localename/LC_MESSAGES/bluemindo.mo -v; \
 			install -m644 locale/$$localename/LC_MESSAGES/bluemindo.mo $(LOCALEDIR)/$$localename/LC_MESSAGES; \
 		fi \

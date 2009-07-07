@@ -143,8 +143,8 @@ class BasicView(object):
             artist_ = unescape(mod.get_value(iter_, 1))[3:-4]
 
             songs = []
-            for album in self.songs_tree[unicode(artist_)]:
-                for sgs in self.songs_tree[unicode(artist_)][album]:
+            for album in self.songs_tree[artist_]:
+                for sgs in self.songs_tree[artist_][album]:
                     songs.append(sgs)
 
         elif iter_has_depth == 1:
@@ -153,7 +153,7 @@ class BasicView(object):
             album_ = unescape(mod.get_value(iter_, 1))[3:-4]
 
             songs = []
-            for sgs in self.songs_tree[unicode(artist_)][unicode(album_)]:
+            for sgs in self.songs_tree[artist_][album_]:
                 songs.append(sgs)
 
         elif iter_has_depth == 2:
@@ -165,7 +165,7 @@ class BasicView(object):
             album_ = unescape(mod.get_value(album, 1))[3:-4]
 
             songs = []
-            for sgs in self.songs_tree[unicode(artist_)][unicode(album_)]:
+            for sgs in self.songs_tree[artist_][album_]:
                 if song_ == sgs[0]:
                     songs.append(sgs)
 

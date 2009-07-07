@@ -176,7 +176,7 @@ class FullView(object):
         def load_album_in_playlist(widget, alb):
             """This function loads an album in the playlist."""
             songs = []
-            for song in self.songs_tree[artist][alb]:
+            for song in self.songs_tree[str(artist)][alb]:
                 songs.append(song)
 
             self.playlist.add_songs(songs)
@@ -196,7 +196,7 @@ class FullView(object):
 
         # Sort albums
         ordered_albums = []
-        for album in self.songs_tree[artist]:
+        for album in self.songs_tree[str(artist)]:
             ordered_albums.append(album)
 
         ordered_albums.sort()
@@ -243,8 +243,8 @@ class FullView(object):
             artist = unescape(unicode(value))
             songs = []
 
-            for alb in self.songs_tree[artist]:
-                for sg in self.songs_tree[artist][alb]:
+            for alb in self.songs_tree[str(artist)]:
+                for sg in self.songs_tree[str(artist)][alb]:
                     songs.append(sg)
 
             # Finally insert songs in playlist :)
@@ -287,9 +287,10 @@ class FullView(object):
             # Count albums and songs
             nb_albums = 0
             nb_songs = 0
-            for alb in self.songs_tree[unicode(value)]:
+
+            for alb in self.songs_tree[value]:
                 nb_albums += 1
-                for sg in self.songs_tree[unicode(value)][alb]:
+                for sg in self.songs_tree[value][alb]:
                     nb_songs += 1
 
             wdg.get_widget('label10').set_text(_('%d albums') % nb_albums)

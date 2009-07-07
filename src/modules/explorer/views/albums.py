@@ -235,7 +235,7 @@ class AlbumsView(object):
                         for sg in self.songs_tree[art][alb]:
                             songs.append(sg)
         else:
-            for sg in self.songs_tree[artist[0]][album]:
+            for sg in self.songs_tree[artist[0]][str(album)]:
                 songs.append(sg)
 
         if len(songs) > 0:

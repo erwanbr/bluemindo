@@ -55,6 +55,8 @@ class PlayerGUI:
         self.gst.set_playback(config['gstplayback'])
         self.plb = config['gstplayback']
 
+        self.gst.stop()
+
         if config['gstplayback'] == 'gapless':
             self.gst.player.connect('about-to-finish', self.song_nearly_ended)
 

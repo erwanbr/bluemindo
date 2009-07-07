@@ -402,7 +402,7 @@ msgstr "Oui"
 
 #: src/modules/explorer/configuration.glade:58
 msgid "Fetch artworks:"
-msgstr "Téléchargement d'images :"
+msgstr "Récupérer les images :"
 
 #: src/modules/explorer/configuration.glade:74
 msgid "View mode:"
@@ -422,7 +422,7 @@ msgstr "Dossier :"
 
 #: src/modules/explorer/configuration.glade:289
 msgid "Scan at startup:"
-msgstr "Scanner au démarage"
+msgstr "Scanner au démarage :"
 
 #: src/modules/explorer/editsongwindow.glade:91
 msgid "Year:"

@@ -1,3 +1,28 @@
+Bluemindo 0.3 (XXX July 2009)
+
+           * Refactorized the whole source code
+           * Introduced gapless playback
+           * Ability to start Bluemindo minimized
+           * Improved the VolumeManager button
+           * Updated Last.fm and Amazon APIs
+           * Explorer modules completely rewritten:
+            * Introduced Albums view
+            * Introduced Playlists (automatic and manual)
+            * Introduced Webradios and Shoutcast support
+            * Ability to change view during Bluemindo execution!
+           * Listening statistics
+           * New TrayIcon module
+           * Sort in playlist/views is now case-insensitive
+           * Plugins:
+            * Ability to disable or enable plugins
+            * Audioscrobbler can now use Last.fm, Libre.fm or any other servers
+            * Jabber is now hidden thanks to privacy lists
+            * Gajim has been removed
+           * Added chinese, italian, swedish and brazilian i18n
+           * Added a debian/ folder for packaging
+           * A lot of bug fixes (mainly related to unespace, unicode, playlist,
+             sockets…)
+
 Bluemindo 0.2.1 (21 June 2008)
 
            * Added Slovak translation

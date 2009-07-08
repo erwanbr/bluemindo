@@ -33,6 +33,7 @@ class GStreamer(object):
             GStreamer.ref2 = 42 
             self.nowplaying = None
             self.status = 'NULL'
+            self.player = None
 
     def set_playback(self, playback):
         # Gstreamer initialization
@@ -44,13 +45,12 @@ class GStreamer(object):
         except AttributeError:
             force_volume = False
 
-        if playback == 'default':
-            self.player = gst.element_factory_make('playbin', 'bluemindo')
+        if self.player is None:
+            self.player = gst.element_factory_make('playbin2', 'bluemindo')
+
             bus = self.player.get_bus()
             bus.add_signal_watch()
             bus.connect('message', self.on_message)
-        elif playback == 'gapless':
-            self.player = gst.element_factory_make('playbin2', 'bluemindo')
 
         if force_volume:
             self.player.set_property('volume', vol)

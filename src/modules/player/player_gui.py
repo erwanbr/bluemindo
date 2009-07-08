@@ -102,7 +102,8 @@ class PlayerGUI:
                                         self.song_nearly_ended)
 
     def song_nearly_ended(self, *args):
-        idle_add(self.handler_next, True)
+        if self.plb == 'gapless':
+            idle_add(self.handler_next, True)
 
     def image_set(self, pimg, pfile, pscale):
         """Change album art image from a pixbuf."""

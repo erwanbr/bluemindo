@@ -554,7 +554,7 @@ msgstr "_Normal"
 
 #: data/glade/mainwindow.glade:94
 msgid "_Full"
-msgstr "Complet"
+msgstr "_Complet"
 
 #: data/glade/mainwindow.glade:104
 msgid "Alb_ums"
@@ -562,7 +562,7 @@ msgstr "Alb_ums"
 
 #: data/glade/mainwindow.glade:114
 msgid "_Playlists"
-msgstr "Listes de lecture"
+msgstr "_Listes de lecture"
 
 #: data/glade/mainwindow.glade:124
 msgid "_Webradios"

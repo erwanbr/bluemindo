@@ -1,8 +1,3 @@
-# Slovak translation for Bluemindo
-# Copyright (C) 2008 LubomirR <lubomirr88@gmail.com>
-# This file is distributed under the same license as the Bluemindo package.
-# xbright <erwan@codingteam.net>, 2008.
-#
 msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
@@ -17,12 +12,10 @@ msgstr ""
 "Plural-Forms: nplurals=3; plural=(n==1) ? 0 : (n >= 2 && n <= 4) ? 1 : 2;\n"
 
 #: src/plugins/notification/__init__.py:37
-#, fuzzy
 msgid "Show desktop notification"
 msgstr "Zobrazí oznámenia"
 
 #: src/plugins/notification/config.py:87
-#, fuzzy
 msgid ""
 "Available tags:\n"
 "<b><tt>{title}</tt></b>\t\tInsert the title\n"
@@ -35,22 +28,22 @@ msgid ""
 "<b><tt>{length}</tt></b>\tInsert the length"
 msgstr ""
 "Dostupné tagy:\n"
-" <b><tt>{title}</tt></b> - Vložiť názov\n"
-" <b><tt>{artist}</tt></b> - Vložiť interpreta\n"
-" <b><tt>{album}</tt></b> - Vložiť album\n"
-" <b><tt>{track}</tt></b> - Vložiť číslo stopy\n"
-" <b><tt>{length}</tt></b> - Vložiť dĺžku\n"
-" <b><tt>{genre}</tt></b> - Vložiť žáner"
+"<b><tt>{title}</tt></b>\t\tVložiť názov\n"
+"<b><tt>{artist}</tt></b>\tVložiť interpreta\n"
+"<b><tt>{album}</tt></b>\t\tVložiť album\n"
+"<b><tt>{comment}</tt></b>\tVložiť komentár\n"
+"<b><tt>{genre}</tt></b>\t\tVložiť žáner\n"
+"<b><tt>{year}</tt></b>\t\tVložiť rok\n"
+"<b><tt>{track}</tt></b>\t\tVložiť číslo stopy\n"
+"<b><tt>{length}</tt></b>\tVložiť dĺžku"
 
 #: src/plugins/jabber/__init__.py:46
-#, fuzzy
 msgid "Send PEP notifications"
-msgstr "Poslať PEP oznámenia cez váš Jabber účet."
+msgstr "Poslať PEP oznámenia"
 
 #: src/plugins/audioscrobbler/__init__.py:40
-#, fuzzy
 msgid "Send song notifications"
-msgstr "Zobrazí oznámenia"
+msgstr "Posielať oznámenia o skladbách"
 
 #: src/gui/extensionsconfig.py:45
 msgid "Preferences"
@@ -58,11 +51,11 @@ msgstr "Možnosti"
 
 #: src/gui/extensionsconfig.py:192
 msgid "This extension is not configurable."
-msgstr ""
+msgstr "Toto rozšírenie neumožňuje konfiguráciu."
 
 #: src/gui/extensionsconfig.py:208
 msgid "You should start the plugin before trying to configure it."
-msgstr ""
+msgstr "Tento plugin musíte zapnúť skôr, než sa budete pokúšať ho nastaviť."
 
 #: src/modules/explorer/views/normal.py:118
 #: src/modules/explorer/views/lightweight.py:49
@@ -70,34 +63,33 @@ msgstr ""
 #: src/modules/explorer/views/full.py:111
 #: src/modules/explorer/views/albums.py:84
 msgid "Opening folder…"
-msgstr ""
+msgstr "Otváram adresár…"
 
 #: src/modules/explorer/views/normal.py:147
 #: src/modules/explorer/views/lightweight.py:75
 #: src/modules/explorer/views/basic.py:109
 #: src/modules/explorer/views/full.py:137
 #: src/modules/explorer/views/albums.py:110
-#, fuzzy
 msgid "Loading music…"
-msgstr "Načítavam hudbu"
+msgstr "Načítavam hudbu…"
 
 #: src/modules/explorer/views/normal.py:155
 #: src/modules/explorer/views/basic.py:117
 #: src/modules/explorer/views/full.py:145
 #: src/modules/explorer/views/albums.py:118
 msgid "Loading artists…"
-msgstr ""
+msgstr "Načítavam interpretov…"
 
 #: src/modules/explorer/views/normal.py:174
-#, python-format
+#, fuzzy, python-format
 msgid "%(art)d artists (%(sng)d songs)"
-msgstr ""
+msgstr "%{art}d interpretov (%(sng)d skladieb)"
 
 #: src/modules/explorer/views/normal.py:215
 #: src/modules/explorer/views/normal.py:232
 #, python-format
 msgid "%(alb)d albums (%(sng)d songs)"
-msgstr ""
+msgstr "%(alb)d albumov (%(sng)d skladieb)"
 
 #: src/modules/explorer/views/__init__.py:89
 msgid ""
@@ -116,70 +108,68 @@ msgstr ""
 #: src/modules/explorer/views/full.py:295
 #, python-format
 msgid "%d albums"
-msgstr ""
+msgstr "%d albumov"
 
 #: src/modules/explorer/views/full.py:296
-#, fuzzy, python-format
+#, python-format
 msgid "%d songs"
-msgstr "Upraviť tagy skladby"
+msgstr "%d skladieb"
 
 #: src/modules/explorer/views/full.py:301
 #, python-format
 msgid "<b>%d</b> plays"
-msgstr ""
+msgstr "<b>%d</b> prehratí"
 
 #: src/modules/explorer/views/webradios.py:97
 msgid "Bookmarks"
-msgstr ""
+msgstr "Záložky"
 
 #: src/modules/explorer/views/webradios.py:98
 msgid "World Wide Web"
-msgstr ""
+msgstr "Celosvetová sieť"
 
 #: src/modules/explorer/views/webradios.py:107
 #: src/modules/explorer/views/webradios.py:205
 #: src/modules/explorer/views/webradios.py:281
 msgid "Downloading…"
-msgstr ""
+msgstr "Sťahujem…"
 
 #: src/modules/explorer/views/webradios.py:129
-#, fuzzy
 msgid "Name"
-msgstr "Meno:"
+msgstr "Meno"
 
 #: src/modules/explorer/views/webradios.py:138
 msgid "Listener count"
-msgstr ""
+msgstr "Počet poslucháčov"
 
 #: src/modules/explorer/views/playlists.py:96
 msgid "Top 50 songs"
-msgstr ""
+msgstr "Top 50 skladieb"
 
 #: src/modules/explorer/views/playlists.py:97
 msgid "Top 100 songs"
-msgstr ""
+msgstr "Top 100 skladieb"
 
 #: src/modules/explorer/views/playlists.py:98
 msgid "Top 10 albums"
-msgstr ""
+msgstr "Top 10 albumov"
 
 #: src/modules/explorer/views/playlists.py:99
 msgid "Random 50 songs"
-msgstr ""
+msgstr "50 náhodných skladieb"
 
 #: src/modules/explorer/views/playlists.py:100
 msgid "Random 100 songs"
-msgstr ""
+msgstr "100 náhodných skladieb"
 
 #: src/modules/explorer/views/playlists.py:238
-#, fuzzy
 msgid "Delete the playlist?"
-msgstr "Zmazať zoznam skladieb"
+msgstr "Zmazať zoznam skladieb?"
 
 #: src/modules/explorer/views/playlists.py:247
 #, python-format
 msgid "Do you really want to delete the %s playlist?"
-msgstr ""
+msgstr "Naozaj chcete zmazať zoznam skladieb %s?"
 
 #: src/modules/explorer/views/playlists.py:264
 #: src/modules/explorer/views/playlists.py:293
@@ -191,9 +181,8 @@ msgid "Choose a playlist"
 msgstr "Vybrať zoznam skladieb"
 
 #: src/modules/explorer/views/playlists.py:295
-#, fuzzy
 msgid "Export playlist as…"
-msgstr "Exportovať zoznam skladieb"
+msgstr "Exportovať zoznam skladieb ako…"
 
 #: src/modules/explorer/playlist.py:100 src/modules/explorer/playlist.py:169
 #: src/modules/explorer/configuration.glade:187
@@ -222,12 +211,12 @@ msgstr "Žáner"
 #: src/modules/explorer/playlist.py:173
 #: src/modules/explorer/configuration.glade:108
 msgid "Comment"
-msgstr ""
+msgstr "Komentár"
 
 #: src/modules/explorer/playlist.py:174
 #: src/modules/explorer/configuration.glade:94
 msgid "Year"
-msgstr ""
+msgstr "Rok"
 
 #: src/modules/explorer/playlist.py:175
 #: src/modules/explorer/configuration.glade:124
@@ -235,18 +224,18 @@ msgid "Length"
 msgstr "Dĺžka"
 
 #: src/modules/explorer/playlist.py:417
-#, fuzzy, python-format
+#, python-format
 msgid "Added %(nbsongs)u songs (%(totalength)s)."
-msgstr "%(nbsongs)s skladieb pridaných (%(totalength)s)."
+msgstr "%(nbsongs)u skladieb pridaných (%(totalength)s)."
 
 #: src/modules/explorer/musicdb.py:81
 #, python-format
 msgid "Added %d songs"
-msgstr ""
+msgstr "Pridaných %d skladieb"
 
 #: src/modules/explorer/musicdb.py:98
 msgid "Update statistics…"
-msgstr ""
+msgstr "Aktualizovať štatistiku…"
 
 #: src/modules/explorer/config.py:118
 msgid "Lightweight"
@@ -265,40 +254,36 @@ msgid "Full"
 msgstr "Plný"
 
 #: src/modules/explorer/config.py:122
-#, fuzzy
 msgid "Albums"
-msgstr "Album"
+msgstr "Albumy"
 
 #: src/modules/explorer/config.py:123
-#, fuzzy
 msgid "Playlists"
-msgstr "Zoznam skladieb"
+msgstr "Zoznamy skladieb"
 
 #: src/modules/explorer/config.py:124 src/modules/player/player_gui.py:484
 msgid "Webradios"
-msgstr ""
+msgstr "Webové rádia"
 
 #: src/modules/player/player_gui.py:116
 msgid "Change album artwork"
 msgstr "Zmeniť obrázok albumu"
 
 #: src/modules/lyrics/__init__.py:119
-#, fuzzy, python-format
+#, python-format
 msgid "Downloading lyrics for %(title)s - %(artist)s…"
-msgstr "Text skladby pre %(title)s - %(artist)s nenájdený."
+msgstr "Sťahujem text skladby pre %(title)s - %(artist)s…"
 
 #: src/modules/lyrics/__init__.py:124
-#, fuzzy, python-format
+#, python-format
 msgid "No lyrics found for %(title)s - %(artist)s!"
-msgstr "Text skladby pre %(title)s - %(artist)s nenájdený."
+msgstr "Text skladby pre %(title)s - %(artist)s nenájdený!"
 
 #: src/modules/lyrics/lyricsdownloader.py:44
-#, fuzzy
 msgid "Lyrics fetching is currently disabled."
-msgstr "Získavanie textu skladieb zakázané."
+msgstr "Získavanie textu skladieb je momentálne zakázané."
 
 #: src/bluemindo.py:46
-#, fuzzy
 msgid ""
 "Bluemindo  Copyright (C) 2007-2009  Erwan Briand\n"
 "This program comes with ABSOLUTELY NO WARRANTY.\n"
@@ -324,7 +309,7 @@ msgid ""
 "--reload\t\tReload the songs from your music folder\n"
 "--quit, --plunge\tQuit Bluemindo"
 msgstr ""
-"Bluemindo  Copyright (C) 2007-2008  Erwan Briand\n"
+"Bluemindo  Copyright (C) 2007-2009  Erwan Briand\n"
 "This program comes with ABSOLUTELY NO WARRANTY.\n"
 "This is free software, and you are welcome to\n"
 "redistribute it under certain conditions.\n"
@@ -332,22 +317,25 @@ msgstr ""
 "Použitie: bluemindo.py [možnosti]\n"
 "\n"
 "Dostupné možnosti:\n"
-"--reload\t\t\tZnovu načítať pesničky z hudobného adresáre\n"
-"--current\t\t\tZobraziť interpreta a názov práve hranej skladby\n"
-"--playpause, --play, --pause\tZačať prehrávať alebo pozastaviť prehrávanie "
-"skladby\n"
-"--stop\t\t\t\tZastaviť prehrávanie skladby\n"
-"--previous\t\t\tSkočiť na predchádzajúcu skladbu v zozname\n"
-"--next\t\t\t\tSkočiť na nasledujúcu skladbu v zozname\n"
-"--volume-more [STEP]\t\tZvýšiť hlasitosť, môžete určiť skok (0 > 100)\n"
-"--volume-less [STEP]\t\tZnížiť hlasitosť, môžete určiť skok (0 > 100)\n"
-"--volume=VOLUME\t\t\tNastaviť hlasitosť: 0 > 100\n"
-"--quit, --plunge\t\tUkončiť Bluemindo"
+"--current\t\tZobraziť interpreta, názov a album práve prehrávanej skladby\n"
+"--current-cover\t\tZobraziť cestu k obalu práve prehrávanej skladby\n"
+"--current-lyrics\tZobraziť text práve prehrávanej skladby\n"
+"\n"
+"--playpause, --play, --pause\tPrehrať aleb pozastaviť skladbu\n"
+"--stop\t\t\tZastaviť skladbu\n"
+"--previous\t\tSkočiť na predchádzajúcu skladbu v zozname\n"
+"--next\t\t\tSkočiť na nasledujúcu skladbu v zozname\n"
+"\n"
+"--volume-more [SKOK]\tZvýšiť hlasitosť, môžete určiť skok (0 > 100)\n"
+"--volume-less [SKOK]\tZnížiť hlasitosť, môžete určiť skok (0 > 100)\n"
+"--volume=VOLUME\t\tNastaviť hlasitosť: 0 > 100\n"
+"\n"
+"--reload\t\tZnovu načítať skladby z hudobného adresára\n"
+"--quit, --plunge\tUkončiť Bluemindo"
 
 #: src/bluemindo.py:132
-#, fuzzy
 msgid "Bluemindo is already started!"
-msgstr "Bluemindo prehrávač hudby"
+msgstr "Bluemindo už beží!"
 
 #: src/bluemindo.py:133
 msgid ""
@@ -355,6 +343,9 @@ msgid ""
 "Bluemindo cannot start. If you still want to start Bluemindo, hit \"yes\" "
 "but part of the software might be broken."
 msgstr ""
+"Socket súbor nachádzajúci sa v <i>/tmp/bluemindo</i> už existuje, takže "
+"Bluemindo sa nemôže zapnúť. Ak stále chcete zapnúť Bluemindo, kliknite na "
+"\"yes\", ale časť programu môže byť pokazená."
 
 #: src/plugins/notification/configuration.glade:51
 #: src/modules/explorer/editsongwindow.glade:140
@@ -402,7 +393,7 @@ msgstr "Áno"
 
 #: src/modules/explorer/configuration.glade:58
 msgid "Fetch artworks:"
-msgstr ""
+msgstr "Získavať obrázky albumov:"
 
 #: src/modules/explorer/configuration.glade:74
 msgid "View mode:"
@@ -426,12 +417,11 @@ msgstr "Preskúmať pri štarte:"
 
 #: src/modules/explorer/editsongwindow.glade:91
 msgid "Year:"
-msgstr ""
+msgstr "Rok:"
 
 #: src/modules/explorer/editsongwindow.glade:103
-#, fuzzy
 msgid "Track:"
-msgstr "Stopa"
+msgstr "Stopa:"
 
 #: src/modules/explorer/editsongwindow.glade:128
 msgid "Genre:"
@@ -447,7 +437,7 @@ msgstr "Album:"
 
 #: src/modules/explorer/editsongwindow.glade:209
 msgid "Comment:"
-msgstr ""
+msgstr "Komentár:"
 
 #: src/modules/explorer/editsongwindow.glade:242
 msgid "<b>Edit a song</b>"
@@ -459,24 +449,23 @@ msgstr "Zmeniť titulok okna:"
 
 #: src/modules/player/configuration.glade:60
 msgid "Show a popup with cover:"
-msgstr ""
+msgstr "Zobraziť vyskakovacie okno s obalom:"
 
 #: src/modules/player/configuration.glade:95
 msgid "GStreamer playback:"
 msgstr ""
 
 #: src/modules/player/configuration.glade:108
-#, fuzzy
 msgid "Default"
-msgstr "Odstrániť"
+msgstr "Základné nastavenia"
 
 #: src/modules/player/configuration.glade:118
 msgid "Gapless"
-msgstr ""
+msgstr "Prehrávanie bez medzier"
 
 #: src/modules/player/configuration.glade:145
 msgid "Start minimized:"
-msgstr ""
+msgstr "Na začiatku minimalizované:"
 
 #: src/modules/trayicon/traycontext.glade:40
 msgid "Bluemindo"
@@ -487,28 +476,24 @@ msgid "Active lyrics retrieval:"
 msgstr "Aktívne získavanie textu:"
 
 #: data/glade/playlistmenu.glade:11
-#, fuzzy
 msgid "Play now"
 msgstr "Prehrať teraz"
 
 #: data/glade/playlistmenu.glade:30
-#, fuzzy
 msgid "Add to playlist"
-msgstr "Pridať do uloženého zoznamu skladieb"
+msgstr "Pridať do zoznamu skladieb"
 
 #: data/glade/playlistmenu.glade:49
 msgid "Remove from this playlist"
 msgstr "Odstrániť z tohto zoznamu"
 
 #: data/glade/playlistmenu.glade:68
-#, fuzzy
 msgid "Show lyrics"
 msgstr "Zobraziť text skladby"
 
 #: data/glade/playlistmenu.glade:81
-#, fuzzy
 msgid "Edit song's datas"
-msgstr "Upraviť tagy skladby"
+msgstr "Upraviť dáta o skladbe"
 
 #: data/glade/playlistmenu.glade:96
 msgid "Playlist"
@@ -534,7 +519,6 @@ msgstr "Pluginy"
 msgid "About Bluemindo"
 msgstr "O Blueminde"
 
-#
 #: data/glade/aboutdialog.glade:16
 msgid "A really simple but powerful audio player in Python/PyGTK."
 msgstr "Skutočne jednoduchý a výkonný prehrávač hudby v Pythone/PyGTK."
@@ -548,38 +532,32 @@ msgid "_Show"
 msgstr "_Zobraziť"
 
 #: data/glade/mainwindow.glade:65
-#, fuzzy
 msgid "_Lightweight"
-msgstr "Ľahký"
+msgstr "Ľ_ahký"
 
 #: data/glade/mainwindow.glade:74
-#, fuzzy
 msgid "_Basic"
-msgstr "Základný"
+msgstr "_Základný"
 
 #: data/glade/mainwindow.glade:84
-#, fuzzy
 msgid "_Normal"
-msgstr "Normálny"
+msgstr "_Normálny"
 
 #: data/glade/mainwindow.glade:94
-#, fuzzy
 msgid "_Full"
-msgstr "Plný"
+msgstr "_Plný"
 
 #: data/glade/mainwindow.glade:104
-#, fuzzy
 msgid "Alb_ums"
-msgstr "Album"
+msgstr "Alb_umy"
 
 #: data/glade/mainwindow.glade:114
-#, fuzzy
 msgid "_Playlists"
-msgstr "Zoznam skladieb"
+msgstr "Z_oznamy skladieb"
 
 #: data/glade/mainwindow.glade:124
 msgid "_Webradios"
-msgstr ""
+msgstr "_Webové rádia"
 
 #: data/glade/mainwindow.glade:138
 msgid "Fullscreen"
@@ -598,18 +576,16 @@ msgid "_Help"
 msgstr "_Pomoc"
 
 #: data/glade/mainwindow.glade:317
-#, fuzzy
 msgid "Add a new playlist"
-msgstr "Pridať do uloženého zoznamu skladieb"
+msgstr "Pridať nový zoznam skladieb"
 
 #: data/glade/mainwindow.glade:327 data/glade/mainwindow.glade:1156
 msgid "Delete"
 msgstr "Odstrániť"
 
 #: data/glade/mainwindow.glade:345
-#, fuzzy
 msgid "Import"
-msgstr "Exportovať"
+msgstr "Importovať"
 
 #: data/glade/mainwindow.glade:355
 msgid "Export"
@@ -617,12 +593,11 @@ msgstr "Exportovať"
 
 #: data/glade/mainwindow.glade:452
 msgid "Group artists"
-msgstr ""
+msgstr "Zoskupiť interpretov"
 
 #: data/glade/mainwindow.glade:486 data/glade/mainwindow.glade:1075
-#, fuzzy
 msgid "Delete filter"
-msgstr "Zrušiť filter"
+msgstr "Odstrániť filter"
 
 #: data/glade/mainwindow.glade:751
 msgid "Show song lyrics"
@@ -658,115 +633,20 @@ msgstr ""
 
 #: data/glade/mainwindow.glade:1146
 msgid "Add"
-msgstr ""
+msgstr "Pridať"
 
 #: data/glade/mainwindow.glade:1166
 msgid "Refresh"
-msgstr ""
+msgstr "Obnoviť"
 
 #: data/glade/mainwindow.glade:1372
 msgid "Webradio"
-msgstr ""
+msgstr "Webové rádio"
 
 #: data/glade/mainwindow.glade:1436
 msgid "URL:"
-msgstr ""
+msgstr "Adresa:"
 
 #: data/glade/mainwindow.glade:1464
-#, fuzzy
 msgid "<b>Add a new radio</b>"
-msgstr "<b>Vytvoriť nový zoznam skladieb</b>"
-
-#~ msgid "Edit a song - Bluemindo"
-#~ msgstr "Upraviť skladbu - Bluemindo"
-
-#~ msgid "Audio tags written and database uploaded!"
-#~ msgstr "Audio tagy zapísané a databáza nahratá!"
-
-#~ msgid "Information."
-#~ msgstr "Informácie."
-
-#~ msgid "Loading"
-#~ msgstr "Načítavam"
-
-#~ msgid "Song #%s"
-#~ msgstr "Skladba #%s"
-
-#~ msgid "No songs found."
-#~ msgstr "Žiadne skladby nenájdené."
-
-#~ msgid "All your %u songs have been imported!"
-#~ msgstr "Všetkých vašich %u skladieb bolo importovaných!"
-
-#~ msgid "Fetching artist %(id)u/%(n)u"
-#~ msgstr "Získavam interpreta %(id)u/%(n)u"
-
-#~ msgid "<b>Playlists</b>"
-#~ msgstr "<b>Zoznamy skladieb</b>"
-
-#~ msgid "<b>Artists</b>"
-#~ msgstr "<b>Interpreti</b>"
-
-#~ msgid "Change Gajim status with the current playing song."
-#~ msgstr "Zmeniť stav Gajimu aktuálne hranou skladbou."
-
-#~ msgid "Send current song to Last.fm profile"
-#~ msgstr "Poslať aktuálnu skladbu na Last.fm profil"
-
-#~ msgid "Active artwork retrieval:"
-#~ msgstr "Aktívne získavanie obrázkov:"
-
-#
-#~ msgid ""
-#~ "<i>You need to restart Bluemindo to see the changes for this module.</i>"
-#~ msgstr ""
-#~ "<i>Musíte reštartovať Bluemindo, aby sa prejavili zmeny v tomto module.</"
-#~ "i>"
-
-#~ msgid "Activated:"
-#~ msgstr "Aktivované:"
-
-#~ msgid "Status:"
-#~ msgstr "Stav:"
-
-#~ msgid "Status message:"
-#~ msgstr "Správa stavu:"
-
-#~ msgid ""
-#~ "Current\n"
-#~ "Online\n"
-#~ "Free for chat\n"
-#~ "Away\n"
-#~ "Extended away\n"
-#~ "Do not disturb"
-#~ msgstr ""
-#~ "Aktuálny\n"
-#~ "Prítomný\n"
-#~ "Mám čas na debatu\n"
-#~ "Preč\n"
-#~ "Neprítomný\n"
-#~ "Zaneprázdnený"
-
-#~ msgid "Song:"
-#~ msgstr "Skladba:"
-
-#~ msgid "More"
-#~ msgstr "Viac"
-
-#~ msgid "Load a playlist"
-#~ msgstr "Načítať zoznam skladieb"
-
-#~ msgid "Import a playlist"
-#~ msgstr "Importovať zoznam skladieb"
-
-#~ msgid "Play"
-#~ msgstr "Prehrať"
-
-#~ msgid "New playlist"
-#~ msgstr "Nový zoznam skladieb"
-
-#~ msgid "Configuration saved!"
-#~ msgstr "Nastavenia uložené!"
-
-#~ msgid "<b>Bluemindo preferences</b>"
-#~ msgstr "<b>Bluemindo možnosti</b>"
+msgstr "<b>Pridať nové rádio</b>"

@@ -105,7 +105,7 @@ class Notify:
         length = song[7]
 
         def parse(string):
-            string = string.replace('{title}', escape(title))
+            string = string.replace('{title}', title)
             string = string.replace('{artist}', escape(artist))
             string = string.replace('{album}', escape(album))
             string = string.replace('{comment}', escape(comment))

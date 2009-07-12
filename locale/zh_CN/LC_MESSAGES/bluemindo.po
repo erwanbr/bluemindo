@@ -8,7 +8,7 @@ msgstr ""
 "Project-Id-Version: Bluemindo 0.2.1\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2009-07-06 02:04+0400\n"
-"PO-Revision-Date: 2008-11-14 23:57+0800\n"
+"PO-Revision-Date: 2009-07-12 15:45+0800\n"
 "Last-Translator: ideal Shang <05281253@bjtu.edu.cn>\n"
 "Language-Team: zh_CN <LL@li.org>\n"
 "MIME-Version: 1.0\n"
@@ -16,12 +16,10 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 
 #: src/plugins/notification/__init__.py:37
-#, fuzzy
 msgid "Show desktop notification"
 msgstr "显示桌面通知"
 
 #: src/plugins/notification/config.py:87
-#, fuzzy
 msgid ""
 "Available tags:\n"
 "<b><tt>{title}</tt></b>\t\tInsert the title\n"
@@ -34,22 +32,23 @@ msgid ""
 "<b><tt>{length}</tt></b>\tInsert the length"
 msgstr ""
 "可用标签：\n"
-" <b><tt>{title}</tt></b> - 标题\n"
-" <b><tt>{artist}</tt></b> - 艺术家\n"
-" <b><tt>{album}</tt></b> - 专辑\n"
-" <b><tt>{track}</tt></b> - 音轨\n"
-" <b><tt>{length}</tt></b> - 长度\n"
-" <b><tt>{genre}</tt></b> - 流派"
+"<b><tt>{title}</tt></b>\t\t插入标题\n"
+"<b><tt>{artist}</tt></b>\t\t插入艺术家\n"
+"<b><tt>{album}</tt></b>\t\t插入专辑\n"
+"<b><tt>{comment}</tt></b>\t插入评论\n"
+"<b><tt>{genre}</tt></b>\t\t插入流派"
+"<b><tt>{year}</tt></b>\t\t插入年份\n"
+"<b><tt>{track}</tt></b>\t\t插入音轨\n"
+"<b><tt>{length}</tt></b>\t\t插入长度"
+
 
 #: src/plugins/jabber/__init__.py:46
-#, fuzzy
 msgid "Send PEP notifications"
-msgstr "通过 Jabber 账号发送 PEP 通知。"
+msgstr "发送 PEP 通知"
 
 #: src/plugins/audioscrobbler/__init__.py:40
-#, fuzzy
 msgid "Send song notifications"
-msgstr "显示桌面通知"
+msgstr "发送歌曲通知"
 
 #: src/gui/extensionsconfig.py:45
 msgid "Preferences"
@@ -57,11 +56,11 @@ msgstr "首选项"
 
 #: src/gui/extensionsconfig.py:192
 msgid "This extension is not configurable."
-msgstr ""
+msgstr "此插件不可配置。"
 
 #: src/gui/extensionsconfig.py:208
 msgid "You should start the plugin before trying to configure it."
-msgstr ""
+msgstr "在配置插件之前您需要先启动它。"
 
 #: src/modules/explorer/views/normal.py:118
 #: src/modules/explorer/views/lightweight.py:49
@@ -69,34 +68,33 @@ msgstr ""
 #: src/modules/explorer/views/full.py:111
 #: src/modules/explorer/views/albums.py:84
 msgid "Opening folder…"
-msgstr ""
+msgstr "打开文件夹..."
 
 #: src/modules/explorer/views/normal.py:147
 #: src/modules/explorer/views/lightweight.py:75
 #: src/modules/explorer/views/basic.py:109
 #: src/modules/explorer/views/full.py:137
 #: src/modules/explorer/views/albums.py:110
-#, fuzzy
 msgid "Loading music…"
-msgstr "正在加载音乐"
+msgstr "正在加载音乐..."
 
 #: src/modules/explorer/views/normal.py:155
 #: src/modules/explorer/views/basic.py:117
 #: src/modules/explorer/views/full.py:145
 #: src/modules/explorer/views/albums.py:118
 msgid "Loading artists…"
-msgstr ""
+msgstr "正在加载艺术家..."
 
 #: src/modules/explorer/views/normal.py:174
 #, python-format
 msgid "%(art)d artists (%(sng)d songs)"
-msgstr ""
+msgstr "%(art)d 艺术家 (%(sng)d 歌曲)"
 
 #: src/modules/explorer/views/normal.py:215
 #: src/modules/explorer/views/normal.py:232
 #, python-format
 msgid "%(alb)d albums (%(sng)d songs)"
-msgstr ""
+msgstr "%(alb)d 专辑 (%(sng)d 歌曲)"
 
 #: src/modules/explorer/views/__init__.py:89
 msgid ""
@@ -113,70 +111,68 @@ msgstr ""
 #: src/modules/explorer/views/full.py:295
 #, python-format
 msgid "%d albums"
-msgstr ""
+msgstr "%d 专辑"
 
 #: src/modules/explorer/views/full.py:296
-#, fuzzy, python-format
+#, python-format
 msgid "%d songs"
-msgstr "编辑歌曲标签"
+msgstr "%d 歌曲"
 
 #: src/modules/explorer/views/full.py:301
 #, python-format
 msgid "<b>%d</b> plays"
-msgstr ""
+msgstr "<b>%d</b> 次播放"
 
 #: src/modules/explorer/views/webradios.py:97
 msgid "Bookmarks"
-msgstr ""
+msgstr "书签"
 
 #: src/modules/explorer/views/webradios.py:98
 msgid "World Wide Web"
-msgstr ""
+msgstr "万维网"
 
 #: src/modules/explorer/views/webradios.py:107
 #: src/modules/explorer/views/webradios.py:205
 #: src/modules/explorer/views/webradios.py:281
 msgid "Downloading…"
-msgstr ""
+msgstr "正在下载..."
 
 #: src/modules/explorer/views/webradios.py:129
-#, fuzzy
 msgid "Name"
-msgstr "名称："
+msgstr "名称"
 
 #: src/modules/explorer/views/webradios.py:138
 msgid "Listener count"
-msgstr ""
+msgstr "收听者统计"
 
 #: src/modules/explorer/views/playlists.py:96
 msgid "Top 50 songs"
-msgstr ""
+msgstr "歌曲 Top 50"
 
 #: src/modules/explorer/views/playlists.py:97
 msgid "Top 100 songs"
-msgstr ""
+msgstr "歌曲 Top 50"
 
 #: src/modules/explorer/views/playlists.py:98
 msgid "Top 10 albums"
-msgstr ""
+msgstr "专辑 Top 10"
 
 #: src/modules/explorer/views/playlists.py:99
 msgid "Random 50 songs"
-msgstr ""
+msgstr "随机 50 首歌曲"
 
 #: src/modules/explorer/views/playlists.py:100
 msgid "Random 100 songs"
-msgstr ""
+msgstr "随机 100 首歌曲"
 
 #: src/modules/explorer/views/playlists.py:238
-#, fuzzy
 msgid "Delete the playlist?"
-msgstr "清空播放列表"
+msgstr "删除播放列表？"
 
 #: src/modules/explorer/views/playlists.py:247
 #, python-format
 msgid "Do you really want to delete the %s playlist?"
-msgstr ""
+msgstr "您真的想删除 %d 个播放列表吗？"
 
 #: src/modules/explorer/views/playlists.py:264
 #: src/modules/explorer/views/playlists.py:293
@@ -188,9 +184,8 @@ msgid "Choose a playlist"
 msgstr "选择一个播放列表"
 
 #: src/modules/explorer/views/playlists.py:295
-#, fuzzy
 msgid "Export playlist as…"
-msgstr "导出播放列表"
+msgstr "导出播放列表为..."
 
 #: src/modules/explorer/playlist.py:100 src/modules/explorer/playlist.py:169
 #: src/modules/explorer/configuration.glade:187
@@ -219,12 +214,12 @@ msgstr "流派"
 #: src/modules/explorer/playlist.py:173
 #: src/modules/explorer/configuration.glade:108
 msgid "Comment"
-msgstr ""
+msgstr "评论"
 
 #: src/modules/explorer/playlist.py:174
 #: src/modules/explorer/configuration.glade:94
 msgid "Year"
-msgstr ""
+msgstr "年"
 
 #: src/modules/explorer/playlist.py:175
 #: src/modules/explorer/configuration.glade:124
@@ -232,18 +227,18 @@ msgid "Length"
 msgstr "长度"
 
 #: src/modules/explorer/playlist.py:417
-#, fuzzy, python-format
+#, python-format
 msgid "Added %(nbsongs)u songs (%(totalength)s)."
-msgstr "已添加 %(nbsongs)s 首歌曲 (总长度 %(totalength)s)。"
+msgstr "已添加 %(nbsongs)u 首歌曲 (%(totalength)s)。"
 
 #: src/modules/explorer/musicdb.py:81
 #, python-format
 msgid "Added %d songs"
-msgstr ""
+msgstr "已添加 %d 首歌曲"
 
 #: src/modules/explorer/musicdb.py:98
 msgid "Update statistics…"
-msgstr ""
+msgstr "正在更新统计..."
 
 #: src/modules/explorer/config.py:118
 msgid "Lightweight"
@@ -262,40 +257,36 @@ msgid "Full"
 msgstr "完全"
 
 #: src/modules/explorer/config.py:122
-#, fuzzy
 msgid "Albums"
 msgstr "专辑"
 
 #: src/modules/explorer/config.py:123
-#, fuzzy
 msgid "Playlists"
 msgstr "播放列表"
 
 #: src/modules/explorer/config.py:124 src/modules/player/player_gui.py:484
 msgid "Webradios"
-msgstr ""
+msgstr "网络收音机"
 
 #: src/modules/player/player_gui.py:116
 msgid "Change album artwork"
 msgstr "更换专辑封面"
 
 #: src/modules/lyrics/__init__.py:119
-#, fuzzy, python-format
+#,  python-format
 msgid "Downloading lyrics for %(title)s - %(artist)s…"
-msgstr "歌词未找到(%(title)s - %(artist)s)。"
+msgstr "正在下载歌词 (%(title)s - %(artist)s)..."
 
 #: src/modules/lyrics/__init__.py:124
-#, fuzzy, python-format
+#, python-format
 msgid "No lyrics found for %(title)s - %(artist)s!"
-msgstr "歌词未找到(%(title)s - %(artist)s)。"
+msgstr "歌词未找到(%(title)s - %(artist)s)！"
 
 #: src/modules/lyrics/lyricsdownloader.py:44
-#, fuzzy
 msgid "Lyrics fetching is currently disabled."
-msgstr "歌词检索已禁用。"
+msgstr "歌词下载已禁用。"
 
 #: src/bluemindo.py:46
-#, fuzzy
 msgid ""
 "Bluemindo  Copyright (C) 2007-2009  Erwan Briand\n"
 "This program comes with ABSOLUTELY NO WARRANTY.\n"
@@ -329,21 +320,25 @@ msgstr ""
 "使用方法： bluemindo.py [选项]\n"
 "\n"
 "可用选项：\n"
-"--reload\t\t\t从您的音乐文件夹重新加载歌曲\n"
-"--current\t\t\t显示当前播放的歌手和标题\n"
+"--current\t\t显示当前播放歌曲的艺术家，标题及专辑\n"
+"--current-cover\t\t显示当前播放歌曲封面的路径\n"
+"--current-lyrics\t显示当前播放歌曲的歌词\n"
+"\n"
 "--playpause, --play, --pause\t播放或暂停\n"
 "--stop\t\t\t\t停止播放\n"
 "--previous\t\t\t跳到播放列表中的上一首歌曲\n"
 "--next\t\t\t\t跳到播放列表中的下一首歌曲\n"
+"\n"
 "--volume-more [STEP]\t\t提高音量，您可以设置步数 (0 > 100)\n"
 "--volume-less [STEP]\t\t降低音量，您可以设置步数 (0 > 100)\n"
 "--volume=VOLUME\t\t\t设置音量: 0 > 100\n"
+"\n"
+"--reload\t\t\t从您的音乐文件夹重新加载歌曲\n"
 "--quit, --plunge\t\t退出 Bluemindo"
 
 #: src/bluemindo.py:132
-#, fuzzy
 msgid "Bluemindo is already started!"
-msgstr "Bluemindo 音乐播放器"
+msgstr "Bluemindo 已经启动！"
 
 #: src/bluemindo.py:133
 msgid ""
@@ -351,6 +346,8 @@ msgid ""
 "Bluemindo cannot start. If you still want to start Bluemindo, hit \"yes\" "
 "but part of the software might be broken."
 msgstr ""
+"位于 <i>/tmp/bluemindo</i> 的socket文件已经存在，因此 Bluemindo"
+"无法启动。如果您仍然希望启动 Bluemindo，请点击“yes”，但可能会导致软件崩溃。"
 
 #: src/plugins/notification/configuration.glade:51
 #: src/modules/explorer/editsongwindow.glade:140
@@ -398,7 +395,7 @@ msgstr "是"
 
 #: src/modules/explorer/configuration.glade:58
 msgid "Fetch artworks:"
-msgstr ""
+msgstr "获取艺术品："
 
 #: src/modules/explorer/configuration.glade:74
 msgid "View mode:"
@@ -422,10 +419,9 @@ msgstr "启动时扫描："
 
 #: src/modules/explorer/editsongwindow.glade:91
 msgid "Year:"
-msgstr ""
+msgstr "年："
 
 #: src/modules/explorer/editsongwindow.glade:103
-#, fuzzy
 msgid "Track:"
 msgstr "音轨"
 
@@ -443,7 +439,7 @@ msgstr "专辑："
 
 #: src/modules/explorer/editsongwindow.glade:209
 msgid "Comment:"
-msgstr ""
+msgstr "评论："
 
 #: src/modules/explorer/editsongwindow.glade:242
 msgid "<b>Edit a song</b>"
@@ -455,24 +451,23 @@ msgstr "更改窗口标题："
 
 #: src/modules/player/configuration.glade:60
 msgid "Show a popup with cover:"
-msgstr ""
+msgstr "显示带有封面的弹出框："
 
 #: src/modules/player/configuration.glade:95
 msgid "GStreamer playback:"
-msgstr ""
+msgstr "GStreamer 回放："
 
 #: src/modules/player/configuration.glade:108
-#, fuzzy
 msgid "Default"
-msgstr "删除"
+msgstr "默认"
 
 #: src/modules/player/configuration.glade:118
 msgid "Gapless"
-msgstr ""
+msgstr "无缝"
 
 #: src/modules/player/configuration.glade:145
 msgid "Start minimized:"
-msgstr ""
+msgstr "启动时最小化:"
 
 #: src/modules/trayicon/traycontext.glade:40
 msgid "Bluemindo"
@@ -483,28 +478,24 @@ msgid "Active lyrics retrieval:"
 msgstr "激活自动获取歌词："
 
 #: data/glade/playlistmenu.glade:11
-#, fuzzy
 msgid "Play now"
 msgstr "现在播放"
 
 #: data/glade/playlistmenu.glade:30
-#, fuzzy
 msgid "Add to playlist"
-msgstr "添加到已保存的播放列表"
+msgstr "添加到播放列表"
 
 #: data/glade/playlistmenu.glade:49
 msgid "Remove from this playlist"
 msgstr "从播放列表中移除"
 
 #: data/glade/playlistmenu.glade:68
-#, fuzzy
 msgid "Show lyrics"
 msgstr "显示歌词"
 
 #: data/glade/playlistmenu.glade:81
-#, fuzzy
 msgid "Edit song's datas"
-msgstr "编辑歌曲标签"
+msgstr "编辑歌曲数据"
 
 #: data/glade/playlistmenu.glade:96
 msgid "Playlist"
@@ -543,38 +534,32 @@ msgid "_Show"
 msgstr "显示(_S)"
 
 #: data/glade/mainwindow.glade:65
-#, fuzzy
 msgid "_Lightweight"
-msgstr "轻量级"
+msgstr "轻量级(_L)"
 
 #: data/glade/mainwindow.glade:74
-#, fuzzy
 msgid "_Basic"
-msgstr "基本"
+msgstr "基本(_B)"
 
 #: data/glade/mainwindow.glade:84
-#, fuzzy
 msgid "_Normal"
-msgstr "正常"
+msgstr "正常(_N)"
 
 #: data/glade/mainwindow.glade:94
-#, fuzzy
 msgid "_Full"
-msgstr "完全"
+msgstr "完全(_F)"
 
 #: data/glade/mainwindow.glade:104
-#, fuzzy
 msgid "Alb_ums"
-msgstr "专辑"
+msgstr "专辑(_U)"
 
 #: data/glade/mainwindow.glade:114
-#, fuzzy
 msgid "_Playlists"
-msgstr "播放列表"
+msgstr "播放列表(_P)"
 
 #: data/glade/mainwindow.glade:124
 msgid "_Webradios"
-msgstr ""
+msgstr "网络收音机(_W)"
 
 #: data/glade/mainwindow.glade:138
 msgid "Fullscreen"
@@ -593,18 +578,16 @@ msgid "_Help"
 msgstr "帮助(_H)"
 
 #: data/glade/mainwindow.glade:317
-#, fuzzy
 msgid "Add a new playlist"
-msgstr "添加到已保存的播放列表"
+msgstr "新建播放列表"
 
 #: data/glade/mainwindow.glade:327 data/glade/mainwindow.glade:1156
 msgid "Delete"
 msgstr "删除"
 
 #: data/glade/mainwindow.glade:345
-#, fuzzy
 msgid "Import"
-msgstr "导出"
+msgstr "导入"
 
 #: data/glade/mainwindow.glade:355
 msgid "Export"
@@ -612,12 +595,11 @@ msgstr "导出"
 
 #: data/glade/mainwindow.glade:452
 msgid "Group artists"
-msgstr ""
+msgstr "组合艺术家"
 
 #: data/glade/mainwindow.glade:486 data/glade/mainwindow.glade:1075
-#, fuzzy
 msgid "Delete filter"
-msgstr "取消过滤"
+msgstr "删除过滤"
 
 #: data/glade/mainwindow.glade:751
 msgid "Show song lyrics"
@@ -651,24 +633,23 @@ msgstr "保存这首歌曲的歌词(此功能允许您编辑歌词或为某首�
 
 #: data/glade/mainwindow.glade:1146
 msgid "Add"
-msgstr ""
+msgstr "添加"
 
 #: data/glade/mainwindow.glade:1166
 msgid "Refresh"
-msgstr ""
+msgstr "刷新"
 
 #: data/glade/mainwindow.glade:1372
 msgid "Webradio"
-msgstr ""
+msgstr "网络收音机"
 
 #: data/glade/mainwindow.glade:1436
 msgid "URL:"
-msgstr ""
+msgstr "URL："
 
 #: data/glade/mainwindow.glade:1464
-#, fuzzy
 msgid "<b>Add a new radio</b>"
-msgstr "<b>创建新播放列表</b>"
+msgstr "<b>新建收音机</b>"
 
 #~ msgid "Edit a song - Bluemindo"
 #~ msgstr "编辑歌曲 - Bluemindo"

@@ -15,19 +15,20 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
+from urllib import pathname2url
 from os.path import exists
 import gst
 
 class GStreamer(object):
-    ref = None 
-    ref2 = None 
-	 	 
+    ref = None
+    ref2 = None
+
     def __new__(cls, *args, **kws):
         # Singleton
-        if cls.ref is None: 
-            cls.ref = super(GStreamer, cls).__new__(cls, args, kws) 
-        return cls.ref 
-	 	     
+        if cls.ref is None:
+            cls.ref = super(GStreamer, cls).__new__(cls, args, kws)
+        return cls.ref
+
     def __init__(self): 
         if GStreamer.ref2 is None: 
             GStreamer.ref2 = 42 
@@ -102,14 +103,16 @@ class GStreamer(object):
         self.status = 'STOP'
 
     def launch(self, song):
+        self.nowplaying = song
+
         # Launch a song by URI
         if song is not None and exists(song):
+            song = pathname2url(song)
             self.player.set_property('uri', 'file://' + song)
         elif song is not None:
             self.player.set_property('uri', song)
 
         self.player.set_state(gst.STATE_PLAYING)
-        self.nowplaying = song
         self.status = 'PLAYING'
 
     def getnow(self):

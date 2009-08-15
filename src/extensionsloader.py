@@ -184,6 +184,8 @@ class ExtensionsLoader(object):
             print "`%s` don't exist." % signal
 
     def get_extensions(self):
+        self.modules.sort((lambda x,y:cmp(x['name'], y['name'])))
+        self.plugins.sort((lambda x,y:cmp(x['name'], y['name'])))
         return {'modules': self.modules, 'plugins': self.plugins}
 
     def get_actived_plugins(self):

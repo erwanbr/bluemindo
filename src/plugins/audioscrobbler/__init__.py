@@ -127,11 +127,9 @@ class Audioscrobbler:
                 self.song_to_scrobble = None
 
         # Connect to Bluemindo's signals
-        """
         self.extensions.connect('OnPlayNewSong', handler_play_new_song)
         self.extensions.connect('OnStopPressed', handler_play_new_song)
         self.extensions.connect('OnBluemindoQuitted', handler_play_new_song)
-        """
         self.extensions.connect('OnModuleConfiguration', loadconfig)
         self.extensions.connect('OnModuleConfigurationSave', saveconfig)
 

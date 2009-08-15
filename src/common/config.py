@@ -21,18 +21,18 @@ from pickle import dump
 import ConfigParser
 
 class ConfigLoader(object):
-    ref = None 
-    ref2 = None 
+    ref = None
+    ref2 = None
 
     def __new__(cls, *args, **kws):
         # Singleton
-        if cls.ref is None: 
-            cls.ref = super(ConfigLoader, cls).__new__(cls, args, kws) 
-        return cls.ref 
-	 	     
+        if cls.ref is None:
+            cls.ref = super(ConfigLoader, cls).__new__(cls, args, kws)
+        return cls.ref
+
     def __init__(self):
-        if ConfigLoader.ref2 is None: 
-            ConfigLoader.ref2 = 42 
+        if ConfigLoader.ref2 is None:
+            ConfigLoader.ref2 = 42
             self.launch()
 
     def launch(self):

@@ -25,18 +25,18 @@ import ConfigParser
 from common.config import ConfigLoader
 
 class Functions(object):
-    ref = None 
-    ref2 = None 
+    ref = None
+    ref2 = None
 
     def __new__(cls, *args, **kws):
         # Singleton
-        if cls.ref is None: 
-            cls.ref = super(Functions, cls).__new__(cls, args, kws) 
-        return cls.ref 
-	 	     
-    def __init__(self): 
-        if Functions.ref2 is None: 
-            Functions.ref2 = 42 
+        if cls.ref is None:
+            cls.ref = super(Functions, cls).__new__(cls, args, kws)
+        return cls.ref
+
+    def __init__(self):
+        if Functions.ref2 is None:
+            Functions.ref2 = 42
 
             # Just set the data and the locale dir
             if isdir('../data') and isfile('../locale/bluemindo.pot'):

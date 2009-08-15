@@ -154,7 +154,6 @@ class Bluemindo(object):
 
         else:
             # Start Bluemindo
-
             if isfile(join(config.datadir, 'lock')):
                 remove(join(config.datadir, 'lock'))
 

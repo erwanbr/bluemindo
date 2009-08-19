@@ -1,4 +1,4 @@
-Bluemindo 0.3 (XXX August 2009)
+Bluemindo 0.3 (16 August 2009)
 
            * Refactorized the whole source code
            * Introduced gapless playback
@@ -22,6 +22,7 @@ Bluemindo 0.3 (XXX August 2009)
            * Added a debian/ folder for packaging
            * A lot of bug fixes (mainly related to unespace, unicode, playlist,
              sockets…)
+
 
 Bluemindo 0.2.1 (21 June 2008)
 

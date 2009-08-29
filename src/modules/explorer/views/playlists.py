@@ -26,7 +26,7 @@ from gtk import (ListStore, TreeViewColumn, CellRendererPixbuf, STOCK_ABOUT,
                  FILE_CHOOSER_ACTION_OPEN, FILE_CHOOSER_ACTION_SAVE,
                  STOCK_OPEN, STOCK_SAVE_AS)
 from gtk.glade import XML as glade_XML
-from random import randint
+from random import randrange, randint
 from os.path import join, exists
 import tagpy
 
@@ -173,9 +173,13 @@ class PlaylistsView(object):
 
                     randoms = []
                     i = 0
-                    while i <= maxsongs:
-                        randoms.append(randint(0, len(songs_list)))
-                        i += 1
+                    maxsongs = min(len(songs_list), maxsongs)
+
+                    while i < maxsongs:
+                        id_ = randint(0, len(songs_list))
+                        if id_ not in randoms:
+                            randoms.append(id_)
+                            i += 1
 
                     for randid in randoms:
                         songs.append(songs_list[randid][8])

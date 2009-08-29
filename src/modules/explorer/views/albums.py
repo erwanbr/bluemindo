@@ -101,6 +101,10 @@ class AlbumsView(object):
         """This function is called at the start-up and add artists."""
         threads_enter()
 
+        self.glade_file.get_widget('checkbutton1').set_sensitive(False)
+        self.glade_file.get_widget('entry5').set_sensitive(False)
+        self.glade_file.get_widget('button6').set_sensitive(False)
+
         # Call database
         musicdb = MusicDatabase(self.config, pbar)
 
@@ -117,9 +121,6 @@ class AlbumsView(object):
 
         pbar.set_text(_('Loading artists…'))
         group_artists = self.glade_file.get_widget('checkbutton1').get_active()
-        self.glade_file.get_widget('checkbutton1').set_sensitive(False)
-        self.glade_file.get_widget('entry5').set_sensitive(False)
-        self.glade_file.get_widget('button6').set_sensitive(False)
 
         self.albums_tree = []
         album_names = []
@@ -201,12 +202,12 @@ class AlbumsView(object):
             self.filter_widgets.append([button, album_, alb['artist']])
             button.connect('clicked', self.click_album)
 
-        self.filter_(self.glade_file.get_widget('entry5'))
+        idle_add(self.filter_, self.glade_file.get_widget('entry5'))
 
-        self.glade_file.get_widget('checkbutton1').set_sensitive(True)
-        self.glade_file.get_widget('button6').set_sensitive(True)
-        self.glade_file.get_widget('entry5').set_sensitive(True)
-        self.glade_file.get_widget('entry5').grab_focus()
+        idle_add(self.glade_file.get_widget('checkbutton1').set_sensitive, True)
+        idle_add(self.glade_file.get_widget('button6').set_sensitive, True)
+        idle_add(self.glade_file.get_widget('entry5').set_sensitive, True)
+        idle_add(self.glade_file.get_widget('entry5').grab_focus)
 
     def filter_(self, widget):
         text = widget.get_text().upper()

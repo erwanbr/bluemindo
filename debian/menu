@@ -1,3 +1,0 @@
-?package(bluemindo):needs="x11" section="Applications/Sound"\
-  title="bluemindo" command="/usr/bin/bluemindo" \
-  icon="/usr/share/pixmaps/bluemindo.xpm"

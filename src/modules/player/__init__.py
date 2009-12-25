@@ -101,7 +101,7 @@ class Player:
             config['popup'] = True
             config['title'] = True
             config['gstplayback'] = 'default'
-            config['startminimized'] = True
+            config['startminimized'] = False
 
         name = self.module['name'].lower() + '.cfg'
         config['__config-file'] = self.config_file

@@ -21,6 +21,7 @@ from random import shuffle as random_shuffle
 from ConfigParser import ConfigParser, NoSectionError
 from gobject import (TYPE_STRING as gString, markup_escape_text)
 from gtk.glade import XML as glade_XML
+from gtk.gdk import KEY_PRESS, keyval_name
 from gtk import (ListStore, TreeViewColumn, CellRendererText,
                  TREE_VIEW_COLUMN_FIXED, MenuItem)
 
@@ -73,6 +74,27 @@ class Playlist(object):
         playlist_win_tree = self.glade_file.get_widget('treeview2')
         playlist_win_tree.set_rules_hint(True)
         playlist_win_tree.connect('row-activated', self.load_song)
+
+        # Keyboard events
+        def keyboard_event(widget, event):
+            if keyval_name(event.keyval) == 'Delete':
+                selection = widget.get_selection()
+                (mod, iter_) = selection.get_selected()
+
+                if iter_:
+                    # A song is selected
+                    infos = eval(unescape(mod.get_value(iter_, 8)))
+                    filename = infos[8]
+
+                    if (self.named_playlist is not None and self.named_playlist
+                        not in ('s50', 's100', 'a10', 'r50', 'r100')):
+                        self.playlists_management.remove_item_from_playlist(
+                                                 filename, self.named_playlist)
+
+                    del mod[iter_]
+
+        playlist_win_tree.add_events(KEY_PRESS)
+        playlist_win_tree.connect("key_press_event", keyboard_event)
 
         # Right click context menu
         playlist_win_tree.connect('button-release-event', self.context_menu,

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2009-07-06 02:04+0400\n"
+"POT-Creation-Date: 2010-01-11 19:19+0400\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -65,14 +65,14 @@ msgstr ""
 #: src/modules/explorer/views/lightweight.py:75
 #: src/modules/explorer/views/basic.py:109
 #: src/modules/explorer/views/full.py:137
-#: src/modules/explorer/views/albums.py:110
+#: src/modules/explorer/views/albums.py:114
 msgid "Loading music…"
 msgstr ""
 
 #: src/modules/explorer/views/normal.py:155
 #: src/modules/explorer/views/basic.py:117
 #: src/modules/explorer/views/full.py:145
-#: src/modules/explorer/views/albums.py:118
+#: src/modules/explorer/views/albums.py:122
 msgid "Loading artists…"
 msgstr ""
 
@@ -96,17 +96,17 @@ msgid ""
 "Preferences and you will be able to configure all Bluemindo's modules."
 msgstr ""
 
-#: src/modules/explorer/views/full.py:295
+#: src/modules/explorer/views/full.py:296
 #, python-format
 msgid "%d albums"
 msgstr ""
 
-#: src/modules/explorer/views/full.py:296
+#: src/modules/explorer/views/full.py:297
 #, python-format
 msgid "%d songs"
 msgstr ""
 
-#: src/modules/explorer/views/full.py:301
+#: src/modules/explorer/views/full.py:302
 #, python-format
 msgid "<b>%d</b> plays"
 msgstr ""
@@ -153,25 +153,25 @@ msgstr ""
 msgid "Random 100 songs"
 msgstr ""
 
-#: src/modules/explorer/views/playlists.py:238
+#: src/modules/explorer/views/playlists.py:242
 msgid "Delete the playlist?"
 msgstr ""
 
-#: src/modules/explorer/views/playlists.py:247
+#: src/modules/explorer/views/playlists.py:251
 #, python-format
 msgid "Do you really want to delete the %s playlist?"
 msgstr ""
 
-#: src/modules/explorer/views/playlists.py:264
-#: src/modules/explorer/views/playlists.py:293
+#: src/modules/explorer/views/playlists.py:268
+#: src/modules/explorer/views/playlists.py:297
 msgid "Winamp-like playlists"
 msgstr ""
 
-#: src/modules/explorer/views/playlists.py:266
+#: src/modules/explorer/views/playlists.py:270
 msgid "Choose a playlist"
 msgstr ""
 
-#: src/modules/explorer/views/playlists.py:295
+#: src/modules/explorer/views/playlists.py:299
 msgid "Export playlist as…"
 msgstr ""
 
@@ -219,12 +219,12 @@ msgstr ""
 msgid "Added %(nbsongs)u songs (%(totalength)s)."
 msgstr ""
 
-#: src/modules/explorer/musicdb.py:81
+#: src/modules/explorer/musicdb.py:84
 #, python-format
 msgid "Added %d songs"
 msgstr ""
 
-#: src/modules/explorer/musicdb.py:98
+#: src/modules/explorer/musicdb.py:101
 msgid "Update statistics…"
 msgstr ""
 
@@ -252,11 +252,11 @@ msgstr ""
 msgid "Playlists"
 msgstr ""
 
-#: src/modules/explorer/config.py:124 src/modules/player/player_gui.py:484
+#: src/modules/explorer/config.py:124 src/modules/player/player_gui.py:487
 msgid "Webradios"
 msgstr ""
 
-#: src/modules/player/player_gui.py:116
+#: src/modules/player/player_gui.py:119
 msgid "Change album artwork"
 msgstr ""
 
@@ -274,7 +274,7 @@ msgstr ""
 msgid "Lyrics fetching is currently disabled."
 msgstr ""
 
-#: src/bluemindo.py:46
+#: src/bluemindo.py:51
 msgid ""
 "Bluemindo  Copyright (C) 2007-2009  Erwan Briand\n"
 "This program comes with ABSOLUTELY NO WARRANTY.\n"
@@ -301,11 +301,11 @@ msgid ""
 "--quit, --plunge\tQuit Bluemindo"
 msgstr ""
 
-#: src/bluemindo.py:132
+#: src/bluemindo.py:137
 msgid "Bluemindo is already started!"
 msgstr ""
 
-#: src/bluemindo.py:133
+#: src/bluemindo.py:138
 msgid ""
 "The socket file located at <i>/tmp/bluemindo</i> already exists, so "
 "Bluemindo cannot start. If you still want to start Bluemindo, hit \"yes\" "

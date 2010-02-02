@@ -345,6 +345,10 @@ class PlayerGUI:
 
             if _n > _p and self.repeat.get_active():
                 # Load the next song (first in playlist)
+                if len(model) == 1:
+                    # But we have to stop the song before relaunch it
+                    self.gst.stop()
+
                 song_data = eval(unescape(str(model[0][8])))
                 extensions.load_event('OnPlayNewSong', song_data)
             elif _n > _p and not self.repeat.get_active():

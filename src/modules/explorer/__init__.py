@@ -16,18 +16,24 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 from ConfigParser import ConfigParser, NoSectionError
-from gtk.gdk import CONTROL_MASK
+from gtk.gdk import CONTROL_MASK, threads_enter, threads_leave
 from gtk import (STOCK_DIRECTORY, settings_get_default, AccelGroup,
                  accel_map_change_entry)
 from random import randrange
 from os.path import join, isdir
 from os import makedirs
+from threading import Thread
+
 
 from common.config import ConfigLoader
+from common.webservices import LastFm
 
 from modules.explorer.views import Views
 from modules.explorer.config import Config
 from modules.explorer.musicdb import MusicDatabase
+
+from modules.explorer import viewscommon
+unescape = viewscommon.unescape
 
 class Explorer:
     def __init__(self, extensionsloader):
@@ -47,6 +53,11 @@ class Explorer:
 
     def start_module(self):
         """This function starts the module."""
+        self.current_artist = ''
+        self.props = []
+        self.lastfm = LastFm()
+        self.is_in_thread = False
+
         def launch_explorer(glade_file):
             """This function launch the explorer."""
             self.widgets = glade_file
@@ -122,13 +133,61 @@ class Explorer:
             for view in views:
                 views[view].connect('activate', on_view_change, view)
 
-        def play_item():
-            songs_list = self.musicdb.load()
-            if len(songs_list) > 1:
-                index = randrange(len(songs_list) - 1)
-                song = songs_list[index]
+        def refresh_current(sg):
+            config = self.get_configuration()
+            if config['empty'] == 'similar':
+                song = eval(unescape(str(sg)))
+                self.current_artist = song[1]
 
-                self.extensions.load_event('OnPlayNewSong', song)
+                def download_similars():
+                    threads_enter()
+
+                    art = self.lastfm.get_similar_artists(self.current_artist)
+
+                    self.props = []
+                    for artist in art:
+                        if self.musicdb.artist_exists(artist):
+                            self.props.append(artist)
+
+                    self.is_in_thread = False
+                    threads_enter()
+
+                if not self.is_in_thread:
+                    self.is_in_thread = True
+                    thread = Thread(group=None, target=download_similars,
+                                    name='similars', args=())
+                    thread.start()
+
+        def play_item():
+            config = self.get_configuration()
+            songs_list = self.musicdb.load()
+
+            if config['empty'] == 'random':
+                if len(songs_list) > 1:
+                    index = randrange(len(songs_list))
+                    song = songs_list[index]
+
+                    self.extensions.load_event('OnPlayNewSong', song)
+            elif config['empty'] == 'similar':
+                if len(self.props) > 0:
+                    index = randrange(len(self.props))
+                    artist = self.props[index]
+
+                    songs_list = self.musicdb.load_from_artist(artist)
+                    if songs_list < 1:
+                        return
+
+                    index = randrange(len(songs_list))
+                    song = songs_list[index]
+
+                    self.extensions.load_event('OnPlayNewSong', song)
+                elif len(songs_list) > 1:
+                    index = randrange(len(songs_list))
+                    song = songs_list[index]
+
+                    self.extensions.load_event('OnPlayNewSong', song)
+            else:
+                self.extensions.load_event('OnStopPressed')
 
         def configuration(args):
             """Load the configuration interface."""
@@ -140,6 +199,7 @@ class Explorer:
 
         # Connect to Bluemindo's signals
         self.extensions.connect('OnBluemindoStarted', launch_explorer)
+        self.extensions.connect('OnPlayNewSong', refresh_current)
         self.extensions.connect('OnPlayPressedWithoutQueue', play_item)
         self.extensions.connect('OnModuleConfiguration', configuration)
         self.extensions.connect('OnModuleConfigurationSave', save_config)
@@ -164,6 +224,7 @@ class Explorer:
             config['mode'] = 'full'
             config['folder'] = ''
             config['columns'] = 'track,title,artist,album,length'
+            config['empty'] = 'random'
 
         name = self.module['name'].lower() + '.cfg'
         config['__config-file'] = self.config_file

@@ -71,6 +71,23 @@ class LastFm(WebServices):
         self.api_key = b64decode(self.config.lastfm_key)
         self.api_url = 'http://ws.audioscrobbler.com/2.0/'
 
+    def get_similar_artists(self, artist_name):
+        """Get a list of similar artists."""
+        url = (self.api_url + '?method=artist.getsimilar&artist=%s&api_key=%s' %
+              (urllib_quote(str(artist_name)), self.api_key))
+
+        artists_list = []
+
+        tree = self.get_xml(url)
+        xml = tree.find('similarartists')
+        artists = xml.findall('artist')
+
+        for artist in artists:
+            name = artist.find('name') 
+            artists_list.append(name.text)
+
+        return artists_list
+
     def get_pictures(self, artists):
         """Get a picture for all albums."""
         for artist in artists:

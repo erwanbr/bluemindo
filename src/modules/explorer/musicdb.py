@@ -149,3 +149,23 @@ class MusicDatabase:
             sqlite.close()
 
             return songs
+
+    def artist_exists(self, artist_name):
+        sqlite = SQLite()
+        cursor = sqlite.execute('select count(*) from songs where artist=:val',
+                                {'val': artist_name})
+        songs = cursor.fetchall()
+        sqlite.close()
+
+        answer = songs[0][0]
+        if answer > 0:
+            return True
+
+    def load_from_artist(self, artist_name):
+        sqlite = SQLite()
+        cursor = sqlite.execute('select * from songs where artist=:val ' +
+                                ' order by album, title', {'val': artist_name})
+        songs = cursor.fetchall()
+        sqlite.close()
+
+        return songs

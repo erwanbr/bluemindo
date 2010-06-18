@@ -38,6 +38,9 @@ class Config:
             md = combo.get_model()
             view_mode = md[it][1]
 
+            combo = wdg.get_widget('combobox2')
+            empty_rule = combo.get_model()[combo.get_active_iter()][1]
+
             fcbutton = wdg.get_widget('filechooserbutton1')
             folder = fcbutton.get_filename()
 
@@ -80,6 +83,7 @@ class Config:
             configparser.set(self.module['name'], 'mode', view_mode)
             configparser.set(self.module['name'], 'folder', folder)
             configparser.set(self.module['name'], 'columns', columns)
+            configparser.set(self.module['name'], 'empty', empty_rule)
 
             if isfile(self.config_file):
                 force_reload = False
@@ -123,13 +127,23 @@ class Config:
                      (_('Playlists'), 'playlists'),
                      (_('Webradios'), 'webradios')]
 
-            combo = self.conf_widgets.get_widget('combobox1')
-            lst = ListStore(str, str)
-            combo.set_model(lst)
-            for view in views:
-                it = lst.append((view[0], view[1]))
-                if view[1] == config['mode']:
-                    combo.set_active_iter(it)
+            actions = [(_('Play a random song'), 'random'),
+                       (_('Play a similar song'), 'similar'),
+                       (_('Do nothing'), 'nothing')]
+
+            combos = {'combobox1': [ListStore(str, str), views],
+                      'combobox2': [ListStore(str, str), actions]}
+
+            for combo in combos:
+                lst, elements = combos[combo]
+                cb = self.conf_widgets.get_widget(combo)
+                cb.set_model(lst)
+
+                for elmt in elements:
+                    it = lst.append((elmt[0], elmt[1]))
+
+                    if elmt[1] == config['mode'] or elmt[1] == config['empty']:
+                        cb.set_active_iter(it)
 
             fcbutton = self.conf_widgets.get_widget('filechooserbutton1')
             fcbutton.set_current_folder(config['folder'])

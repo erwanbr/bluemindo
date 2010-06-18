@@ -422,7 +422,7 @@ msgstr "Dossier :"
 
 #: src/modules/explorer/configuration.glade:289
 msgid "Scan at startup:"
-msgstr "Scanner au démarage :"
+msgstr "Scanner au démarrage :"
 
 #: src/modules/explorer/editsongwindow.glade:91
 msgid "Year:"

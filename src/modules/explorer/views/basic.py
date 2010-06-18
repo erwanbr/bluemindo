@@ -40,7 +40,8 @@ class BasicView(object):
             cls.ref = super(BasicView, cls).__new__(cls, args, kws)
         return cls.ref
 
-    def __init__(self, glade_file, config, userconf):
+    def __init__(self, parent, glade_file, config, userconf):
+        self.parent = parent
         self.playlist = Playlist(glade_file, config, userconf)
         self.glade_file = glade_file
         self.config = config
@@ -133,6 +134,8 @@ class BasicView(object):
                     v = treestore.append(u, (logo, escape(song[0])))
 
         threads_leave()
+
+        self.parent.loading_finished('basic')
 
     def add_to_playlist(self, tview, path, column):
         """This function handles row activation."""

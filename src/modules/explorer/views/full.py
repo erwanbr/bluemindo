@@ -48,7 +48,8 @@ class FullView(object):
             cls.ref = super(FullView, cls).__new__(cls, args, kws)
         return cls.ref
 
-    def __init__(self, glade_file, config, userconf):
+    def __init__(self, parent, glade_file, config, userconf):
+        self.parent = parent
         self.playlist = Playlist(glade_file, config, userconf)
         self.glade_file = glade_file
         self.config = config
@@ -168,6 +169,8 @@ class FullView(object):
         if self.config['artwork']:
             start_new_thread(self.lastfm.get_pictures, (artists_list,))
         threads_leave()
+
+        self.parent.loading_finished('full')
 
     def show_albums_covers(self, artist):
         """This function shows all artist's arts."""

@@ -48,7 +48,8 @@ class PlaylistsView(object):
             cls.ref = super(PlaylistsView, cls).__new__(cls, args, kws)
         return cls.ref
 	 	     
-    def __init__(self, glade_file, config, userconf): 
+    def __init__(self, parent, glade_file, config, userconf):
+        self.parent = parent
         self.playlist = Playlist(glade_file, config, userconf)
         self.glade_file = glade_file
         self.config = config
@@ -70,6 +71,8 @@ class PlaylistsView(object):
         pass
 
     def launch(self):
+        self.parent.loading_finished('playlists')
+
         # Start GUI
         label_automatic = self.glade_file.get_widget('label12')
         label_saved = self.glade_file.get_widget('label13')

@@ -34,7 +34,8 @@ class LightweightView(object):
             cls.ref = super(LightweightView, cls).__new__(cls, args, kws)
         return cls.ref
 
-    def __init__(self, glade_file, config, userconf):
+    def __init__(self, parent, glade_file, config, userconf):
+        self.parent = parent
         self.config = config
         self.glade_file = glade_file
 
@@ -82,3 +83,5 @@ class LightweightView(object):
         idle_add(self.playlist.add_songs, self.database)
 
         threads_leave()
+
+        self.parent.loading_finished('lightweight')

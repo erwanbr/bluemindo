@@ -45,7 +45,8 @@ class AlbumsView(object):
             cls.ref = super(AlbumsView, cls).__new__(cls, args, kws)
         return cls.ref
 
-    def __init__(self, glade_file, config, userconf):
+    def __init__(self, parent, glade_file, config, userconf):
+        self.parent = parent
         self.playlist = Playlist(glade_file, config, userconf)
         self.glade_file = glade_file
         self.config = config
@@ -152,6 +153,8 @@ class AlbumsView(object):
                name='add_albums', args=tuple()).start()
 
         threads_leave()
+
+        self.parent.loading_finished('albums')
 
     def show_albums(self):
         # Delete all buttons

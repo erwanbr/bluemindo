@@ -71,10 +71,9 @@ class Views:
 
         # Show a message if no music folder selected
         if self.config['folder'] == '':
-            # Hide all
+            # Hide everything
             self.glade_file.get_widget('hpaned1').hide()
             self.glade_file.get_widget('hbox4').hide()
-            self.glade_file.get_widget('menu-refresh').set_sensitive(False)
             self.glade_file.get_widget('menuitem2').set_sensitive(False)
 
             self.glade_file.get_widget('alignment6').show()
@@ -92,9 +91,18 @@ class Views:
                   ' Go in the File menu, click on Preferences and you will be '
                   'able to configure all Bluemindo\'s modules.'))
 
+        self.glade_file.get_widget('menu-refresh').set_sensitive(False)
+        self.glade_file.get_widget('menu-view-lightweight').set_sensitive(False)
+        self.glade_file.get_widget('menu-view-basic').set_sensitive(False)
+        self.glade_file.get_widget('menu-view-normal').set_sensitive(False)
+        self.glade_file.get_widget('menu-view-full').set_sensitive(False)
+        self.glade_file.get_widget('menu-view-albums').set_sensitive(False)
+        self.glade_file.get_widget('menu-view-playlists').set_sensitive(False)
+        self.glade_file.get_widget('menu-view-webradio').set_sensitive(False)
+
         # Start the view
         class_name = eval(view_mode.capitalize() + 'View')
-        v = class_name(self.glade_file, self.config, self.userconf)
+        v = class_name(self, self.glade_file, self.config, self.userconf)
 
         if force_reload:
             v.reload_database(force_scan=True)
@@ -104,13 +112,20 @@ class Views:
         # Show widgets if they were hidden
         self.glade_file.get_widget('hpaned1').show()
         self.glade_file.get_widget('hbox4').show()
-        self.glade_file.get_widget('menu-refresh').set_sensitive(True)
+        self.glade_file.get_widget('menu-refresh').set_sensitive(False)
+        self.glade_file.get_widget('menu-view-lightweight').set_sensitive(False)
+        self.glade_file.get_widget('menu-view-basic').set_sensitive(False)
+        self.glade_file.get_widget('menu-view-normal').set_sensitive(False)
+        self.glade_file.get_widget('menu-view-full').set_sensitive(False)
+        self.glade_file.get_widget('menu-view-albums').set_sensitive(False)
+        self.glade_file.get_widget('menu-view-playlists').set_sensitive(False)
+        self.glade_file.get_widget('menu-view-webradio').set_sensitive(False)
         self.glade_file.get_widget('menuitem2').set_sensitive(True)
         self.glade_file.get_widget('alignment6').hide()
 
         # We need to change the view mode
         if self.config['mode'] != newconf['mode'] or force_reload:
-            Views(self.glade_file, newconf, newconf['mode'], force_reload)
+            Views(self, self.glade_file, newconf, newconf['mode'], force_reload)
 
         # And we need to show/hide columns in the playlist
         playlist = Playlist(self.glade_file, newconf, self.userconf)
@@ -121,3 +136,14 @@ class Views:
             self.glade_file.get_widget('vpaned1').hide()
             self.glade_file.get_widget('scrolledwindow3').hide()
             self.glade_file.get_widget('toolbar4').hide()
+
+    def loading_finished(self, view_name):
+        """This function must be called once a view has finished to load."""
+        self.glade_file.get_widget('menu-refresh').set_sensitive(True)
+        self.glade_file.get_widget('menu-view-lightweight').set_sensitive(True)
+        self.glade_file.get_widget('menu-view-basic').set_sensitive(True)
+        self.glade_file.get_widget('menu-view-normal').set_sensitive(True)
+        self.glade_file.get_widget('menu-view-full').set_sensitive(True)
+        self.glade_file.get_widget('menu-view-albums').set_sensitive(True)
+        self.glade_file.get_widget('menu-view-playlists').set_sensitive(True)
+        self.glade_file.get_widget('menu-view-webradio').set_sensitive(True)

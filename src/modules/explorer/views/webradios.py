@@ -46,7 +46,9 @@ class WebradiosView(object):
             cls.ref = super(WebradiosView, cls).__new__(cls, args, kws)
         return cls.ref
 
-    def __init__(self, glade_file, config, userconf):
+    def __init__(self, parent, glade_file, config, userconf):
+        self.parent = parent
+
         # This playlist will not be used
         playlist = Playlist(glade_file, config, userconf)
         glade_file.get_widget('vpaned1').hide()
@@ -78,6 +80,8 @@ class WebradiosView(object):
         pass
 
     def launch(self):
+        self.parent.loading_finished('webradios')
+
         # Start GUI
         tview = self.glade_file.get_widget('treeview8')
         tview.connect('row-activated', self.load_radios_category)

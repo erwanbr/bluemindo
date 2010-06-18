@@ -42,7 +42,8 @@ class NormalView(object):
             cls.ref = super(NormalView, cls).__new__(cls, args, kws)
         return cls.ref
 
-    def __init__(self, glade_file, config, userconf):
+    def __init__(self, parent, glade_file, config, userconf):
+        self.parent = parent
         self.playlist = Playlist(glade_file, config, userconf)
         self.glade_file = glade_file
         self.config = config
@@ -176,6 +177,8 @@ class NormalView(object):
         self.browse_artist(None, treestore_, column1)
 
         threads_leave()
+
+        self.parent.loading_finished('normal')
 
     def browse_artist(self, selection, treestore_, column):
         """This function show albums by artist."""

@@ -150,7 +150,7 @@ class Explorer:
                             self.props.append(artist)
 
                     self.is_in_thread = False
-                    threads_enter()
+                    threads_leave()
 
                 if not self.is_in_thread:
                     self.is_in_thread = True

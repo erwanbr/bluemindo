@@ -15,6 +15,7 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
+from random import randrange
 from urllib import pathname2url
 from os.path import exists
 import gst
@@ -48,6 +49,19 @@ class GStreamer(object):
 
         if self.player is None:
             self.player = gst.element_factory_make('playbin2', 'bluemindo')
+            self.equalizer = gst.element_factory_make('equalizer-10bands')
+
+            audioconvert = gst.element_factory_make('audioconvert')
+            audiosink = gst.element_factory_make('autoaudiosink')
+
+            sinkbin = gst.Bin()
+            sinkbin.add(self.equalizer, audioconvert, audiosink)
+            gst.element_link_many(self.equalizer, audioconvert, audiosink)
+
+            sinkpad = self.equalizer.get_static_pad('sink')
+            sinkbin.add_pad(gst.GhostPad('sink', sinkpad))
+
+            self.player.set_property('audio-sink', sinkbin)
 
             bus = self.player.get_bus()
             bus.add_signal_watch()
@@ -57,12 +71,12 @@ class GStreamer(object):
             self.player.set_property('volume', vol)
 
     def playpause(self, song):
-        # We want to pause the actual song
+        # We want to pause the current song
         if song == None and self.status == 'PLAYING':
             self.player.set_state(gst.STATE_PAUSED)
             self.status = 'PAUSED'
             return self.status
-        # We want to play the actual song
+        # We want to play the current song
         elif song == None and self.status == 'PAUSED':
             self.player.set_state(gst.STATE_PLAYING)
             self.status = 'PLAYING'
@@ -123,6 +137,9 @@ class GStreamer(object):
 
     def getplayer(self):
         return self.player
+
+    def getequalizer(self):
+        return self.equalizer
 
     def getposition(self):
         # Return the position in the song

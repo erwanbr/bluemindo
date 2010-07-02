@@ -158,6 +158,11 @@ class Explorer:
                                     name='similars', args=())
                     thread.start()
 
+        def stop_pressed():
+            self.props = []
+            self.current_artist = []
+            self.is_in_thread = False
+
         def play_item():
             config = self.get_configuration()
             songs_list = self.musicdb.load()
@@ -201,6 +206,7 @@ class Explorer:
         self.extensions.connect('OnBluemindoStarted', launch_explorer)
         self.extensions.connect('OnPlayNewSong', refresh_current)
         self.extensions.connect('OnPlayPressedWithoutQueue', play_item)
+        self.extensions.connect('OnStopPressed', stop_pressed)
         self.extensions.connect('OnModuleConfiguration', configuration)
         self.extensions.connect('OnModuleConfigurationSave', save_config)
 

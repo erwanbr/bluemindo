@@ -2,7 +2,7 @@
 Version=1.0
 Name=Bluemindo
 GenericName=Bluemindo Audio Player
-Comment=A really simple but powerful audio player in Python/PyGTK, using Gstreamer.
+Comment=A really simple but powerful audio player in Python/PyGTK, using Gstreamer
 Exec=bluemindo
 Terminal=false
 Type=Application

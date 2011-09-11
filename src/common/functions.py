@@ -17,7 +17,7 @@
 
 from gobject import idle_add
 from gtk import main_quit as gtk_main_quit
-from md5 import new as md5_new
+from hashlib import md5 as md5_new
 from os.path import join, isfile, isdir
 from os import remove
 import ConfigParser
@@ -31,7 +31,7 @@ class Functions(object):
     def __new__(cls, *args, **kws):
         # Singleton
         if cls.ref is None:
-            cls.ref = super(Functions, cls).__new__(cls, args, kws)
+            cls.ref = object.__new__(cls)
         return cls.ref
 
     def __init__(self):

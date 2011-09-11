@@ -27,7 +27,7 @@ class GStreamer(object):
     def __new__(cls, *args, **kws):
         # Singleton
         if cls.ref is None:
-            cls.ref = super(GStreamer, cls).__new__(cls, args, kws)
+            cls.ref = object.__new__(cls)
         return cls.ref
 
     def __init__(self): 

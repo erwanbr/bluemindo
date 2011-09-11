@@ -90,12 +90,12 @@ class Jabber:
 
                 self.is_jabber_account = True
 
+                self.connection.send(Presence('unavailable', priority=-42))
+
                 # Use an invisible list (Omega, I love you <3)
                 if not self.check_invisible_list():
                     self.create_invisible_list()
                 self.activate_invisible_list()
-
-                self.connection.send(Presence(priority=-42))
 
                 while 1:
                     try:
@@ -205,7 +205,7 @@ class Jabber:
         iq.query.list = iq.query.addChild('list', attrs={'name': 'bluemindo'})
         iq.query.list.item = iq.query.list.addChild('item', attrs={
                                                     'action': 'deny',
-                                                    'order': '1'})
+                                                    'order': '42'})
         iq.query.list.item.addChild('presence-out')
         self.connection.send(iq)
 
@@ -214,6 +214,7 @@ class Jabber:
         iq = Iq(typ='set')
         iq.query = iq.addChild('query', namespace=NS_PRIVACY)
         iq.query.addChild('active', attrs={'name': 'bluemindo'})
+
         self.connection.send(iq)
 
     def stop_plugin(self):

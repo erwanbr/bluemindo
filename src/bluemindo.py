@@ -79,6 +79,22 @@ class Bluemindo(object):
                     "--quit, --plunge\t"
                      "Quit Bluemindo")
 
+        elif len(argv) > 1 and argv[1] == '--bluemindo':
+            print '                                   __            '
+            print '                               _.-~  )           '
+            print '                    _..--~~~~,\'   ,-/     _     '
+            print '                 .-\'. . . .\'   ,-\',\'    ,\' )'
+            print '               ,\'. . . _   ,--~,-\'__..-\'  ,\' '
+            print '             ,\'. . .  (@)\' ---~~~~      ,\'    '
+            print '            /. . . . \'~~             ,-\'       '
+            print '           /. . . . .             ,-\'           '
+            print '          ; . . . .  - .        ,\'              '
+            print '         : . . . .       _     /                 '
+            print '        . . . . .          `-.:                  '
+            print '       . . . ./  - .          )                  '
+            print '      .  . . |  _____..---.._/ _____⋅~~~~`_      '
+            print '~---~~~~----~~~~             ~~            ~~~~~~'
+
         elif len(argv) > 1 and argv[1].startswith('--current'):
             # Get the current song
             current_playing = join(config.datadir, 'current-playing')

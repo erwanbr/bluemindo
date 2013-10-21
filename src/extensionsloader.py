@@ -33,7 +33,7 @@ class ExtensionsLoader(object):
         self.actived_plugins = load(open(join(config.confdir, 'Plugins.cfg')))
 
         # All available signals
-        # If you think you need another signal, please report a bug.
+        # If you think that we need another signal, please report a bug.
         # http://codingteam.net/project/bluemindo/bugs/add
         self.signals = {
             'OnBluemindoStarted': list(),

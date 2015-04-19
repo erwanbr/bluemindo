@@ -69,18 +69,18 @@ class Explorer:
             self.cfg = Config(self.module, self.view, self.config_file,
                                                       self.get_configuration)
 
-            pbar = glade_file.get_widget('progressbar1')
+            pbar = glade_file.get_object('progressbar1')
             self.musicdb = MusicDatabase(config, pbar)
 
             # Change view menu
-            menubar = self.widgets.get_widget('viewmenu')
+            menubar = self.widgets.get_object('viewmenu')
             views = dict()
 
             settings = settings_get_default()
             settings.set_property('gtk-can-change-accels', True)
             ag = AccelGroup()
             menubar.set_accel_group(ag)
-            window = self.widgets.get_widget('window1')
+            window = self.widgets.get_object('window1')
             window.add_accel_group(ag)
 
             # Add accelerators
@@ -102,13 +102,13 @@ class Explorer:
                                    ord('w'), CONTROL_MASK, True)
 
             # Connect menu items
-            views['lightweight'] = self.widgets.get_widget('menu-view-lightweight')
-            views['basic'] = self.widgets.get_widget('menu-view-basic')
-            views['normal'] = self.widgets.get_widget('menu-view-normal')
-            views['full'] = self.widgets.get_widget('menu-view-full')
-            views['albums'] = self.widgets.get_widget('menu-view-albums')
-            views['playlists'] = self.widgets.get_widget('menu-view-playlists')
-            views['webradios'] = self.widgets.get_widget('menu-view-webradio')
+            views['lightweight'] = self.widgets.get_object('menu-view-lightweight')
+            views['basic'] = self.widgets.get_object('menu-view-basic')
+            views['normal'] = self.widgets.get_object('menu-view-normal')
+            views['full'] = self.widgets.get_object('menu-view-full')
+            views['albums'] = self.widgets.get_object('menu-view-albums')
+            views['playlists'] = self.widgets.get_object('menu-view-playlists')
+            views['webradios'] = self.widgets.get_object('menu-view-webradio')
 
             # Check the radio button
             if config['mode'] == 'lightweight':

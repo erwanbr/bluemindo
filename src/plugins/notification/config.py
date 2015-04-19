@@ -16,7 +16,7 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 from gettext import gettext as _
-from gtk.glade import XML as glade_XML
+from gtk import Builder as gtk_builder
 from gtk import WRAP_WORD
 from ConfigParser import ConfigParser, DuplicateSectionError
 from os.path import join
@@ -31,9 +31,9 @@ class Config:
 
     def save_config(self, name):
         if name == self.plugin['name']:
-            entry = self.conf_widgets.get_widget('entry1')
-            tview = self.conf_widgets.get_widget('textview1')
-            spbutton = self.conf_widgets.get_widget('spinbutton1')
+            entry = self.conf_widgets.get_object('entry1')
+            tview = self.conf_widgets.get_object('textview1')
+            spbutton = self.conf_widgets.get_object('spinbutton1')
 
             title = entry.get_text()
             tbuff = tview.get_buffer()
@@ -65,11 +65,14 @@ class Config:
             # configuration one
             config = self.get_configuration()
 
-            self.conf_widgets = glade_XML(join(getcwd(), 'plugins',
-                                'notification', 'configuration.glade'),
-                                'vbox1', domain='bluemindo')
+            self.conf_widgets = gtk_builder()
+            self.conf_widgets.add_objects_from_file(join(getcwd(),
+                                                 'plugins',
+                                                 'notification',
+                                                 'configuration.glade'),
+                                                 ['vbox1'])
 
-            hbox = widgets.get_widget('hbox2')
+            hbox = widgets.get_object('hbox2')
 
             try:
                 kids = hbox.get_children()
@@ -77,12 +80,12 @@ class Config:
             except:
                 pass
 
-            hbox.add(self.conf_widgets.get_widget('vbox1'))
+            hbox.add(self.conf_widgets.get_object('vbox1'))
 
-            entry = self.conf_widgets.get_widget('entry1')
-            tview = self.conf_widgets.get_widget('textview1')
-            spbutton = self.conf_widgets.get_widget('spinbutton1')
-            label = self.conf_widgets.get_widget('label6')
+            entry = self.conf_widgets.get_object('entry1')
+            tview = self.conf_widgets.get_object('textview1')
+            spbutton = self.conf_widgets.get_object('spinbutton1')
+            label = self.conf_widgets.get_object('label6')
 
             label.set_markup(_('Available tags:\n'
             '<b><tt>{title}</tt></b>\t\tInsert the title\n'

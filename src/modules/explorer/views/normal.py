@@ -53,10 +53,10 @@ class NormalView(object):
         self.functions = Functions()
 
         # Show widget
-        self.glade_file.get_widget('hbox6').show()
-        self.glade_file.get_widget('scrolledwindow4').show()
-        self.glade_file.get_widget('scrolledwindow5').show()
-        self.glade_file.get_widget('frame2').hide()
+        self.glade_file.get_object('hbox6').show()
+        self.glade_file.get_object('scrolledwindow4').show()
+        self.glade_file.get_object('scrolledwindow5').show()
+        self.glade_file.get_object('frame2').hide()
 
         if NormalView.ref2 is None: 
             NormalView.ref2 = 42 
@@ -68,7 +68,7 @@ class NormalView(object):
 
         # Album
         treestore_ = ListStore(gPixbuf, gString, gString)
-        albumview = self.glade_file.get_widget('treeview4')
+        albumview = self.glade_file.get_object('treeview4')
         albumview.set_model(treestore_)
         albumview.set_rules_hint(True)
         albumview.connect('row-activated', self.load_album)
@@ -90,7 +90,7 @@ class NormalView(object):
 
         # Artist
         treestore = ListStore(gString, gString)
-        artistview = self.glade_file.get_widget('treeview3')
+        artistview = self.glade_file.get_object('treeview3')
         artistview.set_model(treestore)
         artistview.set_rules_hint(True)
         artistview.connect('row-activated', self.load_artist)
@@ -115,7 +115,7 @@ class NormalView(object):
         self.reload_database()
 
     def reload_database(self, force_scan=False):
-        pbar = self.glade_file.get_widget('progressbar1')
+        pbar = self.glade_file.get_object('progressbar1')
         pbar.set_text(_('Opening folder…'))
         pbar.show()
 
@@ -269,7 +269,7 @@ class NormalView(object):
     def load_album(self, tview, path, column):
         """This function adds album's songs to playlist."""
         try:
-            tart = self.glade_file.get_widget('treeview3')
+            tart = self.glade_file.get_object('treeview3')
             (mod, iter_) = tart.get_selection().get_selected()
             artist = unescape(mod.get_value(iter_, 0))
             by_artist = True

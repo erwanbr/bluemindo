@@ -35,15 +35,15 @@ class MainHandlers:
         widget.set_active(not self.fullscreen)
 
         if self.fullscreen:
-            self.widgets.get_widget('window1').unfullscreen()
+            self.widgets.get_object('window1').unfullscreen()
         else:
-            self.widgets.get_widget('window1').fullscreen()
+            self.widgets.get_object('window1').fullscreen()
 
         self.fullscreen = not self.fullscreen
 
     def on_menu_quit(self, widget):
         self.extensions.load_event('OnBluemindoQuitted')
-        self.functions.close_bluemindo(self.widgets.get_widget('window1'))
+        self.functions.close_bluemindo(self.widgets.get_object('window1'))
 
     def on_window_close(self, widget, event):
         self.extensions.load_event('OnBluemindoWindowClosed')

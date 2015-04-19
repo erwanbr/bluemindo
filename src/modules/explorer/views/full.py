@@ -21,7 +21,7 @@ from threading import Thread
 from os.path import join, isfile
 from gobject import (TYPE_STRING as gString, markup_escape_text, idle_add,
                      timeout_add, threads_init)
-from gtk.glade import XML as glade_XML
+from gtk import Builder as gtk_builder
 from gtk.gdk import (Pixbuf as gPixbuf, pixbuf_new_from_file, INTERP_BILINEAR,
                      threads_enter, threads_leave)
 from gtk import (ListStore, TreeViewColumn, CellRendererPixbuf,
@@ -60,8 +60,8 @@ class FullView(object):
         self.lastfm = LastFm()
 
         # Show widget
-        self.glade_file.get_widget('vbox2').show()
-        self.glade_file.get_widget('scrolledwindow1').show()
+        self.glade_file.get_object('vbox2').show()
+        self.glade_file.get_object('scrolledwindow1').show()
 
         if FullView.ref2 is None: 
             FullView.ref2 = 42 
@@ -71,7 +71,7 @@ class FullView(object):
         threads_init()
 
         treestore = ListStore(gPixbuf, gString, gString)
-        tview = self.glade_file.get_widget('treeview1')
+        tview = self.glade_file.get_object('treeview1')
         tview.set_model(treestore)
         tview.set_rules_hint(True)
 
@@ -105,10 +105,10 @@ class FullView(object):
         self.reload_database()
 
     def reload_database(self, force_scan=False):
-        tview = self.glade_file.get_widget('treeview1')
+        tview = self.glade_file.get_object('treeview1')
         treestore = tview.get_model()
 
-        pbar = self.glade_file.get_widget('progressbar1')
+        pbar = self.glade_file.get_object('progressbar1')
         pbar.set_text(_('Opening folder…'))
         pbar.show()
 
@@ -185,15 +185,15 @@ class FullView(object):
             self.playlist.add_songs(songs)
 
         # Show the albums container
-        self.glade_file.get_widget('hbox6').show()
-        self.glade_file.get_widget('frame2').show()
-        self.glade_file.get_widget('scrolledwindow4').hide()
-        self.glade_file.get_widget('scrolledwindow5').hide()
-        self.glade_file.get_widget('label7').set_markup(
+        self.glade_file.get_object('hbox6').show()
+        self.glade_file.get_object('frame2').show()
+        self.glade_file.get_object('scrolledwindow4').hide()
+        self.glade_file.get_object('scrolledwindow5').hide()
+        self.glade_file.get_object('label7').set_markup(
                        '<b>' + markup_escape_text(unicode(artist)) + '</b>')
 
         # Delete all buttons
-        container = self.glade_file.get_widget('hbuttonbox1')
+        container = self.glade_file.get_object('hbuttonbox1')
         for wdg in container:
             container.remove(wdg)
 
@@ -206,12 +206,14 @@ class FullView(object):
 
         # Add a button for each albums, based on the model
         for album in ordered_albums:
-            widgets_ = glade_XML(join(self.functions.datadir, 'glade',
-                       'mainwindow.glade'), 'button2', domain='bluemindo')
-            album_button = widgets_.get_widget('button2')
+            widgets_ = gtk_builder()
+            widgets_.add_objects_from_file(join(self.functions.datadir, 'glade',
+                                          'mainwindow.glade'), ['button2'])
+
+            album_button = widgets_.get_object('button2')
 
             # Add the album name and the cover
-            widgets_.get_widget('label8').set_markup(
+            widgets_.get_object('label8').set_markup(
                          '<b>' + markup_escape_text(unicode(album)) + '</b>')
 
             _file = join(self.player_data, 'covers',
@@ -225,10 +227,10 @@ class FullView(object):
                                                  'image', 'logo_head_big.png'))
                 icon = icon.scale_simple(85, 85, INTERP_BILINEAR)
 
-            widgets_.get_widget('image5').set_from_pixbuf(icon)
+            widgets_.get_object('image5').set_from_pixbuf(icon)
 
             album_button.show_all()
-            self.glade_file.get_widget('hbuttonbox1').add(album_button)
+            self.glade_file.get_object('hbuttonbox1').add(album_button)
 
             # GTK handler
             album_button.connect('clicked', load_album_in_playlist, album)
@@ -270,10 +272,11 @@ class FullView(object):
             value = unescape(widget.get_model().get_value(it, 1))
             kind = widget.get_model().get_value(it, 2)
 
-            wdg = glade_XML(join(self.functions.datadir, 'glade',
-                                     'mainwindow.glade'), 'window2')
+            wdg = gtk_builder()
+            wdg.add_objects_from_file(join(self.functions.datadir, 'glade',
+                                      'mainwindow.glade'), ['window2'])
 
-            picture_wdg = wdg.get_widget('image8')
+            picture_wdg = wdg.get_object('image8')
             artist_picture = join(self.config['__data-dir'], 'artists',
                                   self.functions.get_hash(value, 'picture'))
 
@@ -284,7 +287,7 @@ class FullView(object):
             else:
                 picture_wdg.hide()
 
-            wdg.get_widget('label9').set_markup('<b>%s</b>' %
+            wdg.get_object('label9').set_markup('<b>%s</b>' %
                                          markup_escape_text(unicode(value)))
 
             # Count albums and songs
@@ -296,17 +299,17 @@ class FullView(object):
                 for sg in self.songs_tree[value][alb]:
                     nb_songs += 1
 
-            wdg.get_widget('label10').set_text(_('%d albums') % nb_albums)
-            wdg.get_widget('label11').set_text(_('%d songs') % nb_songs)
+            wdg.get_object('label10').set_text(_('%d albums') % nb_albums)
+            wdg.get_object('label11').set_text(_('%d songs') % nb_songs)
 
             # Show statistics
             stats = Statistics()
             nb_times = stats.get_stats_for_artist(value)
-            wdg.get_widget('label17').set_markup(_('<b>%d</b> plays')
+            wdg.get_object('label17').set_markup(_('<b>%d</b> plays')
                                                  % nb_times)
 
             vbox = VBox()
-            hbox = wdg.get_widget('hbox7')
+            hbox = wdg.get_object('hbox7')
             hbox.reparent(vbox)
             tooltip.set_custom(vbox)
 

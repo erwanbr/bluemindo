@@ -68,7 +68,7 @@ class Lyrics:
             thread.start()
 
         def force_show_lyrics(song):
-            self.glade.get_widget('tool-lyrics').set_active(True)
+            self.glade.get_object('tool-lyrics').set_active(True)
 
         def configuration(args):
             self.cfg.configuration(args)
@@ -112,7 +112,7 @@ class Lyrics:
 
     def get_lyrics(self, title, artist, force_download=False):
         """Set the lyrics in the textview."""
-        text = self.glade.get_widget('textview1')
+        text = self.glade.get_object('textview1')
         text.set_wrap_mode(WRAP_WORD)
         buffer_ = text.get_buffer()
 
@@ -148,7 +148,7 @@ class Lyrics:
         song_hash = functions.get_hash(title, artist)
         lyrics_file = join(self.data_dir, '%s.lyrics' % song_hash)
 
-        text = self.glade.get_widget('textview1')
+        text = self.glade.get_object('textview1')
         buffer_ = text.get_buffer()
         lyrics = buffer_.get_text(buffer_.get_start_iter(),
                                   buffer_.get_end_iter())
@@ -159,14 +159,14 @@ class Lyrics:
     def hideorshow(self, song=None):
         if self.state == 0:
             self.state = 1
-            self.glade.get_widget('hbox3').show()
-            self.glade.get_widget('toolbar3').show()
-            self.glade.get_widget('vpaned1').hide()
-            self.glade.get_widget('toolbar4').hide()
+            self.glade.get_object('hbox3').show()
+            self.glade.get_object('toolbar3').show()
+            self.glade.get_object('vpaned1').hide()
+            self.glade.get_object('toolbar4').hide()
 
         elif self.state == 1:
             self.state = 0
-            self.glade.get_widget('hbox3').hide()
-            self.glade.get_widget('toolbar3').hide()
-            self.glade.get_widget('vpaned1').show()
-            self.glade.get_widget('toolbar4').show()
+            self.glade.get_object('hbox3').hide()
+            self.glade.get_object('toolbar3').hide()
+            self.glade.get_object('vpaned1').show()
+            self.glade.get_object('toolbar4').show()

@@ -16,7 +16,7 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 from gettext import gettext as _
-from gtk.glade import XML as glade_XML
+from gtk import Builder as gtk_builder
 from gtk.gdk import pixbuf_new_from_file, INTERP_BILINEAR, display_get_default
 from gtk import (ICON_SIZE_LARGE_TOOLBAR, VolumeButton, HBox, ToolButton,
                  Image, ListStore)
@@ -52,7 +52,7 @@ class VolumeManagement(object):
         self.show_equalizer = False
         self.wdg_equalizer = None
 
-        tool_wdg = self.widgets.get_widget('tool')
+        tool_wdg = self.widgets.get_object('tool')
         hbox = HBox()
 
         self.tool_volume = VolumeButton()
@@ -90,19 +90,21 @@ class VolumeManagement(object):
         elif not self.show_equalizer and self.wdg_equalizer is not None:
             main_window = self.wdg_equalizer
         elif not self.show_equalizer and self.wdg_equalizer is None:
-            wi = glade_XML(join(functions.datadir, 'glade', 'equalizer.glade'))
-            main_window = wi.get_widget('window1')
+            #wi = glade_XML(join(functions.datadir, 'glade', 'equalizer.glade'))
+            wi = gtk_builder()
+            wi.add_from_file(join(functions.datadir, 'glade', 'equalizer.glade'))
+            main_window = wi.get_object('window1')
 
-            scale1 = wi.get_widget('vscale1')
-            scale2 = wi.get_widget('vscale2')
-            scale3 = wi.get_widget('vscale3')
-            scale4 = wi.get_widget('vscale4')
-            scale5 = wi.get_widget('vscale5')
-            scale6 = wi.get_widget('vscale6')
-            scale7 = wi.get_widget('vscale7')
-            scale8 = wi.get_widget('vscale8')
-            scale9 = wi.get_widget('vscale9')
-            scale10 = wi.get_widget('vscale10')
+            scale1 = wi.get_object('vscale1')
+            scale2 = wi.get_object('vscale2')
+            scale3 = wi.get_object('vscale3')
+            scale4 = wi.get_object('vscale4')
+            scale5 = wi.get_object('vscale5')
+            scale6 = wi.get_object('vscale6')
+            scale7 = wi.get_object('vscale7')
+            scale8 = wi.get_object('vscale8')
+            scale9 = wi.get_object('vscale9')
+            scale10 = wi.get_object('vscale10')
 
             scale1.connect('change-value', self.on_equalizer_change, 0)
             scale2.connect('change-value', self.on_equalizer_change, 1)
@@ -115,7 +117,7 @@ class VolumeManagement(object):
             scale9.connect('change-value', self.on_equalizer_change, 8)
             scale10.connect('change-value', self.on_equalizer_change, 9)
 
-            wi.get_widget('button1').connect('clicked', self.reset_eq, wi)
+            wi.get_object('button1').connect('clicked', self.reset_eq, wi)
 
             # List of presets taken from Listen
             # http://www.listen-project.org/
@@ -134,7 +136,7 @@ class VolumeManagement(object):
 }
 
             lstore = ListStore(str, str)
-            cb = wi.get_widget('combobox1')
+            cb = wi.get_object('combobox1')
             cb.set_model(lstore)
 
             for element in presets_lst:
@@ -164,7 +166,7 @@ class VolumeManagement(object):
 
         i = 0
         for elmt in eq.split(':'):
-            glade.get_widget('vscale' + str(i + 1)).set_value(float(elmt))
+            glade.get_object('vscale' + str(i + 1)).set_value(float(elmt))
             self.on_equalizer_change(None, None, float(elmt), i)
 
             i += 1
@@ -172,16 +174,16 @@ class VolumeManagement(object):
     def reset_eq(self, widget, glade):
         glade.get_widget('combobox1').set_active(-1)
 
-        glade.get_widget('vscale1').set_value(0.0)
-        glade.get_widget('vscale2').set_value(0.0)
-        glade.get_widget('vscale3').set_value(0.0)
-        glade.get_widget('vscale4').set_value(0.0)
-        glade.get_widget('vscale5').set_value(0.0)
-        glade.get_widget('vscale6').set_value(0.0)
-        glade.get_widget('vscale7').set_value(0.0)
-        glade.get_widget('vscale8').set_value(0.0)
-        glade.get_widget('vscale9').set_value(0.0)
-        glade.get_widget('vscale10').set_value(0.0)
+        glade.get_object('vscale1').set_value(0.0)
+        glade.get_object('vscale2').set_value(0.0)
+        glade.get_object('vscale3').set_value(0.0)
+        glade.get_object('vscale4').set_value(0.0)
+        glade.get_object('vscale5').set_value(0.0)
+        glade.get_object('vscale6').set_value(0.0)
+        glade.get_object('vscale7').set_value(0.0)
+        glade.get_object('vscale8').set_value(0.0)
+        glade.get_object('vscale9').set_value(0.0)
+        glade.get_object('vscale10').set_value(0.0)
 
         for i in range(1, 10):
             self.on_equalizer_change(None, None, 0.0, (i - 1))

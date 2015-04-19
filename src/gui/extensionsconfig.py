@@ -21,7 +21,7 @@ from gobject import TYPE_STRING as gString, TYPE_BOOLEAN as gBoolean
 from gtk import (WIN_POS_CENTER_ALWAYS, ListStore, CellRendererText,
                  CellRendererPixbuf, CellRendererToggle, TreeViewColumn,
                  ICON_SIZE_LARGE_TOOLBAR, Label)
-from gtk.glade import XML as glade_XML
+from gtk import Builder as gtk_builder
 from os.path import join, isfile
 from pickle import dump
 
@@ -38,25 +38,26 @@ class ExtensionsConfig(object):
 
         # Create the configuration GUI
         glade_file = join(functions.datadir, 'glade', 'prefswindow.glade')
-        self.widgets = glade_XML(glade_file, 'window1', domain='bluemindo')
+        self.widgets = gtk_builder()
+        self.widgets.add_from_file(glade_file)
 
-        window = self.widgets.get_widget('window1')
+        window = self.widgets.get_object('window1')
         window.set_position(WIN_POS_CENTER_ALWAYS)
         window.set_title(_('Preferences'))
         window.connect('delete_event', self.on_window_close)
 
-        validate_button = self.widgets.get_widget('button-validate')
+        validate_button = self.widgets.get_object('button-validate')
         validate_button.connect('clicked', self.close, window)
 
-        self.widgets.get_widget('button-about').connect('clicked', self.about)
+        self.widgets.get_object('button-about').connect('clicked', self.about)
 
         # Show modules and plugins
         found_extensions = self.extensions.get_extensions()
         activated_plugins = self.extensions.get_actived_plugins()
 
         # Create treeviews
-        modules_tree = self.widgets.get_widget('treeview1')
-        plugins_tree = self.widgets.get_widget('treeview2')
+        modules_tree = self.widgets.get_object('treeview1')
+        plugins_tree = self.widgets.get_object('treeview2')
 
         render_pixbuf = CellRendererPixbuf()
         render_text = CellRendererText()
@@ -179,9 +180,9 @@ class ExtensionsConfig(object):
                         self.is_in_config = False
 
                         if exttype == 'modules':
-                            hbox = self.widgets.get_widget('hbox1')
+                            hbox = self.widgets.get_object('hbox1')
                         else:
-                            hbox = self.widgets.get_widget('hbox2')
+                            hbox = self.widgets.get_object('hbox2')
 
                         try:
                             kids = hbox.get_children()
@@ -197,7 +198,7 @@ class ExtensionsConfig(object):
                     elif name.lower() not in actived and exttype == 'plugins':
                         # This plugin is deactivated
                         self.is_in_config = False
-                        hbox = self.widgets.get_widget('hbox2')
+                        hbox = self.widgets.get_object('hbox2')
 
                         try:
                             kids = hbox.get_children()
@@ -221,7 +222,7 @@ class ExtensionsConfig(object):
 
     def about(self, widget):
         """Show an AboutDialog for the selected extension."""
-        notepad = self.widgets.get_widget('notebook1')
+        notepad = self.widgets.get_object('notebook1')
         current = notepad.get_current_page()
 
         if current == 0:
@@ -230,7 +231,7 @@ class ExtensionsConfig(object):
             AboutDialog()
         elif current == 1:
             # We've got a plugin now!
-            treeview = self.widgets.get_widget('treeview2')
+            treeview = self.widgets.get_object('treeview2')
             (mod, iter_) = treeview.get_selection().get_selected()
 
             if iter_:
@@ -251,7 +252,7 @@ class ExtensionsConfig(object):
                         about_widgets = glade_XML(join(functions.datadir,
                                             'glade', 'prefswindow.glade'),
                                             'aboutdialog1', domain='bluemindo')
-                        about_dialog = about_widgets.get_widget('aboutdialog1')
+                        about_dialog = about_widgets.get_object('aboutdialog1')
 
                         # Add datas
                         about_dialog.set_name(plugin['name'])

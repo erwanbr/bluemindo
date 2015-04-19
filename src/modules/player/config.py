@@ -15,7 +15,7 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
-from gtk.glade import XML as glade_XML
+from gtk import Builder as gtk_builder
 from ConfigParser import ConfigParser, DuplicateSectionError
 from os.path import join
 from os import getcwd
@@ -29,11 +29,11 @@ class Config:
 
     def save_config(self, name):
         if name == self.module['name']:
-            check_popup = self.conf_widgets.get_widget('checkbutton4')
-            check_title = self.conf_widgets.get_widget('checkbutton3')
-            radio_gstpb_default = self.conf_widgets.get_widget('radiobutton1')
-            radio_gstpb_gapless = self.conf_widgets.get_widget('radiobutton2')
-            check_minimize = self.conf_widgets.get_widget('checkbutton1')
+            check_popup = self.conf_widgets.get_object('checkbutton4')
+            check_title = self.conf_widgets.get_object('checkbutton3')
+            radio_gstpb_default = self.conf_widgets.get_object('radiobutton1')
+            radio_gstpb_gapless = self.conf_widgets.get_object('radiobutton2')
+            check_minimize = self.conf_widgets.get_object('checkbutton1')
 
             popup = check_popup.get_active()
             title = check_title.get_active()
@@ -68,11 +68,14 @@ class Config:
             # configuration one
             config = self.get_configuration()
 
-            self.conf_widgets = glade_XML(join(getcwd(), 'modules',
-                                          'player', 'configuration.glade'),
-                                          'vbox1', domain='bluemindo')
+            self.conf_widgets = gtk_builder()
+            self.conf_widgets.add_objects_from_file(join(getcwd(),
+                                                 'modules',
+                                                 'player',
+                                                 'configuration.glade'),
+                                                 ['vbox1'])
 
-            hbox = widgets.get_widget('hbox1')
+            hbox = widgets.get_object('hbox1')
 
             try:
                 kids = hbox.get_children()
@@ -80,18 +83,18 @@ class Config:
             except:
                 pass
 
-            hbox.add(self.conf_widgets.get_widget('vbox1'))
+            hbox.add(self.conf_widgets.get_object('vbox1'))
 
-            check_popup = self.conf_widgets.get_widget('checkbutton4')
+            check_popup = self.conf_widgets.get_object('checkbutton4')
             if config['popup']:
                 check_popup.set_active(True)
 
-            check_title = self.conf_widgets.get_widget('checkbutton3')
+            check_title = self.conf_widgets.get_object('checkbutton3')
             if config['title']:
                 check_title.set_active(True)
 
-            radio_gstpb_default = self.conf_widgets.get_widget('radiobutton1')
-            radio_gstpb_gapless = self.conf_widgets.get_widget('radiobutton2')
+            radio_gstpb_default = self.conf_widgets.get_object('radiobutton1')
+            radio_gstpb_gapless = self.conf_widgets.get_object('radiobutton2')
 
             radio_gstpb_gapless.set_group(radio_gstpb_default)
 
@@ -100,7 +103,7 @@ class Config:
             elif config['gstplayback'] == 'gapless':
                 radio_gstpb_gapless.set_active(True)
 
-            check_minimized = self.conf_widgets.get_widget('checkbutton1')
+            check_minimized = self.conf_widgets.get_object('checkbutton1')
 
             if config['startminimized']:
                 check_minimized.set_active(True)

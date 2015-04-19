@@ -44,9 +44,9 @@ class Playlist(object):
         return cls.ref
 
     def __init__(self, glade_file, config, userconf):
-        glade_file.get_widget('vpaned1').show()
-        glade_file.get_widget('scrolledwindow3').show()
-        glade_file.get_widget('toolbar4').show()
+        glade_file.get_object('vpaned1').show()
+        glade_file.get_object('scrolledwindow3').show()
+        glade_file.get_object('toolbar4').show()
 
         if Playlist.ref2 is None: 
             Playlist.ref2 = 42 
@@ -66,12 +66,12 @@ class Playlist(object):
                              }
 
         # Show related widgets
-        self.glade_file.get_widget('vpaned1').show()
-        self.glade_file.get_widget('hbox6').hide()
-        self.glade_file.get_widget('toolbar4').show()
+        self.glade_file.get_object('vpaned1').show()
+        self.glade_file.get_object('hbox6').hide()
+        self.glade_file.get_object('toolbar4').show()
 
         # Customize the TreeView
-        playlist_win_tree = self.glade_file.get_widget('treeview2')
+        playlist_win_tree = self.glade_file.get_object('treeview2')
         playlist_win_tree.set_rules_hint(True)
         playlist_win_tree.connect('row-activated', self.load_song)
 
@@ -113,20 +113,20 @@ class Playlist(object):
         playlist_win_tree.set_headers_clickable(True)
 
         # Playlist buttons
-        btn_clear = self.glade_file.get_widget('tool-clear')
-        btn_shuffle = self.glade_file.get_widget('tool-shuffle')
-        btn_repeat = self.glade_file.get_widget('tool-repeat')
+        btn_clear = self.glade_file.get_object('tool-clear')
+        btn_shuffle = self.glade_file.get_object('tool-shuffle')
+        btn_repeat = self.glade_file.get_object('tool-repeat')
 
         # Playlist filter
-        combo = self.glade_file.get_widget('combobox1')
+        combo = self.glade_file.get_object('combobox1')
         combo.append_text(_('Title'))
         combo.append_text(_('Artist'))
         combo.append_text(_('Album'))
         combo.set_active(0)
 
-        self.glade_file.get_widget('entry1').connect('key-release-event',
+        self.glade_file.get_object('entry1').connect('key-release-event',
                                                       self.playlist_filter)
-        self.glade_file.get_widget('toolbutton5').connect('clicked',
+        self.glade_file.get_object('toolbutton5').connect('clicked',
                                                            self.clearfilter)
 
         # Get repeat mode
@@ -223,8 +223,8 @@ class Playlist(object):
     def filter_visible_songs(self, model, iter_):
         """This function filter visible songs."""
         if len(model) > 0:
-            search = self.glade_file.get_widget('entry1').get_text()
-            typ = self.glade_file.get_widget('combobox1').get_active()
+            search = self.glade_file.get_object('entry1').get_text()
+            typ = self.glade_file.get_object('combobox1').get_active()
 
             if typ:    
                 searchin = model.get_value(iter_, typ + 1)
@@ -243,7 +243,7 @@ class Playlist(object):
 
     def clearfilter(self, widget):
         """This function deletes the filter."""
-        self.glade_file.get_widget('entry1').set_text('')
+        self.glade_file.get_object('entry1').set_text('')
         self.liststore_filter.refilter()
 
     def clear_playlist(self, widget=None):
@@ -350,24 +350,24 @@ class Playlist(object):
                 widgets = glade_XML(join(self.functions.datadir, 'glade',
                           'playlistmenu.glade'), 'menu1', domain='bluemindo')
 
-                menu = widgets.get_widget('menu1')
+                menu = widgets.get_object('menu1')
                 menu.attach_to_widget(widget, None)
                 menu.popup(None, None, None, event.button, event.time)
 
-                widgets.get_widget('menu-play').connect('activate',
+                widgets.get_object('menu-play').connect('activate',
                                                          self.load_song,
                                                          None, None)
 
-                widgets.get_widget('menu-playlist-remove').connect('activate',
+                widgets.get_object('menu-playlist-remove').connect('activate',
                                                                    remove_item)
 
-                widgets.get_widget('menu-playlist-lyrics').connect('activate',
+                widgets.get_object('menu-playlist-lyrics').connect('activate',
                                                                     get_lyrics)
 
-                widgets.get_widget('menu-playlist-edit').connect('activate',
+                widgets.get_object('menu-playlist-edit').connect('activate',
                                                                   edit_song)
 
-                playlist_menu = widgets.get_widget('menu-playlist-add_menu')
+                playlist_menu = widgets.get_object('menu-playlist-add_menu')
                 for plist in self.playlists_management.get_playlists_list():
                     menu_item = MenuItem(label=plist, use_underline=False)
                     playlist_menu.append(menu_item)
@@ -378,7 +378,7 @@ class Playlist(object):
                 menu.show_all()
 
                 # Hide song edit for the moment
-                widgets.get_widget('menu-playlist-edit').hide()
+                widgets.get_object('menu-playlist-edit').hide()
 
     def song_already_in(self, song):
         """Return TRUE if the song is already in the playlist."""
@@ -395,7 +395,7 @@ class Playlist(object):
 
             return userdata
 
-        stbar = self.glade_file.get_widget('statusbar1')
+        stbar = self.glade_file.get_object('statusbar1')
         ordered_songs = []
         n_length = 0
         n_occurs = 0
@@ -442,7 +442,7 @@ class Playlist(object):
 
     def load_song(self, widget, rowid, column):
         """Load a song."""
-        tview = self.glade_file.get_widget('treeview2')
+        tview = self.glade_file.get_object('treeview2')
         (mod, iter_) = tview.get_selection().get_selected()
 
         # Test if a song is selected

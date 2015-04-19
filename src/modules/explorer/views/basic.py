@@ -48,8 +48,8 @@ class BasicView(object):
         self.userconf = userconf
 
         # Show widget
-        self.glade_file.get_widget('vbox2').show()
-        self.glade_file.get_widget('scrolledwindow7').show()
+        self.glade_file.get_object('vbox2').show()
+        self.glade_file.get_object('scrolledwindow7').show()
 
         if BasicView.ref2 is None: 
             BasicView.ref2 = 42 
@@ -67,7 +67,7 @@ class BasicView(object):
         column.pack_start(render_text, expand=True)
         column.add_attribute(render_text, 'markup', 1)
 
-        tview = self.glade_file.get_widget('treeview7')
+        tview = self.glade_file.get_object('treeview7')
         tview.set_model(treestore)
         tview.append_column(column)
         tview.connect('row-activated', self.add_to_playlist)
@@ -76,10 +76,10 @@ class BasicView(object):
         self.reload_database()
 
     def reload_database(self, force_scan=False):
-        tview = self.glade_file.get_widget('treeview7')
+        tview = self.glade_file.get_object('treeview7')
         treestore = tview.get_model()
 
-        pbar = self.glade_file.get_widget('progressbar1')
+        pbar = self.glade_file.get_object('progressbar1')
         pbar.set_text(_('Opening folder…'))
         pbar.show()
 

@@ -33,18 +33,18 @@ class EditSong(object):
 
         self.widgets = glade_XML(join(getcwd(), 'modules', 'explorer',
                        'editsongwindow.glade'), 'window1', domain='bluemindo')
-        self.window = self.widgets.get_widget('window1')
+        self.window = self.widgets.get_object('window1')
 
-        lbl_title = self.widgets.get_widget('label1')
+        lbl_title = self.widgets.get_object('label1')
         replace = (markup_escape_text(song[0]), markup_escape_text(song[1]))
         lbl_title.set_markup('<b>Edit %s - %s</b>' % replace)
         self.window.set_title('Edit %s - %s' % replace)
 
-        entry_title = self.widgets.get_widget('entry1')
-        entry_artist = self.widgets.get_widget('entry2')
-        entry_album = self.widgets.get_widget('entry3')
-        entry_comment = self.widgets.get_widget('entry6')
-        entry_genre = self.widgets.get_widget('entry5')
+        entry_title = self.widgets.get_object('entry1')
+        entry_artist = self.widgets.get_object('entry2')
+        entry_album = self.widgets.get_object('entry3')
+        entry_comment = self.widgets.get_object('entry6')
+        entry_genre = self.widgets.get_object('entry5')
 
         entry_title.set_text(song[0])
         entry_artist.set_text(song[1])
@@ -52,14 +52,14 @@ class EditSong(object):
         entry_comment.set_text(song[3])
         entry_genre.set_text(song[4])
 
-        spin_track = self.widgets.get_widget('spinbutton1')
-        spin_year = self.widgets.get_widget('spinbutton2')
+        spin_track = self.widgets.get_object('spinbutton1')
+        spin_year = self.widgets.get_object('spinbutton2')
 
         spin_track.set_value(float(song[6]))
         spin_year.set_value(float(song[5]))
 
-        button_cancel = self.widgets.get_widget('button-cancel')
-        button_validate = self.widgets.get_widget('button-validate')
+        button_cancel = self.widgets.get_object('button-cancel')
+        button_validate = self.widgets.get_object('button-validate')
 
         button_cancel.connect('clicked', self.cancel)
         button_validate.connect('clicked', self.validate)
@@ -73,13 +73,13 @@ class EditSong(object):
         """Write the new datas on the file."""
         filename = self.song_to_edit[8]
 
-        entry_title = self.widgets.get_widget('entry1')
-        entry_artist = self.widgets.get_widget('entry2')
-        entry_album = self.widgets.get_widget('entry3')
-        entry_comment = self.widgets.get_widget('entry6')
-        entry_genre = self.widgets.get_widget('entry5')
-        spin_track = self.widgets.get_widget('spinbutton1')
-        spin_year = self.widgets.get_widget('spinbutton2')
+        entry_title = self.widgets.get_object('entry1')
+        entry_artist = self.widgets.get_object('entry2')
+        entry_album = self.widgets.get_object('entry3')
+        entry_comment = self.widgets.get_object('entry6')
+        entry_genre = self.widgets.get_object('entry5')
+        spin_track = self.widgets.get_object('spinbutton1')
+        spin_year = self.widgets.get_object('spinbutton2')
 
         title = str(entry_title.get_text())
         artist = str(entry_artist.get_text())

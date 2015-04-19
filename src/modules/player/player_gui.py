@@ -48,7 +48,7 @@ class PlayerGUI:
 
         # Minimize
         if not config['startminimized']:
-            self.glade_file.get_widget('window1').show()
+            self.glade_file.get_object('window1').show()
 
         # GStreamer
         self.gst = GStreamer()
@@ -60,28 +60,28 @@ class PlayerGUI:
         if config['gstplayback'] == 'gapless':
             self.gst.player.connect('about-to-finish', self.song_nearly_ended)
 
-        self.glade_file.get_widget('hscale1').set_sensitive(False)
-        self.repeat = self.glade_file.get_widget('tool-repeat')
+        self.glade_file.get_object('hscale1').set_sensitive(False)
+        self.repeat = self.glade_file.get_object('tool-repeat')
 
         # VolumeManagement
         volume = VolumeManagement(self.glade_file)
         volume.change_volume(volume.volume)
 
         datadir = self.functions.datadir
-        album_cover = self.glade_file.get_widget('image1')
+        album_cover = self.glade_file.get_object('image1')
         self.current_file = [join(datadir, 'image', 'logo_head_big.png'), None]
         self.image_set(album_cover, join(datadir, 'image',
                                                   'logo_head_big.png'), 85)
 
-        alb_btn = self.glade_file.get_widget('button1')
+        alb_btn = self.glade_file.get_object('button1')
         alb_btn.connect('clicked', self.on_album_clicked)
         alb_btn.connect('enter', self.on_album_enter)
         alb_btn.connect('leave', self.on_album_leave)
 
-        self.glade_file.get_widget('label2').set_alignment(0, 0.5)
-        self.glade_file.get_widget('label3').set_alignment(0, 0.5)
-        self.glade_file.get_widget('toolbutton1').set_expand(True)
-        self.glade_file.get_widget('hscale1').connect('change-value',
+        self.glade_file.get_object('label2').set_alignment(0, 0.5)
+        self.glade_file.get_object('label3').set_alignment(0, 0.5)
+        self.glade_file.get_object('toolbutton1').set_expand(True)
+        self.glade_file.get_object('hscale1').connect('change-value',
                                                       self.on_change_value)
 
     def reload_config(self, newconf):
@@ -140,7 +140,7 @@ class PlayerGUI:
                         remove(_file)
 
                     copyfile(file_, _file)
-                    self.image_set(self.glade_file.get_widget('image1'),
+                    self.image_set(self.glade_file.get_object('image1'),
                                    _file, 90)
 
             file_selector.destroy()
@@ -154,12 +154,12 @@ class PlayerGUI:
                 except AttributeError:
                     pass
 
-                img = self.glade_file.get_widget('image1')
+                img = self.glade_file.get_object('image1')
                 pixbuf = img.get_pixbuf()
 
                 widg = glade_XML(join(self.functions.datadir,
                                  'glade', 'albumpreview.glade'))
-                main_window = widg.get_widget('window1')
+                main_window = widg.get_object('window1')
                 self.new_album_state = main_window
 
                 # Position
@@ -171,7 +171,7 @@ class PlayerGUI:
                 main_window.show()
 
                 # Change image from pixbuf
-                pimg = widg.get_widget('image1')
+                pimg = widg.get_object('image1')
                 pixbuf = pixbuf_new_from_file(self.current_file[0])
                 pixbuf = pixbuf.scale_simple(285, 285, INTERP_BILINEAR)
                 pimg.set_from_pixbuf(pixbuf)
@@ -197,8 +197,8 @@ class PlayerGUI:
         self.gst.stop()
         extensions = self.config['__extensions']
 
-        tree_pls = self.glade_file.get_widget('treeview2')
-        text_lyr = self.glade_file.get_widget('textview1')
+        tree_pls = self.glade_file.get_object('treeview2')
+        text_lyr = self.glade_file.get_object('textview1')
         if tree_pls.flags() & MAPPED or text_lyr.flags() & MAPPED:
             model = tree_pls.get_model()
         else:
@@ -240,19 +240,19 @@ class PlayerGUI:
         self.gst.stop()
 
         # Update GUI
-        self.glade_file.get_widget('hscale1').set_sensitive(False)
-        self.glade_file.get_widget('hscale1').set_value(0)
-        self.glade_file.get_widget('tool-play').set_stock_id(STOCK_MEDIA_PLAY)
-        self.glade_file.get_widget('hscale1').set_value(0)
-        self.glade_file.get_widget('label1').set_text('')
-        self.glade_file.get_widget('label2').set_text('')
-        self.glade_file.get_widget('label3').set_text('')
-        self.glade_file.get_widget('label5').set_text('')
-        self.glade_file.get_widget('label6').set_text('')
+        self.glade_file.get_object('hscale1').set_sensitive(False)
+        self.glade_file.get_object('hscale1').set_value(0)
+        self.glade_file.get_object('tool-play').set_stock_id(STOCK_MEDIA_PLAY)
+        self.glade_file.get_object('hscale1').set_value(0)
+        self.glade_file.get_object('label1').set_text('')
+        self.glade_file.get_object('label2').set_text('')
+        self.glade_file.get_object('label3').set_text('')
+        self.glade_file.get_object('label5').set_text('')
+        self.glade_file.get_object('label6').set_text('')
 
         # Delete the album art
         datadir = self.functions.datadir
-        album_cover = self.glade_file.get_widget('image1')
+        album_cover = self.glade_file.get_object('image1')
         self.current_file = [join(datadir, 'image', 'logo_head_big.png'), None]
         self.image_set(album_cover, join(datadir, 'image',
                                                   'logo_head_big.png'), 85)
@@ -260,8 +260,8 @@ class PlayerGUI:
         # Delete the content of the current playing file
         self.current_playing_file('')
 
-        tree_pls = self.glade_file.get_widget('treeview2')
-        text_lyr = self.glade_file.get_widget('textview1')
+        tree_pls = self.glade_file.get_object('treeview2')
+        text_lyr = self.glade_file.get_object('textview1')
         if tree_pls.flags() & MAPPED or text_lyr.flags() & MAPPED:
             model = tree_pls.get_model()
         else:
@@ -293,8 +293,8 @@ class PlayerGUI:
         sta = self.gst.getstatus()
         extensions = self.config['__extensions']
 
-        tree_pls = self.glade_file.get_widget('treeview2')
-        text_lyr = self.glade_file.get_widget('textview1')
+        tree_pls = self.glade_file.get_object('treeview2')
+        text_lyr = self.glade_file.get_object('textview1')
         if tree_pls.flags() & MAPPED or text_lyr.flags() & MAPPED:
             model = tree_pls.get_model()
         else:
@@ -310,7 +310,7 @@ class PlayerGUI:
             extensions.load_event('OnPlayPressedWithoutQueue')
 
         # Play button
-        tplay = self.glade_file.get_widget('tool-play')
+        tplay = self.glade_file.get_object('tool-play')
         if self.gst.getstatus() == 'PAUSED':
             tplay.set_stock_id(STOCK_MEDIA_PLAY)
         else:
@@ -323,8 +323,8 @@ class PlayerGUI:
             self.gst.stop()
         extensions = self.config['__extensions']
 
-        tree_pls = self.glade_file.get_widget('treeview2')
-        text_lyr = self.glade_file.get_widget('textview1')
+        tree_pls = self.glade_file.get_object('treeview2')
+        text_lyr = self.glade_file.get_object('textview1')
         if tree_pls.flags() & MAPPED or text_lyr.flags() & MAPPED:
             model = tree_pls.get_model()
         else:
@@ -381,21 +381,21 @@ class PlayerGUI:
             self.statistics.set_stats_for_album(album, None)
 
         # Update GUI
-        self.glade_file.get_widget('hscale1').set_sensitive(True)
-        self.glade_file.get_widget('toolbar2').set_sensitive(True)
-        self.glade_file.get_widget('label1').set_markup(
+        self.glade_file.get_object('hscale1').set_sensitive(True)
+        self.glade_file.get_object('toolbar2').set_sensitive(True)
+        self.glade_file.get_object('label1').set_markup(
                                    '<b>%s</b>' % markup_escape_text(title))
-        self.glade_file.get_widget('label2').set_markup(
+        self.glade_file.get_object('label2').set_markup(
                                    '<i>%s</i>' % markup_escape_text(artist))
-        self.glade_file.get_widget('label3').set_text(album)
-        self.glade_file.get_widget('label5').set_text('00:00')
-        self.glade_file.get_widget('label6').set_text(' - ' + length)
+        self.glade_file.get_object('label3').set_text(album)
+        self.glade_file.get_object('label5').set_text('00:00')
+        self.glade_file.get_object('label6').set_text(' - ' + length)
 
         # Scale
-        self.glade_file.get_widget('hscale1').set_range(0, float(song[7]))
+        self.glade_file.get_object('hscale1').set_range(0, float(song[7]))
 
         # Play button
-        tplay = self.glade_file.get_widget('tool-play')
+        tplay = self.glade_file.get_object('tool-play')
         if self.gst.getstatus() == 'PAUSED':
             tplay.set_stock_id(STOCK_MEDIA_PLAY)
         else:
@@ -410,11 +410,11 @@ class PlayerGUI:
 
         # Window title
         if self.config['title']:
-            self.glade_file.get_widget('window1').set_title('Bluemindo '
+            self.glade_file.get_object('window1').set_title('Bluemindo '
                                                             '[ %s - %s ]'
                                                             % (title, artist))
         else:
-            self.glade_file.get_widget('window1').set_title('Bluemindo')
+            self.glade_file.get_object('window1').set_title('Bluemindo')
 
         # Set album image
         filename = join(self.config['__data-dir'], 'covers',
@@ -423,13 +423,13 @@ class PlayerGUI:
             datadir = self.functions.datadir
             filename = join(datadir, 'image', 'logo_head_big.png')
 
-        album_cover = self.glade_file.get_widget('image1')
+        album_cover = self.glade_file.get_object('image1')
         self.current_file = [filename, (artist, album)]
         self.image_set(album_cover, filename, 85)
 
         # Bold
-        tree_pls = self.glade_file.get_widget('treeview2')
-        text_lyr = self.glade_file.get_widget('textview1')
+        tree_pls = self.glade_file.get_object('treeview2')
+        text_lyr = self.glade_file.get_object('textview1')
         if tree_pls.flags() & MAPPED or text_lyr.flags() & MAPPED:
             model = tree_pls.get_model()
         else:
@@ -478,16 +478,16 @@ class PlayerGUI:
         (title, url) = radio
 
         # Update GUI
-        self.glade_file.get_widget('tool-play').set_stock_id(STOCK_MEDIA_PAUSE)
-        self.glade_file.get_widget('toolbar2').set_sensitive(False)
-        self.glade_file.get_widget('hscale1').set_value(0)
-        self.glade_file.get_widget('label2').set_text('')
-        self.glade_file.get_widget('label3').set_text('')
-        self.glade_file.get_widget('label5').set_text('')
-        self.glade_file.get_widget('label6').set_text('')
-        self.glade_file.get_widget('label1').set_markup(
+        self.glade_file.get_object('tool-play').set_stock_id(STOCK_MEDIA_PAUSE)
+        self.glade_file.get_object('toolbar2').set_sensitive(False)
+        self.glade_file.get_object('hscale1').set_value(0)
+        self.glade_file.get_object('label2').set_text('')
+        self.glade_file.get_object('label3').set_text('')
+        self.glade_file.get_object('label5').set_text('')
+        self.glade_file.get_object('label6').set_text('')
+        self.glade_file.get_object('label1').set_markup(
                                    '<b>%s</b>' % markup_escape_text(title))
-        self.glade_file.get_widget('label2').set_markup(
+        self.glade_file.get_object('label2').set_markup(
                               '<i>%s</i>' % markup_escape_text(_('Webradios')))
 
         self.gst.playpause(url)
@@ -501,8 +501,8 @@ class PlayerGUI:
     def scale_timer(self):
         # This function updates the seek bar
         try:
-            label = self.glade_file.get_widget('label5')
-            hscale = self.glade_file.get_widget('hscale1')
+            label = self.glade_file.get_object('label5')
+            hscale = self.glade_file.get_object('hscale1')
             pos = self.gst.getposition()
             position = int(self.gst.getposition() / 1000000000)
             label.set_text(self.functions.human_length(position))

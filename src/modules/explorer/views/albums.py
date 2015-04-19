@@ -24,7 +24,7 @@ from gtk.gdk import (Pixbuf as gPixbuf, threads_enter, threads_leave,
 from gtk import(STOCK_DIRECTORY, STOCK_CDROM, STOCK_FILE, TreeStore,
                 CellRendererText, TreeViewColumn, CellRendererPixbuf,
                 ICON_SIZE_MENU, ListStore)
-from gtk.glade import XML as glade_XML
+from gtk import Builder as gtk_builder
 from os.path import join, isfile
 
 from common.functions import Functions
@@ -56,32 +56,32 @@ class AlbumsView(object):
         self.functions = Functions()
 
         # Show widget
-        self.glade_file.get_widget('vbox2').show()
-        self.glade_file.get_widget('vbox11').show()
+        self.glade_file.get_object('vbox2').show()
+        self.glade_file.get_object('vbox11').show()
 
         if AlbumsView.ref2 is None: 
             AlbumsView.ref2 = 42 
             self.launch()
 
     def launch(self):
-        self.glade_file.get_widget('checkbutton1').set_active(True)
+        self.glade_file.get_object('checkbutton1').set_active(True)
 
         def click(widget):
             self.reload_database()
-        self.glade_file.get_widget('checkbutton1').connect('clicked', click)
+        self.glade_file.get_object('checkbutton1').connect('clicked', click)
 
         def clear_filter(widget):
-            self.glade_file.get_widget('entry5').set_text('')
-        self.glade_file.get_widget('button6').connect('clicked', clear_filter)
+            self.glade_file.get_object('entry5').set_text('')
+        self.glade_file.get_object('button6').connect('clicked', clear_filter)
 
-        self.glade_file.get_widget('entry5').connect('changed', self.filter_)
+        self.glade_file.get_object('entry5').connect('changed', self.filter_)
 
         # Add albums
         self.filter_widgets = []
         self.reload_database()
 
     def reload_database(self, force_scan=False):
-        pbar = self.glade_file.get_widget('progressbar1')
+        pbar = self.glade_file.get_object('progressbar1')
         pbar.set_text(_('Opening folder…'))
         pbar.show()
 
@@ -102,9 +102,9 @@ class AlbumsView(object):
         """This function is called at the start-up and add artists."""
         threads_enter()
 
-        self.glade_file.get_widget('checkbutton1').set_sensitive(False)
-        self.glade_file.get_widget('entry5').set_sensitive(False)
-        self.glade_file.get_widget('button6').set_sensitive(False)
+        self.glade_file.get_object('checkbutton1').set_sensitive(False)
+        self.glade_file.get_object('entry5').set_sensitive(False)
+        self.glade_file.get_object('button6').set_sensitive(False)
 
         # Call database
         musicdb = MusicDatabase(self.config, pbar)
@@ -121,7 +121,7 @@ class AlbumsView(object):
         self.continue_to_pulse = False
 
         pbar.set_text(_('Loading artists…'))
-        group_artists = self.glade_file.get_widget('checkbutton1').get_active()
+        group_artists = self.glade_file.get_object('checkbutton1').get_active()
 
         self.albums_tree = []
         album_names = []
@@ -158,14 +158,16 @@ class AlbumsView(object):
 
     def show_albums(self):
         # Delete all buttons
-        container = self.glade_file.get_widget('vbuttonbox1')
+        container = self.glade_file.get_object('vbuttonbox1')
         for wdg in container:
             idle_add(container.remove, wdg)
 
         for alb in self.albums_tree:
+            xml = gtk_builder()
+            xml.add_from_file(xmlfile)
             widgets = glade_XML(join(self.functions.datadir, 'glade',
                       'mainwindow.glade'), 'button5', domain='bluemindo')
-            button = widgets.get_widget('button5')
+            button = widgets.get_object('button5')
 
             album_ = markup_escape_text(unicode(alb['album']))
 
@@ -193,10 +195,10 @@ class AlbumsView(object):
 
             scaled_icon = icon.scale_simple(24, 24, INTERP_BILINEAR)
 
-            idle_add(widgets.get_widget('image6').set_from_pixbuf, scaled_icon)
-            idle_add(widgets.get_widget('label18').set_markup, '%s<b>%s</b>%s'
+            idle_add(widgets.get_object('image6').set_from_pixbuf, scaled_icon)
+            idle_add(widgets.get_object('label18').set_markup, '%s<b>%s</b>%s'
                      % ('<span size="small">', album_, '</span>'))
-            idle_add(widgets.get_widget('label19').set_markup, '%s<i>%s</i>%s'
+            idle_add(widgets.get_object('label19').set_markup, '%s<i>%s</i>%s'
                      % ('<span size="small">', artist, '</span>'))
 
             idle_add(button.show_all)
@@ -205,12 +207,12 @@ class AlbumsView(object):
             self.filter_widgets.append([button, album_, alb['artist']])
             button.connect('clicked', self.click_album)
 
-        idle_add(self.filter_, self.glade_file.get_widget('entry5'))
+        idle_add(self.filter_, self.glade_file.get_object('entry5'))
 
-        idle_add(self.glade_file.get_widget('checkbutton1').set_sensitive, True)
-        idle_add(self.glade_file.get_widget('button6').set_sensitive, True)
-        idle_add(self.glade_file.get_widget('entry5').set_sensitive, True)
-        idle_add(self.glade_file.get_widget('entry5').grab_focus)
+        idle_add(self.glade_file.get_object('checkbutton1').set_sensitive, True)
+        idle_add(self.glade_file.get_object('button6').set_sensitive, True)
+        idle_add(self.glade_file.get_object('entry5').set_sensitive, True)
+        idle_add(self.glade_file.get_object('entry5').grab_focus)
 
     def filter_(self, widget):
         text = widget.get_text().upper()
@@ -229,7 +231,7 @@ class AlbumsView(object):
                 
                 break
 
-        group_artists = self.glade_file.get_widget('checkbutton1').get_active()
+        group_artists = self.glade_file.get_object('checkbutton1').get_active()
         songs = []
 
         if group_artists:

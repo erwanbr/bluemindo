@@ -46,7 +46,7 @@ class LightweightView(object):
         self.reload_database()
 
     def reload_database(self, force_scan=False):
-        pbar = self.glade_file.get_widget('progressbar1')
+        pbar = self.glade_file.get_object('progressbar1')
         pbar.set_text(_('Opening folder…'))
         pbar.show()
 

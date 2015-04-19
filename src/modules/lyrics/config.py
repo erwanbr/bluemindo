@@ -15,7 +15,7 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
-from gtk.glade import XML as glade_XML
+from gtk import Builder as gtk_builder
 from ConfigParser import ConfigParser, DuplicateSectionError
 from os.path import join
 from os import getcwd
@@ -29,8 +29,8 @@ class Config:
 
     def save_config(self, name):
         if name == self.module['name']:
-            check_active = self.conf_widgets.get_widget('checkbutton1')
-            combo_server = self.conf_widgets.get_widget('combobox1')
+            check_active = self.conf_widgets.get_object('checkbutton1')
+            combo_server = self.conf_widgets.get_object('combobox1')
 
             active = check_active.get_active()
             server = combo_server.get_model()[combo_server.get_active()][0]
@@ -56,11 +56,14 @@ class Config:
             # configuration one
             config = self.get_configuration()
 
-            self.conf_widgets = glade_XML(join(getcwd(), 'modules',
-                                          'lyrics', 'configuration.glade'),
-                                          'vbox1', domain='bluemindo')
+            self.conf_widgets = gtk_builder()
+            self.conf_widgets.add_objects_from_file(join(getcwd(),
+                                                 'modules',
+                                                 'lyrics',
+                                                 'configuration.glade'),
+                                                 ['vbox1'])
 
-            hbox = widgets.get_widget('hbox1')
+            hbox = widgets.get_object('hbox1')
 
             try:
                 kids = hbox.get_children()
@@ -68,13 +71,13 @@ class Config:
             except:
                 pass
 
-            hbox.add(self.conf_widgets.get_widget('vbox1'))
+            hbox.add(self.conf_widgets.get_object('vbox1'))
 
-            check_popup = self.conf_widgets.get_widget('checkbutton1')
+            check_popup = self.conf_widgets.get_object('checkbutton1')
             if config['active']:
                 check_popup.set_active(True)
 
-            combo = self.conf_widgets.get_widget('combobox1')
+            combo = self.conf_widgets.get_object('combobox1')
             if config['server'] == 'lyricwiki.org':
                 combo.set_active(0)
             elif config['server'] == 'lyrc.com.ar':

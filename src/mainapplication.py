@@ -143,6 +143,13 @@ class MPRIS(dbusobj):
 
         self.playing = 'Stopped'
         self.song = None
+        self.widgets = None
+
+        def update_data(song):
+            self.song = song
+
+            self.launch_dbus_signal(INTERFACE_P_NAME, ['PlaybackStatus',
+                                                       'Metadata'])
 
         def play_pressed():
             if self.playing == 'Playing':
@@ -164,17 +171,18 @@ class MPRIS(dbusobj):
 
             self.launch_dbus_signal(INTERFACE_P_NAME, ['PlaybackStatus'])
 
-        def update_data(song):
-            self.song = song
+        def bluemindo_started(widgets):
+            self.widgets = widgets
 
-            self.launch_dbus_signal(INTERFACE_P_NAME, ['PlaybackStatus',
-                                                       'Metadata'])
+            self.launch_dbus_signal(INTERFACE_P_NAME, ['PlaybackStatus'])
+            self.launch_dbus_signal(INTERFACE_NAME, ['CanRaise', 'CanQuit'])
 
         extensions.connect('OnPlayNewSong', update_data)
         extensions.connect('OnPlayPressed', play_pressed)
         extensions.connect('OnStopPressed', stop_pressed)
         extensions.connect('OnPreviousPressed', prevnext_pressed)
         extensions.connect('OnNextPressed', prevnext_pressed)
+        extensions.connect('OnBluemindoStarted', bluemindo_started)
 
     # Properties methods
 
@@ -186,13 +194,14 @@ class MPRIS(dbusobj):
     def GetAll(self, interface):
         props = {}
         for prop in self.properties:
-            props[prop] = getattr(self, prop)
+            if prop != 'Metadata':
+                props[prop] = getattr(self, prop)
 
-        return props
+        return dbus_dict(props, signature='sv', variant_level=1)
 
     @dbus_method(PROPERTIES_IFACE, in_signature='ssv')
     def Set(self, interface, prop, value):
-        print interface, prop, value
+        pass #print interface, prop, value
 
     # Properties signals
 
@@ -204,7 +213,6 @@ class MPRIS(dbusobj):
         props = {}
         for prop in _props:
             props[prop] = getattr(self, prop)
-        print props
 
         self.PropertiesChanged(interface, props, [])
 
@@ -214,13 +222,21 @@ class MPRIS(dbusobj):
     def Identity(self):
         return 'Bluemindo'
 
+    @dbus_method(INTERFACE_NAME, out_signature="s")
+    def DesktopEntry(self):
+        return 'bluemindo'
+
     @dbus_method(INTERFACE_NAME)
     def Quit(self):
         idle_add(self.bluemindo.classes[0].on_menu_quit, 'socket')
 
     @dbus_method(INTERFACE_NAME)
     def Raise(self):
-        print 'NotImplemented… yet!'
+        if self.widgets is not None:
+            window = self.widgets.get_object('window1')
+            window.show()
+            functions.open_bluemindo(window)
+            window.deiconify()
 
     @dbus_method(INTERFACE_NAME, out_signature="(qq)")
     def MprisVersion(self):
@@ -266,9 +282,9 @@ class MPRIS(dbusobj):
 
     @property
     def Metadata(self):
-        metadata = {}
-
         if self.song is not None:
+            metadata = {}
+
             (title, artist, album, comment, genre,
             year, track, length, _file) = self.song
 

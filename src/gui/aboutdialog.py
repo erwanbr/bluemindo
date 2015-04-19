@@ -16,7 +16,7 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 from webbrowser import open as open_
-from gtk.glade import XML as glade_XML
+from gtk import Builder as gtk_builder
 from gtk import about_dialog_set_url_hook
 from gtk.gdk import pixbuf_new_from_file
 
@@ -26,9 +26,11 @@ functions = Functions()
 class AboutDialog:
     def __init__(self):
         about_dialog_set_url_hook(self.on_aboutdialog_link, None)
-        xml = glade_XML(functions.datadir + '/glade/aboutdialog.glade',
-                                            'aboutdialog1', domain='bluemindo')
-        aboutdialog = xml.get_widget('aboutdialog1')
+        xmlfile = functions.datadir + '/glade/aboutdialog.glade'
+        xml = gtk_builder()
+        xml.add_from_file(xmlfile)
+
+        aboutdialog = xml.get_object('aboutdialog1')
         bluemindologo = pixbuf_new_from_file(
                         functions.datadir + '/image/bluemindo.png')
         aboutdialog.set_logo(bluemindologo)

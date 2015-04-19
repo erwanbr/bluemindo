@@ -44,7 +44,7 @@ class Trayicon:
         """This function starts the module."""
 
         def start_bluemindo(glade):
-            self.window = glade.get_widget('window1')
+            self.window = glade.get_object('window1')
             default = join(functions.datadir, 'image', 'logo_head_small.png')
 
             if trayicon_type == 'egg':
@@ -117,13 +117,13 @@ class Trayicon:
         # Right button: context menu
         wdg = glade_XML(join(getcwd(), 'modules', 'trayicon',
                  'traycontext.glade'), 'menu1', domain='bluemindo')
-        wdg.get_widget('menu1').popup(None, None, None, button, activate_time)
+        wdg.get_object('menu1').popup(None, None, None, button, activate_time)
 
-        wdg.get_widget('tray-bluemindo').connect('activate', tray_window)
-        wdg.get_widget('tray-quit').connect('activate', tray_quit)
-        wdg.get_widget('menu-play').connect('activate', tray_play)
-        wdg.get_widget('menu-previous').connect('activate', tray_previous)
-        wdg.get_widget('menu-next').connect('activate', tray_next)
+        wdg.get_object('tray-bluemindo').connect('activate', tray_window)
+        wdg.get_object('tray-quit').connect('activate', tray_quit)
+        wdg.get_object('menu-play').connect('activate', tray_play)
+        wdg.get_object('menu-previous').connect('activate', tray_previous)
+        wdg.get_object('menu-next').connect('activate', tray_next)
 
     def on_clicked(self, widget, event):
         if event.button == 1:

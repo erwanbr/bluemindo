@@ -16,7 +16,7 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 from gettext import gettext as _
-from gtk.glade import XML as glade_XML
+from gtk import Builder as gtk_builder
 from ConfigParser import ConfigParser, DuplicateSectionError
 from base64 import b64encode, b64decode
 from os.path import join
@@ -30,8 +30,8 @@ class Config:
 
     def save_config(self, name):
         if name == self.plugin['name']:
-            entry_username = self.conf_widgets.get_widget('entry1')
-            entry_password =self.conf_widgets.get_widget('entry2')
+            entry_username = self.conf_widgets.get_object('entry1')
+            entry_password =self.conf_widgets.get_object('entry2')
 
             username = entry_username.get_text()
             password = b64encode(entry_password.get_text())
@@ -56,11 +56,14 @@ class Config:
             # configuration one
             config = self.get_configuration()
 
-            self.conf_widgets = glade_XML(join(getcwd(), 'plugins',
-                                'jabber', 'configuration.glade'),
-                                'vbox1', domain='bluemindo')
+            self.conf_widgets = gtk_builder()
+            self.conf_widgets.add_objects_from_file(join(getcwd(),
+                                                 'plugins',
+                                                 'jabber',
+                                                 'configuration.glade'),
+                                                 ['vbox1'])
 
-            hbox = widgets.get_widget('hbox2')
+            hbox = widgets.get_object('hbox2')
 
             try:
                 kids = hbox.get_children()
@@ -68,10 +71,10 @@ class Config:
             except:
                 pass
 
-            hbox.add(self.conf_widgets.get_widget('vbox1'))
+            hbox.add(self.conf_widgets.get_object('vbox1'))
 
-            entry_username = self.conf_widgets.get_widget('entry1')
-            entry_password =self.conf_widgets.get_widget('entry2')
+            entry_username = self.conf_widgets.get_object('entry1')
+            entry_password =self.conf_widgets.get_object('entry2')
 
             entry_username.set_text(config['username'])
             entry_password.set_text(b64decode(config['password']))

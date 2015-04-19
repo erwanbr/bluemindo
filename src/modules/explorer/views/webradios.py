@@ -51,9 +51,9 @@ class WebradiosView(object):
 
         # This playlist will not be used
         playlist = Playlist(glade_file, config, userconf)
-        glade_file.get_widget('vpaned1').hide()
-        glade_file.get_widget('scrolledwindow3').hide()
-        glade_file.get_widget('toolbar4').hide()
+        glade_file.get_object('vpaned1').hide()
+        glade_file.get_object('scrolledwindow3').hide()
+        glade_file.get_object('toolbar4').hide()
 
         # Variables
         self.shoutcast = Shoutcast()
@@ -64,13 +64,13 @@ class WebradiosView(object):
         self.functions = Functions()
 
         # Show widgets
-        self.glade_file.get_widget('vbox2').show()
-        self.glade_file.get_widget('scrolledwindow10').show()
-        self.glade_file.get_widget('scrolledwindow11').show()
-        self.glade_file.get_widget('toolbar6').show()
-        self.glade_file.get_widget('tool-radios-add').hide()
-        self.glade_file.get_widget('tool-radios-delete').hide()
-        self.glade_file.get_widget('tool-radios-refresh').hide()
+        self.glade_file.get_object('vbox2').show()
+        self.glade_file.get_object('scrolledwindow10').show()
+        self.glade_file.get_object('scrolledwindow11').show()
+        self.glade_file.get_object('toolbar6').show()
+        self.glade_file.get_object('tool-radios-add').hide()
+        self.glade_file.get_object('tool-radios-delete').hide()
+        self.glade_file.get_object('tool-radios-refresh').hide()
 
         if WebradiosView.ref2 is None: 
             WebradiosView.ref2 = 42 
@@ -83,7 +83,7 @@ class WebradiosView(object):
         self.parent.loading_finished('webradios')
 
         # Start GUI
-        tview = self.glade_file.get_widget('treeview8')
+        tview = self.glade_file.get_object('treeview8')
         tview.connect('row-activated', self.load_radios_category)
         treestore = TreeStore(gPixbuf, str, str)
         tview.set_model(treestore)
@@ -107,7 +107,7 @@ class WebradiosView(object):
         it_web = treestore.append(None, (logo, web_title, 'web'))
 
         # Add categories
-        pbar = self.glade_file.get_widget('progressbar1')
+        pbar = self.glade_file.get_object('progressbar1')
         pbar.set_text(_('Downloading…'))
         pbar.show()
 
@@ -119,7 +119,7 @@ class WebradiosView(object):
         thread.start()
 
         # Radios tree
-        tview = self.glade_file.get_widget('treeview9')
+        tview = self.glade_file.get_object('treeview9')
         tview.connect('row-activated', self.launch_radio)
         width = tview.get_allocation().width
         self.r_tstore = ListStore(str, str, int, str)
@@ -144,10 +144,10 @@ class WebradiosView(object):
         tview.append_column(column)
 
         # GTK signals
-        entry_vi = self.glade_file.get_widget('entry2')
-        tool_add = self.glade_file.get_widget('tool-radios-add')
-        tool_del = self.glade_file.get_widget('tool-radios-delete')
-        tool_ref = self.glade_file.get_widget('tool-radios-refresh')
+        entry_vi = self.glade_file.get_object('entry2')
+        tool_add = self.glade_file.get_object('tool-radios-add')
+        tool_del = self.glade_file.get_object('tool-radios-delete')
+        tool_ref = self.glade_file.get_object('tool-radios-refresh')
 
         entry_vi.connect('key-release-event', self.radios_filter,
                                               self.r_tstore_f)
@@ -160,12 +160,12 @@ class WebradiosView(object):
         txt = '<span size="small">%s</span>'
         newwin = glade_XML(join(self.functions.datadir, 'glade',
                            'mainwindow.glade'), 'dialog1', domain='bluemindo')
-        new_win = newwin.get_widget('dialog1')
+        new_win = newwin.get_object('dialog1')
         new_win.resize(200, 150)
         response = new_win.run()
 
-        title = newwin.get_widget('entry3').get_text()
-        url = newwin.get_widget('entry4').get_text()
+        title = newwin.get_object('entry3').get_text()
+        url = newwin.get_object('entry4').get_text()
         if response and title != '' and url != '':
             sql = SQLite()
             sql.execute('insert into radios (name, url) '
@@ -183,7 +183,7 @@ class WebradiosView(object):
 
     def delete_a_radio(self, widget):
         """This function deletes a bookmark radio."""
-        tview = self.glade_file.get_widget('treeview9')
+        tview = self.glade_file.get_object('treeview9')
         tstore = tview.get_model()
         (mod, iter_) = tview.get_selection().get_selected()
 
@@ -205,11 +205,11 @@ class WebradiosView(object):
         if isfile(catfile):
             remove(catfile)
 
-        pbar = self.glade_file.get_widget('progressbar1')
+        pbar = self.glade_file.get_object('progressbar1')
         pbar.set_text(_('Downloading…'))
         pbar.show()
 
-        tview = self.glade_file.get_widget('treeview9')
+        tview = self.glade_file.get_object('treeview9')
         treestore = tview.get_model()
 
         thread = Thread(group=None, target=self.add_radios,
@@ -255,9 +255,9 @@ class WebradiosView(object):
 
         if not iter_has_depth and val == 'fav':
             # GUI update
-            self.glade_file.get_widget('tool-radios-add').show()
-            self.glade_file.get_widget('tool-radios-delete').show()
-            self.glade_file.get_widget('tool-radios-refresh').hide()
+            self.glade_file.get_object('tool-radios-add').show()
+            self.glade_file.get_object('tool-radios-delete').show()
+            self.glade_file.get_object('tool-radios-refresh').hide()
             self.r_tstore.clear()
 
             sql = SQLite()
@@ -276,16 +276,16 @@ class WebradiosView(object):
         else:
             self.current_category = val
             # GUI update
-            self.glade_file.get_widget('tool-radios-add').hide()
-            self.glade_file.get_widget('tool-radios-delete').hide()
-            self.glade_file.get_widget('tool-radios-refresh').show()
+            self.glade_file.get_object('tool-radios-add').hide()
+            self.glade_file.get_object('tool-radios-delete').hide()
+            self.glade_file.get_object('tool-radios-refresh').show()
 
             # Add radios
-            pbar = self.glade_file.get_widget('progressbar1')
+            pbar = self.glade_file.get_object('progressbar1')
             pbar.set_text(_('Downloading…'))
             pbar.show()
 
-            tview = self.glade_file.get_widget('treeview9')
+            tview = self.glade_file.get_object('treeview9')
             treestore = tview.get_model()
 
             thread = Thread(group=None, target=self.add_radios,
@@ -362,7 +362,7 @@ class WebradiosView(object):
     def filter_visible_radios(self, model, iter_):
         """This function returns True if the row have to be shown."""
         if len(model) > 0:
-            search = self.glade_file.get_widget('entry2').get_text()
+            search = self.glade_file.get_object('entry2').get_text()
             searchin = model.get_value(iter_, 0)
             if search and searchin:
                 if search.upper() in searchin.upper():

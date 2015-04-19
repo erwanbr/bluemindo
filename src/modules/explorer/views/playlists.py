@@ -60,8 +60,8 @@ class PlaylistsView(object):
         self.musicdb = MusicDatabase(self.config, None)
 
         # Show widgets
-        self.glade_file.get_widget('vbox2').show()
-        self.glade_file.get_widget('frame4').show()
+        self.glade_file.get_object('vbox2').show()
+        self.glade_file.get_object('frame4').show()
 
         if PlaylistsView.ref2 is None: 
             PlaylistsView.ref2 = 42 
@@ -74,13 +74,13 @@ class PlaylistsView(object):
         self.parent.loading_finished('playlists')
 
         # Start GUI
-        label_automatic = self.glade_file.get_widget('label12')
-        label_saved = self.glade_file.get_widget('label13')
+        label_automatic = self.glade_file.get_object('label12')
+        label_saved = self.glade_file.get_object('label13')
         label_automatic.set_markup('<big><b>Automatic</b></big>')
         label_saved.set_markup('<big><b>Playlists</b></big>')
 
         treestore = ListStore(gPixbuf, gString, gString)
-        auto_tview = self.glade_file.get_widget('treeview5')
+        auto_tview = self.glade_file.get_object('treeview5')
         auto_tview.set_model(treestore)
         auto_tview.set_rules_hint(True)
 
@@ -103,7 +103,7 @@ class PlaylistsView(object):
         treestore.append((logo_r, _('Random 100 songs'), 'r100'))
 
         _treestore = ListStore(gString)
-        saved_tview = self.glade_file.get_widget('treeview6')
+        saved_tview = self.glade_file.get_object('treeview6')
         saved_tview.set_model(_treestore)
         saved_tview.set_rules_hint(True)
 
@@ -120,17 +120,17 @@ class PlaylistsView(object):
         auto_tview.get_selection().connect('changed', self.load_playlist, 'a')
         saved_tview.get_selection().connect('changed', self.load_playlist, 's')
 
-        tool_add = self.glade_file.get_widget('tool-playlists-add')
+        tool_add = self.glade_file.get_object('tool-playlists-add')
         tool_add.connect('clicked', self.add_playlist, _treestore)
 
-        tool_remove = self.glade_file.get_widget('tool-playlists-remove')
+        tool_remove = self.glade_file.get_object('tool-playlists-remove')
         tool_remove.connect('clicked', self.remove_playlist,
                                        _treestore, saved_tview)
 
-        tool_import = self.glade_file.get_widget('tool-playlists-import')
+        tool_import = self.glade_file.get_object('tool-playlists-import')
         tool_import.connect('clicked', self.import_playlist, _treestore)
 
-        tool_export = self.glade_file.get_widget('tool-playlists-export')
+        tool_export = self.glade_file.get_object('tool-playlists-export')
         tool_export.connect('clicked', self.export_playlist, saved_tview)
 
     def load_playlist(self, selection, pltype):
@@ -222,10 +222,10 @@ class PlaylistsView(object):
         """Create a new playlist."""
         newwin = glade_XML(join(self.functions.datadir, 'glade',
                  'playlistmenu.glade'), 'dialog1', domain='bluemindo')
-        new_win = newwin.get_widget('dialog1')
+        new_win = newwin.get_object('dialog1')
         response = new_win.run()
 
-        text = newwin.get_widget('entry1').get_text()
+        text = newwin.get_object('entry1').get_text()
         if response and text:
            playlists_management.create_new_playlist(text)
            treestore.append((text,))

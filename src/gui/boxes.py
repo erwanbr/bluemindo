@@ -15,7 +15,7 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
-from gtk.glade import XML as glade_XML
+from gtk import Builder as gtk_builder
 from os.path import join
 
 from common.functions import Functions
@@ -25,9 +25,10 @@ functions = Functions()
 class ErrorBox(object):
     def __init__(self, title='Error.', text=''):
         glade_file = join(functions.datadir, 'glade', 'boxes.glade')
-        box = glade_XML(glade_file, 'errorbox')
+        box = gtk_builder()
+        box.add_from_file(glade_file)
 
-        box_wdg = box.get_widget('errorbox')
+        box_wdg = box.get_object('errorbox')
         box_wdg.set_title(title)
         box_wdg.set_markup(text)
 
@@ -37,11 +38,12 @@ class ErrorBox(object):
 class DialogBox(object):
     def __init__(self, title='Question.', text=''):
         glade_file = join(functions.datadir, 'glade', 'boxes.glade')
-        box = glade_XML(glade_file, 'dialogbox')
+        box = gtk_builder()
+        box.add_from_file(glade_file)
 
-        box_wdg = box.get_widget('dialogbox')
+        box_wdg = box.get_object('dialogbox')
         box_wdg.set_title(title)
-        box.get_widget('label1').set_markup(text)
+        box.get_object('label1').set_markup(text)
 
         self.val = box_wdg.run()
         box_wdg.destroy()

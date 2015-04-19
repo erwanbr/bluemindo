@@ -24,12 +24,27 @@ try:
 except:
     dbus_imported = False
 
+try:
+    import mmkeys
+    mmkeys_imported = True
+except:
+    mmkeys_imported = False
+
 class GnomeMultimediaKeys(object):
     def __init__(self, extensions):
-        gnome_keybinding = join('usr', 'bin', 'gnome-keybinding-properties')
+        if mmkeys_imported:
+            keys = mmkeys.MmKeys()
 
-        # Start only if dbus is properly imported and gnome-keybinding detected
-        if dbus_imported and isfile(gnome_keybinding):
+            keys.connect('mm_playpause', lambda x,y: extensions.load_event('OnPlayPressed'))
+            keys.connect('mm_next', lambda x,y: extensions.load_event('OnNextPressed'))
+            keys.connect('mm_prev', lambda x,y: extensions.load_event('OnPreviousPressed'))
+            keys.connect('mm_stop', lambda x,y: extensions.load_event('OnStopPressed'))
+
+        gnome_keybind = '/usr/bin/gnome-keybinding-properties'
+        gnome_control = '/usr/bin/gnome-control-center'
+
+        # Start only if dbus is properly imported and GNOME DE detected
+        if dbus_imported and (isfile(gnome_keybind) or isfile(gnome_control)):
             try:
                 bus = dbus_session()
                 application = 'bluemindo'
@@ -45,21 +60,20 @@ class GnomeMultimediaKeys(object):
                         elif key == 'Stop':
                             extensions.load_event('OnStopPressed')
  
-                # Old GNOME API
+                # New GNOME API
                 try:
-                    obj = bus.get_object('org.g.SettingsDaemon',
-                                         '/org/gnome/SettingsDaemon')
-                    dbi = dbus_interface(obj, 'org.gnome.SettingsDaemon')
- 
-                    dbi.GrabMediaPlayerKeys(application, 0)
-                    dbi.connect_to_signal('MediaPlayerKeyPressed', on_dbus_key)
- 
-                # Newer GNOME API
-                except DBusException:
                     obj = bus.get_object('org.gnome.SettingsDaemon',
                                          '/org/gnome/SettingsDaemon/MediaKeys')
                     dbi = dbus_interface(obj,
                                          'org.gnome.SettingsDaemon.MediaKeys')
+ 
+                    dbi.GrabMediaPlayerKeys(application, 0)
+                    dbi.connect_to_signal('MediaPlayerKeyPressed', on_dbus_key)
+                # Old GNOME API
+                except:
+                    obj = bus.get_object('org.g.SettingsDaemon',
+                                         '/org/gnome/SettingsDaemon')
+                    dbi = dbus_interface(obj, 'org.gnome.SettingsDaemon')
  
                     dbi.GrabMediaPlayerKeys(application, 0)
                     dbi.connect_to_signal('MediaPlayerKeyPressed', on_dbus_key)

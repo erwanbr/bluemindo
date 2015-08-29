@@ -1,13 +1,8 @@
 Depends:
  * python              http://www.python.org
- * python-gtk2         http://www.pygtk.org
- * python-glade2       
- * python-gst0.10      http://gstreamer.freedesktop.org/modules/gst-python.html
+ * python-gtk3         http://www.pygtk.org    
+ * python-gst          http://gstreamer.freedesktop.org/modules/gst-python.html
  * python-tagpy        http://news.tiker.net/software/tagpy
-
-Python =< 2.4 depends:
- * python-elementtree  http://effbot.org/zone/element-index.htm
- * python-pysqlite2    http://oss.itsystementwicklung.de/trac/pysqlite
 
 Optional depends:
  * python-eggtrayicon  

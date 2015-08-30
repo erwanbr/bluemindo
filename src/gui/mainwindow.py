@@ -24,13 +24,18 @@ from gi.repository.Gtk import (main as gtk_main, Window)
 from os.path import join
 from os import getcwd
 
+from handlers import main as hmain
+from common.config import ConfigLoader
 from common.functions import Functions
 functions = Functions()
+config = ConfigLoader()
 
 class MainWindow(object):
-    def __init__(self):
+    def __init__(self, extensions):
         # Start threads
         threads_init()
+
+        self.extensions = extensions
 
         # Create the main Bluemindo window
         self.main_window = Window()
@@ -55,6 +60,10 @@ class MainWindow(object):
         box_wdg = box.get_object('box1')
         self.main_window.set_titlebar(box_wdg)
 
+        icon_file = join(functions.datadir, 'image', 'logo_head_small.png')
+        pixbuf = Pixbuf.new_from_file(icon_file)
+        self.main_window.set_icon(pixbuf)
+
         # Create the main window
         glade_main = join(functions.datadir, 'glade', 'mainwindow.ui')
         win = gtk_builder()
@@ -62,6 +71,15 @@ class MainWindow(object):
 
         self.main_window.add(win.get_object('box1'))
 
+
+
+
+        # Start main handler
+        self.handler = hmain.MainHandlers(self.extensions, config, [box, win])
+
+
+    def get_classes(self):
+        return self.handler
 
     def start_thread(self):
         # Start the GTK main thread

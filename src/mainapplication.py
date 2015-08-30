@@ -21,7 +21,10 @@ from socket import (socket, AF_UNIX, SOCK_DGRAM, SOCK_DGRAM,
 from pickle import loads
 from os.path import join
 
+from extensionsloader import ExtensionsLoader
 from gui.mainwindow import MainWindow
+
+extensions = ExtensionsLoader()
 
 class MainApplication(object):
     def __init__(self):
@@ -86,7 +89,9 @@ class MainApplication(object):
         """
 
         # Start user interface
-        gui = MainWindow()
+        extensions.load()
+        gui = MainWindow(extensions)
+        self.classes = gui.get_classes()
 
         # Nothing can be done after that
         gui.start_thread()

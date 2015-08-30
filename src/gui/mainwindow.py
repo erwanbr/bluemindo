@@ -49,6 +49,8 @@ class MainWindow(object):
         logo_img = Pixbuf.new_from_file_at_scale(logo_file, 32, 32, True)
         logo_wdg.set_from_pixbuf(logo_img)
 
+        #box.get_object('toolbutton3').hide()
+
         box_wdg = box.get_object('box1')
         main_window.set_titlebar(box_wdg)
         main_window.show_all()

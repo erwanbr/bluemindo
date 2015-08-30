@@ -74,7 +74,7 @@ class MainApplication(object):
 
             # The command isn't handled by any action
             else:
-                print ('Receive unknown event `%s`!' % usercommand)
+                print ('Received unknown event `%s`!' % usercommand)
 
             return True
 

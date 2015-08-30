@@ -33,14 +33,15 @@ class MainWindow(object):
         threads_init()
 
         # Create the main Bluemindo window
-        main_window = Window()
-        functions.open_bluemindo(main_window)
+        self.main_window = Window()
+        functions.open_bluemindo(self.main_window)
 
+        # Add the titlebar
         glade_titlebar = join(functions.datadir, 'glade', 'titlebar.ui')
         box = gtk_builder()
         box.add_from_file(glade_titlebar)
 
-        main_window.connect('delete-event', functions.close_bluemindo)
+        self.main_window.connect('delete-event', functions.close_bluemindo)
         tool_close = box.get_object('tool-close')
         tool_close.connect('clicked', functions.close_bluemindo)
 
@@ -49,14 +50,20 @@ class MainWindow(object):
         logo_img = Pixbuf.new_from_file_at_scale(logo_file, 32, 32, True)
         logo_wdg.set_from_pixbuf(logo_img)
 
-        #box.get_object('toolbutton3').hide()
+        box.get_object('grid-nowplaying').hide()
 
         box_wdg = box.get_object('box1')
-        main_window.set_titlebar(box_wdg)
-        main_window.show_all()
+        self.main_window.set_titlebar(box_wdg)
 
+        # Create the main window
+        glade_main = join(functions.datadir, 'glade', 'mainwindow.ui')
+        win = gtk_builder()
+        win.add_from_file(glade_main)
+
+        self.main_window.add(win.get_object('box1'))
 
 
     def start_thread(self):
         # Start the GTK main thread
+        self.main_window.show_all()
         gtk_main()

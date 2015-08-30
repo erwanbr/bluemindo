@@ -2,7 +2,7 @@ Depends:
  * python              http://www.python.org
  * python-gtk3         http://www.pygtk.org    
  * python-gst          http://gstreamer.freedesktop.org/modules/gst-python.html
- * python-tagpy        http://news.tiker.net/software/tagpy
+ * python-mutagen
 
 Optional depends:
  * python-eggtrayicon  

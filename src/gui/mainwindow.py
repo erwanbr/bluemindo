@@ -75,13 +75,17 @@ class MainWindow(object):
 
 
         # Start main handler
-        self.handler = hmain.MainHandlers(self.extensions, config, [box, win])
+        self.wdg = [box, win]
+        self.handler = hmain.MainHandlers(self.extensions, config, self.wdg)
 
 
     def get_classes(self):
         return self.handler
 
     def start_thread(self):
+        # Tell extensions that Bluemindo is now launched
+        self.extensions.load_event('OnBluemindoStarted', self.wdg)
+
         # Start the GTK main thread
         self.main_window.show_all()
         gtk_main()

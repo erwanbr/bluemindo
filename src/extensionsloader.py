@@ -97,42 +97,45 @@ class ExtensionsLoader(object):
                 name = file_.lower()
 
                 # Try to load the module
-                try:
-                    if exttype in ('modules'):
-                        module = __import__(''.join([exttype + '.', name]))
-                        cls = getattr(getattr(module, name),
-                                              name.capitalize())
+                #try:
+                if exttype in ('modules'):
+                    module = __import__(''.join([exttype + '.', name]))
+                    cls = getattr(getattr(module, name),
+                                          name.capitalize())
+                    obj = cls(self)
+                else:
+                    fp, pathname, desc = find_module(name)
+                    if pathname.startswith(exttype):
+                        module = __import__(name)
+                        cls = getattr(module, name.capitalize())
                         obj = cls(self)
                     else:
-                        fp, pathname, desc = find_module(name)
-                        if pathname.startswith(exttype):
-                            module = __import__(name)
-                            cls = getattr(module, name.capitalize())
-                            obj = cls(self)
-                        else:
-                            continue
+                        continue
 
-                    if exttype == 'modules':
-                        # Start the module
+                if exttype == 'modules':
+                    # Start the module
+                    try:
                         obj.start_module()
                         self.modules.append(obj.module)
+                    except:
+                        pass
 
-                except Exception:
-                    print ("\n---------")
-                    print ('Extension `%s`, registered in *%s*, could not '
-                           'start.' % (file_, exttype) )
-                    print ("---------\n")
+                #except Exception:
+                #    print ("\n---------")
+                #    print ('Extension `%s`, registered in *%s*, could not '
+                #           'start.' % (file_, exttype) )
+                #    print ("---------\n")
 
-                    if exttype == 'modules':
-                        print("Bluemindo's modules are required"
-                              " to launch the software.\nExiting.")
-                        #TODO: uncomment this.
-                        #exit()
+                #    if exttype == 'modules':
+                #        print("Bluemindo's modules are required"
+                #              " to launch the software.\nExiting.")
+                #        #TODO: uncomment this.
+                #        #exit()
 
     def connect(self, signal, function):
         """Connect a signal with a module's function"""
 
-        if self.signals.has_key(signal):
+        if signal in self.signals:
             self.signals[signal].append(function)
         else:
             print ("`%s` don't exist." % signal)
@@ -140,7 +143,7 @@ class ExtensionsLoader(object):
     def load_event(self, signal, args=None):
         """Load an event, call related functions"""
 
-        if self.signals.has_key(signal):
+        if signal in self.signals:
             dct = self.signals[signal]
             for dct_ in dct:
                 if args is not None:

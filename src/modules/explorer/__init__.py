@@ -58,6 +58,7 @@ class Explorer:
             # Connect to signals
             self.albumpanel = None
             self.albumview.connect('item_activated', self.on_item_activated)
+            self.albumview.connect('selection_changed', self.on_select)
 
 
 
@@ -157,6 +158,15 @@ class Explorer:
                                    artist, album])
 
 
+    def on_select(self, icon_view):
+        selection = icon_view.get_selection()
+        print (selection)
+
+
+
+
+
+
     def on_item_activated(self, icon_view, path):
         treeiter = self.albummodel.get_iter(path)
         album = self.albummodel.get_value(treeiter, 3)
@@ -183,6 +193,21 @@ class Explorer:
 
         self.albumpanel.get_object('album_cover').set_from_pixbuf(cover_px)
 
+
+        def play_album(wdg, album):
+            self.play('album', album)
+
+        def queue_album(wdg, album):
+            self.queue('album', album)
+
+        self.albumpanel.get_object('button_play').connect('clicked',
+                                                          play_album,
+                                                          [artist, album])
+
+        self.albumpanel.get_object('button_add').connect('clicked',
+                                                         queue_album,
+                                                         [artist, album])
+
         songs = []
         for song in self.songs_tree[artist][album]:
             track = song[6]
@@ -190,7 +215,7 @@ class Explorer:
             length = song[7]
             filename = song[8]
 
-            songs.append([track, title, length, filename])
+            songs.append([track, title, length, [title, album, artist]])
 
         songs.sort(key=lambda item: item[0])
         i = 0
@@ -213,7 +238,7 @@ class Explorer:
 
             song_event = EventBox(name='styledbox')
             song_event.set_can_focus(True)
-            song_wdg = Box(spacing=5)
+            song_wdg = Box(spacing=0)
             song_event.add(song_wdg)
 
             display = Display.get_default()
@@ -240,13 +265,23 @@ class Explorer:
             def leave(wdg, ka):
                 wdg.set_name('stylebasic')
 
+            def click(wdg, ka, song):
+                play(wdg, song)
+
+            def queue(wdg, song):
+                self.queue('song', [song[2], song[1], song[0]])
+
+            def play(wdg, song):
+                self.play('song', [song[2], song[1], song[0]])
+
             song_event.connect('enter_notify_event', enter)
             song_event.connect('leave_notify_event', leave)
+            song_event.connect('button-press-event', click, song[3])
 
             song_tr = Label()
             song_tr.set_markup('<span foreground="grey">' + str(song[0])
                                + '</span>')
-            song_tr.set_width_chars(2)
+            song_tr.set_width_chars(3)
             song_wdg.pack_start(song_tr, False, True, 0)
 
             song_ti = Label()
@@ -266,10 +301,12 @@ class Explorer:
             song_add = Button.new_from_icon_name('list-add', 0)
             song_add.set_property('relief', 2)
             song_add.set_size_request(14, 14)
+            song_add.connect('clicked', queue, song[3])
             song_wdg.pack_start(song_add, False, False, 0)
 
             song_play = Button.new_from_icon_name('media-playback-start', 0)
             song_play.set_property('relief', 2)
+            song_play.connect('clicked', play, song[3])
             song_wdg.pack_start(song_play, False, False, 0)
 
             if i <= len(songs)/2:
@@ -286,6 +323,13 @@ class Explorer:
             grid_songs.attach(song_event, column, row, 1, 1)
             song_event.show_all()
 
+
+    def play(self, kind, what):
+        print('PLAY', kind, what)
+
+
+    def queue(self, kind, what):
+        print('QUEUE', kind, what)
 
 
 

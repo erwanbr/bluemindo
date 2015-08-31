@@ -15,9 +15,16 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
+from gi.repository.Gtk import ListStore
 from gi.repository.Gdk import threads_enter, threads_leave
+from gi.repository.GdkPixbuf import Pixbuf
+from gi.repository.GObject import markup_escape_text
+from threading import Thread
+from os.path import join, isfile
 
 from modules.explorer.musicdb import MusicDatabase
+from common.functions import Functions
+from common.config import ConfigLoader
 
 class Explorer:
     def __init__(self, extensionsloader):
@@ -25,21 +32,32 @@ class Explorer:
         self.module = {'name': 'Explorer'}
         self.config = {'folder': '/mnt/hdd/music', 'scan': False}
 
-        print ('coucou')
+        self.functions = Functions()
+        self.userconf = ConfigLoader()
 
         # Create the Albums view
         def launch_explorer(wdg):
             self.widgets = wdg
+            self.albumview = self.widgets[1].get_object('albumview')
+            self.albummodel = ListStore(Pixbuf, str, str, str)
+            self.albumview.set_model(self.albummodel)
 
-            print ('hu')
-            print (wdg)
+            self.albumview.set_pixbuf_column(0)
+            self.albumview.set_markup_column(1)
+
+            self.albumview.set_column_spacing(0)
+            self.albumview.set_spacing(0)
+            self.albumview.set_item_width(100)
+
+            # Populate the view
+            self.populate()
+
 
 
 
         self.extensions.connect('OnBluemindoStarted', launch_explorer)
 
-        # Populate the view
-        self.populate()
+
 
 
     def populate(self):
@@ -100,16 +118,45 @@ class Explorer:
         for art in self.songs_tree:
             for alb in self.songs_tree[art]:
                 album_names.append(alb)
-                #self.albums_tree.append({'album': alb, 'artist': [art]})
+                self.albums_tree.append({'album': alb, 'artist': art})
                 i = i + 1
 
-        #self.albums_tree.sort(insensitive_sort)
+        self.albums_tree.sort(key=lambda item: item['album'].lower())
+        self.albums_tree.sort(key=lambda item: item['artist'].lower())
 
-        #Thread(group=None, target=self.show_albums,
-        #       name='add_albums', args=tuple()).start()
-
-        #print (album_names)
+        Thread(group=None, target=self.show_albums,
+               name='add_albums', args=tuple()).start()
 
         threads_leave()
+
+    def show_albums(self):
+        for alb in self.albums_tree:
+            bdir = join(self.userconf.datadir, 'modules', 'player', 'covers')
+            album = alb['album']
+            artist = alb['artist']
+
+            cover = join(bdir, self.functions.get_hash(album, artist))
+            if isfile(cover):
+                cover_px = Pixbuf.new_from_file_at_scale(cover, 150, 150, True)
+            else:
+                cover_px = Pixbuf.new_from_file(join(self.functions.datadir,
+                                                'image', 'logo_head_big.png'))
+
+            def view_encode(string):
+                #string = markup_escape_text(string)
+                string = string.replace('&', '&amp;')
+                if (len(string)) > 25:
+                    string = string[:25] + '…'
+
+                return string
+
+            self.albummodel.append([cover_px, "<b>" + view_encode(album) + "</b>\n" +
+                                              view_encode(artist),
+                                              artist, album])
+
+
+
+
+
 
 

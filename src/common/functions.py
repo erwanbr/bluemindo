@@ -46,8 +46,8 @@ class Functions(object):
     def get_hash(self, str1, str2):
         """Just return the hash for given strings"""
         md5 = md5_new()
-        md5.update(str1)
-        md5.update(str2)
+        md5.update(str1.encode('utf-8'))
+        md5.update(str2.encode('utf-8'))
         
         return str(md5.hexdigest())
 
@@ -65,7 +65,7 @@ class Functions(object):
     def open_bluemindo(self, window):
         """Handle the Bluemindo's window open and change width,
         height and position on the screen."""
-        window.resize(1200, 600)
+        window.resize(1150, 800)
 
     def close_bluemindo(self, window, quit=True):
         """This function is called when the Bluemindo's main window is

@@ -20,7 +20,9 @@ from gi.repository.GObject import idle_add
 from re import compile as re_compile
 from os.path import join
 from os import walk
-#from mutagen.easyid3 import EasyID3
+from mutagen.flac import FLAC as mutagen_flac
+from mutagen.mp3 import MP3 as mutagen_mp3
+from mutagen.oggvorbis import OggVorbis as mutagen_ogg
 
 from common.config import ConfigLoader
 from common.sqlite import SQLite
@@ -39,7 +41,7 @@ class MusicDatabase:
         songs_artists = list()
         songs_albums = list()
         nb_song = 0
-        fileregxp = re_compile('.+\.(flac|ogg|oga|mp3|mpc)$')
+        fileregxp = re_compile('.+\.(flac|ogg|oga|mp3)$')
 
         # Walk in the music folder
         if self.config['folder'] is None:
@@ -59,20 +61,31 @@ class MusicDatabase:
             id_song += 1
 
             filename = song
-
-            mutagen_id3 = EasyID3(filename)
-            song_tags = mutagen_id3.items()
-            print (song_tags)
-
+            # TODO: work on this part
             try:
-                title = tags['title']
-                artist = tags['artist']
-                album = tags.album
-                comment = tags.comment
-                genre = tags.genre
-                year = tags.year
-                track = tags.track
-                length = audio.length
+                if filename[-4:] == 'flac':
+                    # Retrieve FLAC tags
+                    tags = mutagen_flac(filename)
+
+                    title = tags['title'][0]
+                    artist = tags['artist'][0]
+                    album = tags['album'][0]
+                    track = tags['tracknumber'][0]
+                    length = tags.info.length
+
+                    comment = tags['comment'][0]
+                    genre = tags['genre'][0]
+                    year = tags['date'][0]
+                elif filename[-3:] in ['ogg', 'oga']:
+                    # Retrieve OGG/OGA tags
+                    tags = mutagen_flac(filename)
+
+
+                else:
+                    # Retrieve MP3 tags
+                    tags = mutagen_flac(filename)
+
+
             except AttributeError:
                 continue
 

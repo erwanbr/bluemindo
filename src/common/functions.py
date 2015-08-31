@@ -51,6 +51,28 @@ class Functions(object):
         
         return str(md5.hexdigest())
 
+    def view_encode(self, string, limit=25):
+        #string = markup_escape_text(string)
+        string = string.replace('&', '&amp;')
+        if (len(string)) > limit:
+            string = string[:limit] + '…'
+
+        return string
+
+    def human_length(self, length):
+        """Return the length in a human-readable way"""
+        lg0 = int(length / 60)
+        lg1 = length % 60
+
+        if lg0 >= 0 and lg0 < 10:
+            lg0 = '0' + str(lg0)
+
+        if lg1 >= 0 and lg1 < 10:
+            lg1 = '0' + str(lg1)
+
+        lg = str(lg0) + ':' + str(lg1)
+        return lg
+
     def clear_html(self, text, only_bold=False):
         """Return the text without html"""
         if text.startswith('<b>') and text.endswith('</b>'):

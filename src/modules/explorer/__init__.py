@@ -15,8 +15,10 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
-from gi.repository.Gtk import ListStore
-from gi.repository.Gdk import threads_enter, threads_leave
+from gi.repository.Gtk import (ListStore, Builder as gtk_builder, Box, Label,
+                               Button, EventBox, CssProvider, StyleContext,
+                               STYLE_PROVIDER_PRIORITY_APPLICATION)
+from gi.repository.Gdk import threads_enter, threads_leave, Display
 from gi.repository.GdkPixbuf import Pixbuf
 from gi.repository.GObject import markup_escape_text
 from threading import Thread
@@ -48,9 +50,14 @@ class Explorer:
             self.albumview.set_column_spacing(0)
             self.albumview.set_spacing(0)
             self.albumview.set_item_width(100)
+            self.albumview.set_property('activate-on-single-click', True)
 
             # Populate the view
             self.populate()
+
+            # Connect to signals
+            self.albumpanel = None
+            self.albumview.connect('item_activated', self.on_item_activated)
 
 
 
@@ -142,19 +149,142 @@ class Explorer:
                 cover_px = Pixbuf.new_from_file(join(self.functions.datadir,
                                                 'image', 'logo_head_big.png'))
 
-            def view_encode(string):
-                #string = markup_escape_text(string)
-                string = string.replace('&', '&amp;')
-                if (len(string)) > 25:
-                    string = string[:25] + '…'
-
-                return string
-
-            self.albummodel.append([cover_px, "<b>" + view_encode(album) + "</b>\n" +
-                                              view_encode(artist),
-                                              artist, album])
+            self.albummodel.append([cover_px, '<b>' +
+                                   self.functions.view_encode(album) +
+                                   '</b>\n<span foreground="grey">' +
+                                   self.functions.view_encode(artist) +
+                                   '</span>',
+                                   artist, album])
 
 
+    def on_item_activated(self, icon_view, path):
+        treeiter = self.albummodel.get_iter(path)
+        album = self.albummodel.get_value(treeiter, 3)
+        artist = self.albummodel.get_value(treeiter, 2)
+
+        if self.albumpanel is None:
+            glade_albumview = join(self.functions.datadir, 'glade', 'albumview.ui')
+            box = gtk_builder()
+            box.add_from_file(glade_albumview)
+
+            self.widgets[1].get_object('box6').add(box.get_object('box1'))
+            self.albumpanel = box
+
+        self.albumpanel.get_object('label_album').set_text(album)
+        self.albumpanel.get_object('label_artist').set_text(artist)
+
+        bdir = join(self.userconf.datadir, 'modules', 'player', 'covers')
+        cover = join(bdir, self.functions.get_hash(album, artist))
+        if isfile(cover):
+            cover_px = Pixbuf.new_from_file_at_scale(cover, 180, 180, True)
+        else:
+            cover_px = Pixbuf.new_from_file(join(self.functions.datadir,
+                                            'image', 'logo_head_big.png'))
+
+        self.albumpanel.get_object('album_cover').set_from_pixbuf(cover_px)
+
+        songs = []
+        for song in self.songs_tree[artist][album]:
+            track = song[6]
+            title = song[0]
+            length = song[7]
+            filename = song[8]
+
+            songs.append([track, title, length, filename])
+
+        songs.sort(key=lambda item: item[0])
+        i = 0
+        a = -1
+        previous_column = 0
+
+        grid_songs = self.albumpanel.get_object('grid_songs')
+        grid_songs.set_size_request(-1, 200)
+
+        try:
+            kids = grid_songs.get_children()
+            for kid in kids:
+                grid_songs.remove(kid)
+        except IndexError:
+            pass
+
+        for song in songs:
+            i += 1
+            a += 1
+
+            song_event = EventBox(name='styledbox')
+            song_event.set_can_focus(True)
+            song_wdg = Box(spacing=5)
+            song_event.add(song_wdg)
+
+            display = Display.get_default()
+            screen = display.get_default_screen()
+
+            css_provider = CssProvider()
+            css_stylesheet = """
+            #stylehover
+            {
+                background-color: #cccccc;
+            }
+            
+            #stylebasic
+            {
+                background-color: @bg_color;
+            }"""
+            css_provider.load_from_data(bytes(css_stylesheet.encode()))
+            context = StyleContext()
+            context.add_provider_for_screen(screen, css_provider, STYLE_PROVIDER_PRIORITY_APPLICATION)
+
+            def enter(wdg, ka):
+                wdg.set_name('stylehover')
+
+            def leave(wdg, ka):
+                wdg.set_name('stylebasic')
+
+            song_event.connect('enter_notify_event', enter)
+            song_event.connect('leave_notify_event', leave)
+
+            song_tr = Label()
+            song_tr.set_markup('<span foreground="grey">' + str(song[0])
+                               + '</span>')
+            song_tr.set_width_chars(2)
+            song_wdg.pack_start(song_tr, False, True, 0)
+
+            song_ti = Label()
+            song_ti.set_markup('<b>' + self.functions.view_encode(song[1], 22)
+                               + '</b>')
+            song_ti.set_alignment(0.0, 0.5)
+            song_ti.set_size_request(190, -1)
+            song_wdg.pack_start(song_ti, False, False, 0)
+
+            length = self.functions.human_length(song[2])
+            song_le = Label()
+            song_le.set_markup('<span foreground="grey">' + length
+                               + '</span>')
+            song_le.set_width_chars(5)
+            song_wdg.pack_start(song_le, False, True, 0)
+
+            song_add = Button.new_from_icon_name('list-add', 0)
+            song_add.set_property('relief', 2)
+            song_add.set_size_request(14, 14)
+            song_wdg.pack_start(song_add, False, False, 0)
+
+            song_play = Button.new_from_icon_name('media-playback-start', 0)
+            song_play.set_property('relief', 2)
+            song_wdg.pack_start(song_play, False, False, 0)
+
+            if i <= len(songs)/2:
+                column = 0
+                previous_column = 0
+                row = a
+            else:
+                if previous_column == 0:
+                    a = 0
+                column = 1
+                previous_column = 1
+                row = a
+
+            grid_songs.attach(song_event, column, row, 1, 1)
+            song_event.show_all()
 
 
 

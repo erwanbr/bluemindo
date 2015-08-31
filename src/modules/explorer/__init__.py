@@ -58,7 +58,6 @@ class Explorer:
             # Connect to signals
             self.albumpanel = None
             self.albumview.connect('item_activated', self.on_item_activated)
-            self.albumview.connect('selection_changed', self.on_select)
 
 
 
@@ -156,12 +155,6 @@ class Explorer:
                                    self.functions.view_encode(artist) +
                                    '</span>',
                                    artist, album])
-
-
-    def on_select(self, icon_view):
-        selection = icon_view.get_selection()
-        print (selection)
-
 
 
 
@@ -298,13 +291,13 @@ class Explorer:
             song_le.set_width_chars(5)
             song_wdg.pack_start(song_le, False, True, 0)
 
-            song_add = Button.new_from_icon_name('list-add', 0)
+            song_add = Button.new_from_icon_name('list-add-symbolic', 0)
             song_add.set_property('relief', 2)
             song_add.set_size_request(14, 14)
             song_add.connect('clicked', queue, song[3])
             song_wdg.pack_start(song_add, False, False, 0)
 
-            song_play = Button.new_from_icon_name('media-playback-start', 0)
+            song_play = Button.new_from_icon_name('media-playback-start-symbolic', 0)
             song_play.set_property('relief', 2)
             song_play.connect('clicked', play, song[3])
             song_wdg.pack_start(song_play, False, False, 0)
@@ -329,7 +322,12 @@ class Explorer:
 
 
     def queue(self, kind, what):
-        print('QUEUE', kind, what)
+        if kind == 'album':
+            self.extensions.load_event('OnAlbumQueued', what)
+        else:
+            self.extensions.load_event('OnSongQueued', [what[2],
+                                                        what[1],
+                                                        what[0]])
 
 
 

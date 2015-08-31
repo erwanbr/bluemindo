@@ -87,7 +87,7 @@ class Functions(object):
     def open_bluemindo(self, window):
         """Handle the Bluemindo's window open and change width,
         height and position on the screen."""
-        window.resize(1150, 800)
+        window.resize(1190, 800)
 
     def close_bluemindo(self, window, quit=True):
         """This function is called when the Bluemindo's main window is

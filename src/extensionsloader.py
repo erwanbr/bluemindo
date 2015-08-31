@@ -75,6 +75,14 @@ class ExtensionsLoader(object):
             'OnPlayNewSong': list(),
             # When a new song have to be launched
             # (title, artist, album, comment, genre, year, track, length, file)
+
+            'OnSongQueued': list(),
+            # When a new song is queued to the playlist
+            # (title, artist, album)
+
+            'OnAlbumQueued': list(),
+            # When a new album is queued to the playlist
+            # (artist, album)
         }
 
         # Starting

@@ -49,44 +49,23 @@ class ExtensionsLoader(object):
             # 'OnBluemindoQuitted': list(),
             # # When Bluemindo is quitted
 
-            # 'OnNotificationRequest': list(),
-            # # When we want to force desktop notification
-
-            # 'OnToolLyricsPressed': list(),
-            # # When lyrics button is pressed
-
-            # 'OnToolReloadLyricsPressed': list(),
-            # # When lyrics reload button is pressed
-
-            # 'OnToolSaveLyricsPressed': list(),
-            # # When lyrics save button is pressed
-
-            # 'OnLyricsRequest': list(),
-            # # When we whant to show the lyrics of a song
-            # # (title, artist, album, comment, genre, year, track, length, file)
-
             ##########
             # PLAYER #
             ##########
 
-            'OnPreviousPressed': list(),
-            # When previous button is pressed
+            'AskPreviousSong': list(),
+            # Sended to know what is the previous song.
+            # REQUIRES 'OnPlayNewSong' or 'OnAbortPlayback' signal back!
+            # current_song(title, artist, album, file)
 
-            'OnStopPressed': list(),
-            # When stop button is pressed
+            'AskNextSong': list(),
+            # Sended to know what is the next song.
+            # REQUIRES 'OnPlayNewSong' or 'OnAbortPlayback' signal back!
+            # current_song(title, artist, album, file)
 
-            'OnPlayPressed': list(),
-            # When play button is pressed
-
-            'OnNextPressed': list(),
-            # When next button is pressed
-
-            # 'OnPlayPressedWithoutQueue': list(),
-            # # When play is pressed with an empty playlist
-
-            # 'OnPlayNewSong': list(),
-            # # When a new song have to be launched
-            # # (title, artist, album, comment, genre, year, track, length, file)
+            'AskShuffleSong': list(),
+            # Sended to know a random song.
+            # REQUIRES 'OnPlayNewSong' signal back!
 
             ############
             # PLAYLIST #
@@ -103,16 +82,6 @@ class ExtensionsLoader(object):
             ############
             # PLAYBACK #
             ############
-
-            'AskPreviousSong': list(),
-            # Sended to know what is the previous song.
-            # REQUIRES 'OnPlayNewSong' or 'OnAbortPlayback' signal back!
-            # current_song(title, artist, album, file)
-
-            'AskNextSong': list(),
-            # Sended to know what is the next song.
-            # REQUIRES 'OnPlayNewSong' or 'OnAbortPlayback' signal back!
-            # current_song(title, artist, album, file)
 
             'OnPlayNewSong': list(),
             # Send the song to be played.

@@ -27,7 +27,9 @@ class Playlist:
     def __init__(self, extensionsloader):
         self.extensions = extensionsloader
         self.module = {'name': 'Playlist'}
-        self.config = {}
+        self.config = {'repeat':       True,
+                       'shuffle':      True,
+                       'shuffle-mode': 'random'}
 
         self.functions = Functions()
         self.userconf = ConfigLoader()
@@ -65,6 +67,16 @@ class Playlist:
             column_text = TreeViewColumn('3', renderer_text, markup=2)
             self.playlist_tree.append_column(column_text)
 
+            self.repeat_btn = self.widgets.get_object('tool-repeat')
+            self.repeat_btn.connect('clicked', self.toggle, 'repeat')
+            if self.config['repeat']:
+                self.repeat_btn.set_active(True)
+
+            self.shuffle_btn = self.widgets.get_object('tool-shuffle')
+            self.shuffle_btn.connect('clicked', self.toggle, 'shuffle')
+            if self.config['shuffle']:
+                self.shuffle_btn.set_active(True)
+
         # Acquire the songs tree
         def acquire_tree(st):
             self.songs_tree = st
@@ -76,6 +88,20 @@ class Playlist:
         self.extensions.connect('AskPreviousSong', self.ask_previous_song)
         self.extensions.connect('AskNextSong', self.ask_next_song)
 
+
+    def toggle(self, widget, action):
+        if action == 'repeat' and self.config['repeat']:
+            self.config['repeat'] = False
+            self.repeat_btn.set_active(False)
+        elif action == 'repeat' and not self.config['repeat']:
+            self.config['repeat'] = True
+            self.repeat_btn.set_active(True)
+        elif action == 'shuffle' and self.config['shuffle']:
+            self.config['shuffle'] = False
+            self.shuffle_btn.set_active(False)
+        elif action == 'shuffle' and not self.config['shuffle']:
+            self.config['shuffle'] = True
+            self.shuffle_btn.set_active(True)
 
     def on_new_song_queued(self, song_info):
         title = song_info[0]
@@ -111,12 +137,6 @@ class Playlist:
                                '</b>\n' + artist, '<span foreground="grey">' +
                                songs_count + '</span>'))
 
-        """
-        self.playlist_content.append({'type':     'album',
-                                      'artist':   artist,
-                                      'album':    album})
-        """
-
         album_songs = self.songs_tree[artist][album]
         album_songs.sort(key=lambda item: item[6])
         for song in album_songs:
@@ -148,17 +168,17 @@ class Playlist:
 
             self.extensions.load_event('OnPlayNewSong', song)
 
-        print ('ok')
-
         if len(self.playlist_content) == 0:
             # PLAYLIST IS EMPTY
-            # TODO: support for audioscrobbler
-            print ('playlist is empty')
-            self.extensions.load_event('OnAbortPlayback')
+            if not self.config['shuffle']:
+                self.extensions.load_event('OnAbortPlayback')
+            else:
+                if self.config['shuffle-mode'] == 'random':
+                    self.extensions.load_event('AskShuffleSong')
+                # TODO: support for audioscrobbler
         else:
             if not current_song:
                 # PLAYLIST EXISTS BUT THERE IS NO CURRENT SONG
-                print ('playlist exists but no current song: start it')
                 walk_in_playlist(self.playlist_content, 0)
             else:
                 # PLAYLIST EXISTS AND THERE IS A CURRENT SONG
@@ -172,33 +192,12 @@ class Playlist:
                 for item in self.playlist_content:
                     counted_item += 1
 
-                    #if item['type'] == 'song':
-                        # Item is a song
                     if item['filename'] == filename:
                         founded_item = counted_item
                         break
-                    """
-                    else:
-                        # Item is an album
-                        if item['artist'] == artist and item['album'] == album:
-                            print ('current song is in album', album)
-
-                            album_songs = self.songs_tree[artist][album]
-                            album_items = len(album_songs) - 1
-                            a = -1
-                            for sng in album_songs:
-                                a += 1
-                                if sng[8] == filename:
-                                    item_in_album = a
-
-                            print (item_in_album, album_items)
-                            founded_item = counted_item
-                            break
-                    """
 
                 if founded_item is None:
                     # PLAYLIST EXISTS BUT CURRENT SONG IS NOT IN
-                    print ('playlist exists but current song absent: start it')
                     walk_in_playlist(self.playlist_content, 0)
                 else:
                     # PLAYLIST EXISTS AND CURRENT SONG IS IN
@@ -212,9 +211,10 @@ class Playlist:
                             walk_in_playlist(self.playlist_content, item_id)
                         else:
                             # THERE IS NO SONG TO LAUNCH
-                            # TODO: support for "repeat" mode
-                            print ('nothing to do')
-                            self.extensions.load_event('OnAbortPlayback')
+                            if not self.config['repeat']:
+                                self.extensions.load_event('OnAbortPlayback')
+                            else:
+                                walk_in_playlist(self.playlist_content, 0)
                     else:
                         # ASK MOE IS 'PREVIOUS'
                         if (founded_item -1 >= 0):
@@ -223,8 +223,9 @@ class Playlist:
                             walk_in_playlist(self.playlist_content, item_id)
                         else:
                             # THERE IS NO SONG TO LAUNCH
-                            # TODO: support for "repeat" mode
-                            print ('nothing to do')
-                            self.extensions.load_event('OnAbortPlayback')
+                            if not self.config['repeat']:
+                                self.extensions.load_event('OnAbortPlayback')
+                            else:
+                                walk_in_playlist(self.playlist_content, max_id)
 
 

@@ -23,6 +23,7 @@ from gi.repository.GdkPixbuf import Pixbuf
 from gi.repository.GObject import markup_escape_text
 from threading import Thread
 from os.path import join, isfile
+from random import randrange
 
 from modules.explorer.musicdb import MusicDatabase
 from common.functions import Functions
@@ -68,6 +69,7 @@ class Explorer:
 
 
         self.extensions.connect('OnBluemindoStarted', launch_explorer)
+        self.extensions.connect('AskShuffleSong', self.shuffle_song_asked)
 
 
 
@@ -350,6 +352,12 @@ class Explorer:
         else:
             self.extensions.load_event('OnSongQueued', what)
 
+    def shuffle_song_asked(self):
+        if len(self.database) > 1:
+            index = randrange(len(self.database))
+            song_inf = self.database[index]
 
+            song = [song_inf[0], song_inf[1],
+                    song_inf[2], song_inf[8]]
 
-
+            self.extensions.load_event('OnPlayNewSong', song)

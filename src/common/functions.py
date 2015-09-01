@@ -59,6 +59,12 @@ class Functions(object):
 
         return string
 
+    def unescape(string):
+        """Unescape an escaped string with markup_escape_text."""
+        _str = xml_unescape(string, {'&apos;': "'", '&quot;': '"'})
+
+        return _str
+
     def human_length(self, length):
         """Return the length in a human-readable way"""
         lg0 = int(length / 60)
@@ -87,7 +93,7 @@ class Functions(object):
     def open_bluemindo(self, window):
         """Handle the Bluemindo's window open and change width,
         height and position on the screen."""
-        window.resize(1190, 800)
+        window.resize(1190, 900)
 
     def close_bluemindo(self, window, quit=True):
         """This function is called when the Bluemindo's main window is

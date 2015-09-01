@@ -181,6 +181,11 @@ class Player:
 
         self.btn_player[1].set_from_pixbuf(cover_px)
 
+        # Send notification to extensions about this new song
+        if not self.current_album:
+            self.extensions.load_event('HasStartedSong', song)
+
+
     def on_play_new_album(self, songs):
         self.current_album = songs
         self.on_play_new_song(songs[0])

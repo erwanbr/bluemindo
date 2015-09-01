@@ -181,15 +181,17 @@ class Explorer:
         artist = self.albummodel.get_value(treeiter, 2)
 
         if self.albumpanel is None:
-            glade_albumview = join(self.functions.datadir, 'glade', 'albumview.ui')
+            glade_album = join(self.functions.datadir, 'glade', 'albumview.ui')
             box = gtk_builder()
-            box.add_from_file(glade_albumview)
+            box.add_from_file(glade_album)
 
             self.widgets[1].get_object('box6').add(box.get_object('box1'))
             self.albumpanel = box
 
-        self.albumpanel.get_object('label_album').set_text(album)
-        self.albumpanel.get_object('label_artist').set_text(artist)
+        self.albumpanel.get_object('label_album').set_text(
+                                          album)
+        self.albumpanel.get_object('label_artist').set_text(
+                                          artist)
 
         bdir = join(self.userconf.datadir, 'modules', 'player', 'covers')
         cover = join(bdir, self.functions.get_hash(album, artist))
@@ -274,7 +276,8 @@ class Explorer:
             }"""
             css_provider.load_from_data(bytes(css_stylesheet.encode()))
             context = StyleContext()
-            context.add_provider_for_screen(screen, css_provider, STYLE_PROVIDER_PRIORITY_APPLICATION)
+            context.add_provider_for_screen(screen,
+                        css_provider, STYLE_PROVIDER_PRIORITY_APPLICATION)
 
             def enter(wdg, ka):
                 wdg.set_name('stylehover')

@@ -35,6 +35,7 @@ class Playlist:
         self.userconf = ConfigLoader()
 
         self.playlist_content = []
+        self.album_in_playlist = []
 
         # Create the Playlist view
         def launch_playlist(wdg):
@@ -51,7 +52,7 @@ class Playlist:
             self.playlist_tree = self.widgets.get_object('treeview_playlist')
             self.playlist_tree.set_headers_visible(False)
 
-            self.liststore = ListStore(str, str, str)
+            self.liststore = ListStore(str, str, str, str)
             self.playlist_tree.set_model(self.liststore)
 
             renderer_pix = CellRendererPixbuf()
@@ -90,6 +91,7 @@ class Playlist:
         self.extensions.connect('OnAlbumQueued', self.on_new_album_queued)
         self.extensions.connect('AskPreviousSong', self.ask_previous_song)
         self.extensions.connect('AskNextSong', self.ask_next_song)
+        self.extensions.connect('HasStartedSong', self.song_started)
 
 
     def toggle(self, widget, action):
@@ -109,7 +111,36 @@ class Playlist:
     def clean(self, widget):
         # TODO: add support for saved playlists
         self.playlist_content = []
+        self.album_in_playlist = []
         self.liststore.clear()
+
+    def already_in_playlist(self, kind, what):
+        if kind == 'song':
+            positive_results = 0
+
+            for item in self.playlist_content:
+                if item['filename'] == what[3]:
+                    positive_results += 1
+
+            if positive_results > 1 and len(self.album_in_playlist) > 0:
+                for item in self.album_in_playlist:
+                    if item[0] == what[1] and item[1] == what[2]:
+                        positive_results -= 1
+
+            if positive_results > 0:
+                return True
+        else:
+            positive_results = 0
+
+            if what in self.album_in_playlist:
+                positive_results += 1
+
+            for item in self.playlist_content:
+                if item['artist'] == what[0] and item['album'] == what[1]:
+                    positive_results += 1
+
+            if positive_results > 0:
+                return True
 
     def on_new_song_queued(self, song_info):
         title = song_info[0]
@@ -117,15 +148,21 @@ class Playlist:
         album = song_info[2]
         filename = song_info[3]
 
+        # Exit if song is already in playlist
+        if self.already_in_playlist('song', song_info):
+            return False
+
         # Search this song in the tree
         songs_infos = self.songs_tree[artist][album]
         for song in songs_infos:
             if song[8] == filename:
                 song_length = self.functions.human_length(song[7])
 
-        self.liststore.append(('audio-x-generic-symbolic', '<b>' + title +
-                               '</b>\n' + artist, '<span foreground="grey">' +
-                               song_length + '</span>'))
+        self.liststore.append(('audio-x-generic-symbolic', '<b>' +
+                               self.functions.view_encode(title) +
+                               '</b>\n' + self.functions.view_encode(artist),
+                               '<span foreground="grey">' +
+                               song_length + '</span>', filename))
 
         self.playlist_content.append({'type':     'song',
                                       'title':    title,
@@ -137,13 +174,21 @@ class Playlist:
         artist = album_info[0]
         album = album_info[1]
 
+        # Exit if song is already in playlist
+        if self.already_in_playlist('album', album_info):
+            return False
+
+        self.album_in_playlist.append(album_info)
+
         # Search this album in the tree
         songs_infos = self.songs_tree[artist][album]
         songs_count = _('%d songs' % len(songs_infos))
 
-        self.liststore.append(('media-optical-symbolic', '<b>' + album +
-                               '</b>\n' + artist, '<span foreground="grey">' +
-                               songs_count + '</span>'))
+        self.liststore.append(('media-optical-symbolic', '<b>' +
+                               self.functions.view_encode(album) +
+                               '</b>\n' + self.functions.view_encode(artist),
+                               '<span foreground="grey">' +
+                               songs_count + '</span>', '[album]'))
 
         album_songs = self.songs_tree[artist][album]
         album_songs.sort(key=lambda item: item[6])
@@ -234,5 +279,61 @@ class Playlist:
                                 self.extensions.load_event('OnAbortPlayback')
                             else:
                                 walk_in_playlist(self.playlist_content, max_id)
+
+
+    def song_started(self, song):
+        if len(self.playlist_content) > 0:
+            # Playlist isn't empty, try to find the new song in it
+            i = 0
+            is_in = False
+            for sng in self.liststore:
+                if sng[3] == song[3]:
+                    is_in = True
+                    break
+                i += 1
+
+            album_in = 0
+            if not is_in and len(self.album_in_playlist) > 0:
+                for item in self.album_in_playlist:
+                    if item[0] == song[1] and item[1] == song[2]:
+                        artist = song[1]
+                        album = song[2]
+                        u = 0
+                        for sng in self.liststore:
+                            if (sng[0] == 'media-optical-symbolic' and
+                                sng[1] == '<b>' +
+                                          self.functions.view_encode(album) +
+                                          '</b>\n' +
+                                          self.functions.view_encode(artist)
+                                and not sng[1][:2] == '◎ '):
+                                self.liststore[u][1] = '◎ ' + sng[1]
+                                album_in = u
+                            elif (sng[0] == 'media-optical-symbolic' and
+                                  sng[1] == '◎ <b>' +
+                                          self.functions.view_encode(album) +
+                                          '</b>\n' +
+                                          self.functions.view_encode(artist)):
+                                album_in = u
+                            u += 1
+
+                        u = 0
+                        for sng in self.liststore:
+                            if (u != album_in and sng[1][:2] == '◎ '):
+                                self.liststore[u][1] = sng[1][2:]
+                            u += 1
+
+            if not is_in:
+                return
+
+            a = 0
+            for item in self.liststore:
+                if a == i and not item[1][:2] == '◎ ':
+                    self.liststore[a][1] = '◎ ' + item[1]
+                elif a != i and item[1][:2] == '◎ ':
+                    self.liststore[a][1] = item[1][2:]
+                a += 1
+
+
+
 
 

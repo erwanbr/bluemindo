@@ -83,6 +83,10 @@ class ExtensionsLoader(object):
             # PLAYBACK #
             ############
 
+            'HasStartedSong': list(),
+            # Send information about the song that is played (if not album).
+            # current_song(title, artist, album, file)
+
             'OnPlayNewSong': list(),
             # Send the song to be played.
             # new_song(title, artist, album, file)

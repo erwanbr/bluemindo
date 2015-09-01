@@ -112,26 +112,20 @@ class MainWindow(object):
 
         box.pack_start(player_box)
 
-        # Add a button for the album cover
-        player_b = Button()
-        #player_b.set_size_request(50, 30)
-        pxbf = Pixbuf.new_from_file_at_scale(join(functions.datadir, 'image',
-                                             'logo_head_big.png'), 20, 20,
-                                             True)
-        player_b.add(Image.new_from_pixbuf(pxbf))
-        box.add(player_b)
-
-
-
         # Create the main window
         glade_main = join(functions.datadir, 'glade', 'mainwindow.ui')
         win = gtk_builder()
         win.add_from_file(glade_main)
 
+        # Create the player button
+        player_b = [win.get_object('eventbox-player'),
+                    win.get_object('image-player')]
+        pxbf = Pixbuf.new_from_file_at_scale(join(functions.datadir, 'image',
+                                             'logo_head_big.png'), 20, 20,
+                                             True)
+        player_b[1].set_from_pixbuf(pxbf)
+
         self.main_window.add(win.get_object('box1'))
-
-
-
 
         # Start main handler
         headerbar_wdg = [box, quit_button, about_button, refresh_button,

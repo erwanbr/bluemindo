@@ -77,6 +77,9 @@ class Playlist:
             if self.config['shuffle']:
                 self.shuffle_btn.set_active(True)
 
+            self.clean_btn = self.widgets.get_object('tool-clean')
+            self.clean_btn.connect('clicked', self.clean)
+
         # Acquire the songs tree
         def acquire_tree(st):
             self.songs_tree = st
@@ -102,6 +105,11 @@ class Playlist:
         elif action == 'shuffle' and not self.config['shuffle']:
             self.config['shuffle'] = True
             self.shuffle_btn.set_active(True)
+
+    def clean(self, widget):
+        # TODO: add support for saved playlists
+        self.playlist_content = []
+        self.liststore.clear()
 
     def on_new_song_queued(self, song_info):
         title = song_info[0]
@@ -140,7 +148,6 @@ class Playlist:
         album_songs = self.songs_tree[artist][album]
         album_songs.sort(key=lambda item: item[6])
         for song in album_songs:
-            print (song)
             title = song[0]
             artist = song[1]
             album = song[2]

@@ -87,6 +87,10 @@ class ExtensionsLoader(object):
             # Send the song to be played.
             # new_song(title, artist, album, file)
 
+            'OnPlayNewAlbum': list(),
+            # Send the list of songs to be played.
+            # album(song(title, artist, album, file))
+
             'OnAbortPlayback': list(),
             # Send to abort playback if playlist is empty.
         }

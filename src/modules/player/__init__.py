@@ -17,6 +17,8 @@
 
 from gi.repository.Gio import ThemedIcon
 from gi.repository.Gtk import Image, IconSize
+from gi.repository.GdkPixbuf import Pixbuf
+from os.path import join, isfile
 
 from common.functions import Functions
 from common.config import ConfigLoader
@@ -39,6 +41,7 @@ class Player:
             #self.gst.player.connect('about-to-finish', self.song_nearly_ended)
 
             self.current_song = False
+            self.current_album = False
 
             # Prepare buttons
             self.btn_playpause = wdg[0][7]
@@ -56,6 +59,7 @@ class Player:
             self.btn_playpause.connect('clicked', self.play_pressed)
             self.btn_next.connect('clicked', self.next_pressed)
 
+            self.btn_player = wdg[0][9]
             self.headerbar = wdg[0][0]
 
         self.extensions.connect('OnBluemindoStarted', start_playback)
@@ -68,6 +72,7 @@ class Player:
         """
 
         self.extensions.connect('OnPlayNewSong', self.on_play_new_song)
+        self.extensions.connect('OnPlayNewAlbum', self.on_play_new_album)
         self.extensions.connect('OnAbortPlayback', self.on_abort_playback)
 
 
@@ -75,7 +80,22 @@ class Player:
 
 
     def previous_pressed(self, wdg):
-        self.extensions.load_event('AskPreviousSong', self.current_song)
+        if self.current_album:
+            # We are listening an album: move to previous song
+            album_items = len(self.current_album) - 1
+            a = -1
+            for sng in self.current_album:
+                a += 1
+                if sng[3] == self.current_song[3]:
+                   item_in_album = a
+
+            if item_in_album > 0:
+                self.on_play_new_song(self.current_album[item_in_album - 1])
+            else:
+                self.stop_pressed(None)
+        else:
+            # We were a listening to a single song, try to ask another one
+            self.extensions.load_event('AskPreviousSong', self.current_song)
 
     def stop_pressed(self, wdg):
         # Aborting playback
@@ -84,12 +104,17 @@ class Player:
 
         # Update global vars
         self.current_song = False
+        self.current_album = False
 
         # Update user interface
         self.btn_playpause.set_image(Image.new_from_gicon(ThemedIcon(
              name='media-playback-start-symbolic'), IconSize.BUTTON))
 
         self.headerbar.props.subtitle = ''
+
+        default = join(self.functions.datadir, 'image', 'logo_head_big.png')
+        cover_px = Pixbuf.new_from_file_at_scale(default, 20, 20, True)
+        self.btn_player[1].set_from_pixbuf(cover_px)
 
     def play_pressed(self, wdg):
         # Get GStreamer status, don't do anything if playser is stopped
@@ -110,7 +135,22 @@ class Player:
                  name='media-playback-pause-symbolic'), IconSize.BUTTON))        
 
     def next_pressed(self, wdg):
-        self.extensions.load_event('AskNextSong', self.current_song)
+        if self.current_album:
+            # We are listening an album: move to next song
+            album_items = len(self.current_album) - 1
+            a = -1
+            for sng in self.current_album:
+                a += 1
+                if sng[3] == self.current_song[3]:
+                   item_in_album = a
+
+            if item_in_album < album_items:
+                self.on_play_new_song(self.current_album[item_in_album + 1])
+            else:
+                self.stop_pressed(None)
+        else:
+            # We were a listening to a single song, try to ask another one
+            self.extensions.load_event('AskNextSong', self.current_song)
 
     def on_abort_playback(self):
         self.stop_pressed(None)
@@ -127,14 +167,23 @@ class Player:
         self.btn_playpause.set_image(Image.new_from_gicon(ThemedIcon(
              name='media-playback-pause-symbolic'), IconSize.BUTTON))
 
-        self.headerbar.props.subtitle = song[0] + ' - ' + song[1]
+        title, artist, album, filename = song
 
+        self.headerbar.props.subtitle = title + ' - ' + artist
 
+        default = join(self.functions.datadir, 'image', 'logo_head_big.png')
+        bdir = join(self.userconf.datadir, 'modules', 'player', 'covers')
+        cover = join(bdir, self.functions.get_hash(album, artist))
+        if isfile(cover):
+            cover_px = Pixbuf.new_from_file_at_scale(cover, 32, 32, True)
+        else:
+            cover_px = Pixbuf.new_from_file_at_scale(default, 20, 20, True)
 
+        self.btn_player[1].set_from_pixbuf(cover_px)
 
-
-
-
+    def on_play_new_album(self, songs):
+        self.current_album = songs
+        self.on_play_new_song(songs[0])
 
 
 

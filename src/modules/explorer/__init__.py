@@ -290,7 +290,8 @@ class Explorer:
                 self.queue('song', [song[0], song[2], song[1], song[3]])
 
             def play(wdg, song):
-                self.play('song', [song[2], song[1], song[0]])
+                # Arguments order: title, artist, album, file.
+                self.play('song', [song[0], song[2], song[1], song[3]])
 
             song_event.connect('enter_notify_event', enter)
             song_event.connect('leave_notify_event', leave)
@@ -343,8 +344,18 @@ class Explorer:
 
 
     def play(self, kind, what):
-        print('PLAY', kind, what)
+        if kind == 'album':
+            songs = []
+            original_songs = self.songs_tree[what[0]][what[1]]
 
+            original_songs.sort(key=lambda item: item[6])
+            for song in original_songs:
+                # Arguments order: title, artist, album, file.
+                songs.append([song[0], song[1], song[2], song[8]])
+
+            self.extensions.load_event('OnPlayNewAlbum', songs)
+        else:
+            self.extensions.load_event('OnPlayNewSong', what)
 
     def queue(self, kind, what):
         if kind == 'album':

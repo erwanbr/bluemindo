@@ -20,7 +20,7 @@ from gi.repository.GObject import threads_init
 from gi.repository.GdkPixbuf import Pixbuf
 from gi.repository.Gtk import (main as gtk_main, Window, IconSize, Image,
                                Button, Builder as gtk_builder, HeaderBar, Box,
-                               Orientation, StyleContext)
+                               Orientation, StyleContext, HScale)
 from gi.repository.Gio import ThemedIcon
 from os.path import join
 from os import getcwd
@@ -118,7 +118,7 @@ class MainWindow(object):
         win.add_from_file(glade_main)
 
         # Create the player button
-        player_b = [win.get_object('eventbox-player'),
+        player_b = [win.get_object('menu-player'),
                     win.get_object('image-player')]
         pxbf = Pixbuf.new_from_file_at_scale(join(functions.datadir, 'image',
                                              'logo_head_big.png'), 20, 20,

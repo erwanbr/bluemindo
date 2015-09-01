@@ -15,9 +15,10 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
-from gi.repository.GObject import idle_add
+from gettext import gettext as _
+from gi.repository.GObject import idle_add, timeout_add
 from gi.repository.Gio import ThemedIcon
-from gi.repository.Gtk import Image, IconSize
+from gi.repository.Gtk import Image, IconSize, Builder as gtk_builder, Popover
 from gi.repository.GdkPixbuf import Pixbuf
 from os.path import join, isfile
 
@@ -63,15 +64,33 @@ class Player:
             self.btn_player = wdg[0][9]
             self.headerbar = wdg[0][0]
 
+            # Create the player popover
+            gtkpla = join(self.functions.datadir, 'glade', 'playerpopover.ui')
+            win = gtk_builder()
+            win.add_from_file(gtkpla)
+            hbox = win.get_object('box-player')
+
+            self.player_img = win.get_object('image')
+            self.player_tit = win.get_object('label_title')
+            self.player_sca = win.get_object('scale')
+            self.player_scalab = win.get_object('label_scale')
+            self.player_sca.connect('change-value', self.on_change_value)
+
+            self.player_pop = Popover.new(self.btn_player[0])
+            self.player_pop.set_size_request(200, 250)
+            self.player_pop.add(hbox)
+
+            self.btn_player[0].connect('clicked', self.show_player)
+            self.btn_player[0].set_sensitive(False)
+
+
+
+        # Acquire the songs tree
+        def acquire_tree(st):
+            self.songs_tree = st
+
+        self.extensions.connect('OnSongsTreeCreated', acquire_tree)
         self.extensions.connect('OnBluemindoStarted', start_playback)
-
-        """
-        self.extensions.connect('OnPreviousPressed', self.previous_pressed)
-        self.extensions.connect('OnStopPressed', self.stop_pressed)
-        self.extensions.connect('OnPlayPressed', self.play_pressed)
-        self.extensions.connect('OnNextPressed', self.next_pressed)
-        """
-
         self.extensions.connect('OnPlayNewSong', self.on_play_new_song)
         self.extensions.connect('OnPlayNewAlbum', self.on_play_new_album)
         self.extensions.connect('OnAbortPlayback', self.on_abort_playback)
@@ -116,6 +135,7 @@ class Player:
         default = join(self.functions.datadir, 'image', 'logo_head_big.png')
         cover_px = Pixbuf.new_from_file_at_scale(default, 20, 20, True)
         self.btn_player[1].set_from_pixbuf(cover_px)
+        self.btn_player[0].set_sensitive(False)
 
     def play_pressed(self, wdg):
         # Get GStreamer status, don't do anything if playser is stopped
@@ -176,28 +196,56 @@ class Player:
         bdir = join(self.userconf.datadir, 'modules', 'player', 'covers')
         cover = join(bdir, self.functions.get_hash(album, artist))
         if isfile(cover):
-            cover_px = Pixbuf.new_from_file_at_scale(cover, 32, 32, True)
+            cover_px = Pixbuf.new_from_file_at_scale(cover, 20, 20, True)
         else:
             cover_px = Pixbuf.new_from_file_at_scale(default, 20, 20, True)
 
         self.btn_player[1].set_from_pixbuf(cover_px)
+        self.btn_player[0].set_sensitive(True)
+
+        # Update player informations
+        if isfile(cover):
+            cover_px = Pixbuf.new_from_file_at_scale(cover, 200, 200, True)
+        else:
+            cover_px = Pixbuf.new_from_file_at_scale(default, 120, 120, True)
+        self.player_img.set_from_pixbuf(cover_px)
+
+        self.player_tit.set_markup('<b>' + self.functions.view_encode(title,
+                                   25) + '</b>')
+
+        # Create the scale
+        for sng in self.songs_tree[artist][album]:
+            if sng[8] == filename:
+                length = sng[7]
+        self.player_sca.set_range(0, float(length))
+
+        timeout_add(500, self.scale_timer)
+
 
         # Send notification to extensions about this new song
         if not self.current_album:
             self.extensions.load_event('HasStartedSong', song)
 
-
     def on_play_new_album(self, songs):
         self.current_album = songs
         self.on_play_new_song(songs[0])
 
-
-
     def song_nearly_ended(self, *args):
         idle_add(self.next_pressed, True)
 
+    def show_player(self, widget):
+        self.player_pop.show_all()
 
+    def scale_timer(self):
+        pos = self.gst.getposition()
+        position = int(self.gst.getposition() / 1000000000)
+        self.player_scalab.set_markup('<span size="small">' +
+                                      self.functions.human_length(position) +
+                                      '</span>')
+        self.player_sca.set_value(position)
+        return True
 
-
-
+    def on_change_value(self, widget, scroll, value):
+        seconds = int(value)
+        self.gst.seek(seconds)
 

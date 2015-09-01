@@ -118,13 +118,12 @@ class GStreamer(object):
 
     def getposition(self):
         # Return the position in the song
-        return self.player.query_position(gst.FORMAT_TIME)[0]
+        return self.player.query_position(gst.Format.TIME)[1]
 
     def seek(self, seconds):
         # Go to a position in the song
         value = int(gst.SECOND * seconds)
-        self.player.seek_simple(gst.FORMAT_TIME, gst.SEEK_FLAG_FLUSH,
-                                value)
+        self.player.seek_simple(gst.Format.TIME, gst.SeekFlags.FLUSH, value)
 
     def on_message(self, bus, message):
         # Handle Gstreamer messages

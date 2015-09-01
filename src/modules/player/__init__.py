@@ -15,6 +15,7 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
+from gi.repository.GObject import idle_add
 from gi.repository.Gio import ThemedIcon
 from gi.repository.Gtk import Image, IconSize
 from gi.repository.GdkPixbuf import Pixbuf
@@ -38,7 +39,7 @@ class Player:
             self.gst = GStreamer()
             self.gst.set_playback('gapless')
             self.gst.stop()
-            #self.gst.player.connect('about-to-finish', self.song_nearly_ended)
+            self.gst.player.connect('about-to-finish', self.song_nearly_ended)
 
             self.current_song = False
             self.current_album = False
@@ -192,8 +193,8 @@ class Player:
 
 
 
-
-
+    def song_nearly_ended(self, *args):
+        idle_add(self.next_pressed, True)
 
 
 

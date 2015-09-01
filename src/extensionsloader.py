@@ -35,6 +35,10 @@ class ExtensionsLoader(object):
             # When Bluemindo is starting
             # glade
 
+            'OnSongsTreeCreated': list(),
+            # When the songs tree has been created
+            # songs
+
             'OnBluemindoWindowClosed': list(),
             # When Bluemindo main window is closed
 
@@ -78,7 +82,7 @@ class ExtensionsLoader(object):
 
             'OnSongQueued': list(),
             # When a new song is queued to the playlist
-            # (title, artist, album)
+            # (title, artist, album, file)
 
             'OnAlbumQueued': list(),
             # When a new album is queued to the playlist

@@ -37,6 +37,10 @@ class Explorer:
         self.functions = Functions()
         self.userconf = ConfigLoader()
 
+        # Pointers to signals PLAY/QUEUE
+        self.curp = None
+        self.curq = None
+
         # Create the Albums view
         def launch_explorer(wdg):
             self.widgets = wdg
@@ -57,6 +61,7 @@ class Explorer:
 
             # Connect to signals
             self.albumpanel = None
+            self.currentalbum = None
             self.albumview.connect('item_activated', self.on_item_activated)
 
 
@@ -74,9 +79,11 @@ class Explorer:
         # Call database
         musicdb = MusicDatabase(self.config)
 
+        # Do we scan for new files?
         if self.config['scan'] or force_scan:
             musicdb.scan()
 
+        # Load the database
         self.database = musicdb.load()
 
         self.albums_tree = []
@@ -92,6 +99,7 @@ class Explorer:
             seen = []
             return t(c for c in seq if not (c in seen or seen.append(c)))
 
+        # Create the songs tree
         songs_tree = {}
         artists = []
         albums = []
@@ -128,8 +136,12 @@ class Explorer:
                 self.albums_tree.append({'album': alb, 'artist': art})
                 i = i + 1
 
+        # Sort everything
         self.albums_tree.sort(key=lambda item: item['album'].lower())
         self.albums_tree.sort(key=lambda item: item['artist'].lower())
+
+        # Send the music tree to all extensions
+        self.extensions.load_event('OnSongsTreeCreated', self.songs_tree)
 
         Thread(group=None, target=self.show_albums,
                name='add_albums', args=tuple()).start()
@@ -137,6 +149,7 @@ class Explorer:
         threads_leave()
 
     def show_albums(self):
+        # Show albums in the main explorer view
         for alb in self.albums_tree:
             bdir = join(self.userconf.datadir, 'modules', 'player', 'covers')
             album = alb['album']
@@ -186,20 +199,26 @@ class Explorer:
 
         self.albumpanel.get_object('album_cover').set_from_pixbuf(cover_px)
 
+        try:
+            self.albumpanel.get_object('button_play').disconnect(self.curp)
+            self.albumpanel.get_object('button_add').disconnect(self.curq)
+        except TypeError:
+            pass
 
         def play_album(wdg, album):
             self.play('album', album)
 
         def queue_album(wdg, album):
+            # Arguments order: artist, album
             self.queue('album', album)
 
-        self.albumpanel.get_object('button_play').connect('clicked',
-                                                          play_album,
-                                                          [artist, album])
+        self.curp = self.albumpanel.get_object('button_play').connect(
+                                               'clicked', play_album,
+                                               [artist, album])
 
-        self.albumpanel.get_object('button_add').connect('clicked',
-                                                         queue_album,
-                                                         [artist, album])
+        self.curq = self.albumpanel.get_object('button_add').connect(
+                                               'clicked', queue_album,
+                                               [artist, album])
 
         songs = []
         for song in self.songs_tree[artist][album]:
@@ -208,7 +227,10 @@ class Explorer:
             length = song[7]
             filename = song[8]
 
-            songs.append([track, title, length, [title, album, artist]])
+            songs.append([track, title, length, [title,
+                                                 album,
+                                                 artist,
+                                                 filename]])
 
         songs.sort(key=lambda item: item[0])
         i = 0
@@ -262,7 +284,8 @@ class Explorer:
                 play(wdg, song)
 
             def queue(wdg, song):
-                self.queue('song', [song[2], song[1], song[0]])
+                # Arguments order: title, artist, album, file.
+                self.queue('song', [song[0], song[2], song[1], song[3]])
 
             def play(wdg, song):
                 self.play('song', [song[2], song[1], song[0]])
@@ -325,9 +348,7 @@ class Explorer:
         if kind == 'album':
             self.extensions.load_event('OnAlbumQueued', what)
         else:
-            self.extensions.load_event('OnSongQueued', [what[2],
-                                                        what[1],
-                                                        what[0]])
+            self.extensions.load_event('OnSongQueued', what)
 
 
 

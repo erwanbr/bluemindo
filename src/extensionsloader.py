@@ -31,6 +31,10 @@ class ExtensionsLoader(object):
         # If you think that we need another signal, please report a bug.
         # http://codingteam.net/project/bluemindo/bugs/add
         self.signals = {
+            ##########
+            # GLOBAL #
+            ##########
+
             'OnBluemindoStarted': list(),
             # When Bluemindo is starting
             # glade
@@ -39,27 +43,31 @@ class ExtensionsLoader(object):
             # When the songs tree has been created
             # songs
 
-            'OnBluemindoWindowClosed': list(),
-            # When Bluemindo main window is closed
+            # 'OnBluemindoWindowClosed': list(),
+            # # When Bluemindo main window is closed
 
-            'OnBluemindoQuitted': list(),
-            # When Bluemindo is quitted
+            # 'OnBluemindoQuitted': list(),
+            # # When Bluemindo is quitted
 
-            'OnNotificationRequest': list(),
-            # When we want to force desktop notification
+            # 'OnNotificationRequest': list(),
+            # # When we want to force desktop notification
 
-            'OnToolLyricsPressed': list(),
-            # When lyrics button is pressed
+            # 'OnToolLyricsPressed': list(),
+            # # When lyrics button is pressed
 
-            'OnToolReloadLyricsPressed': list(),
-            # When lyrics reload button is pressed
+            # 'OnToolReloadLyricsPressed': list(),
+            # # When lyrics reload button is pressed
 
-            'OnToolSaveLyricsPressed': list(),
-            # When lyrics save button is pressed
+            # 'OnToolSaveLyricsPressed': list(),
+            # # When lyrics save button is pressed
 
-            'OnLyricsRequest': list(),
-            # When we whant to show the lyrics of a song
-            # (title, artist, album, comment, genre, year, track, length, file)
+            # 'OnLyricsRequest': list(),
+            # # When we whant to show the lyrics of a song
+            # # (title, artist, album, comment, genre, year, track, length, file)
+
+            ##########
+            # PLAYER #
+            ##########
 
             'OnPreviousPressed': list(),
             # When previous button is pressed
@@ -73,20 +81,45 @@ class ExtensionsLoader(object):
             'OnNextPressed': list(),
             # When next button is pressed
 
-            'OnPlayPressedWithoutQueue': list(),
-            # When play is pressed with an empty playlist
+            # 'OnPlayPressedWithoutQueue': list(),
+            # # When play is pressed with an empty playlist
 
-            'OnPlayNewSong': list(),
-            # When a new song have to be launched
-            # (title, artist, album, comment, genre, year, track, length, file)
+            # 'OnPlayNewSong': list(),
+            # # When a new song have to be launched
+            # # (title, artist, album, comment, genre, year, track, length, file)
+
+            ############
+            # PLAYLIST #
+            ############
 
             'OnSongQueued': list(),
             # When a new song is queued to the playlist
-            # (title, artist, album, file)
+            # song_queued(title, artist, album, file)
 
             'OnAlbumQueued': list(),
             # When a new album is queued to the playlist
-            # (artist, album)
+            # album_queued(artist, album)
+
+            ############
+            # PLAYBACK #
+            ############
+
+            'AskPreviousSong': list(),
+            # Sended to know what is the previous song.
+            # REQUIRES 'OnPlayNewSong' or 'OnAbortPlayback' signal back!
+            # current_song(title, artist, album, file)
+
+            'AskNextSong': list(),
+            # Sended to know what is the next song.
+            # REQUIRES 'OnPlayNewSong' or 'OnAbortPlayback' signal back!
+            # current_song(title, artist, album, file)
+
+            'OnPlayNewSong': list(),
+            # Send the song to be played.
+            # new_song(title, artist, album, file)
+
+            'OnAbortPlayback': list(),
+            # Send to abort playback if playlist is empty.
         }
 
         # Starting

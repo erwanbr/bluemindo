@@ -73,6 +73,8 @@ class Playlist:
         self.extensions.connect('OnSongsTreeCreated', acquire_tree)
         self.extensions.connect('OnSongQueued', self.on_new_song_queued)
         self.extensions.connect('OnAlbumQueued', self.on_new_album_queued)
+        self.extensions.connect('AskPreviousSong', self.ask_previous_song)
+        self.extensions.connect('AskNextSong', self.ask_next_song)
 
 
     def on_new_song_queued(self, song_info):
@@ -97,10 +99,6 @@ class Playlist:
                                       'album':    album,
                                       'filename': filename})
 
-        print (self.playlist_content)
-
-
-
     def on_new_album_queued(self, album_info):
         artist = album_info[0]
         album = album_info[1]
@@ -113,9 +111,120 @@ class Playlist:
                                '</b>\n' + artist, '<span foreground="grey">' +
                                songs_count + '</span>'))
 
+        """
         self.playlist_content.append({'type':     'album',
                                       'artist':   artist,
                                       'album':    album})
+        """
 
-        print (self.playlist_content)
+        album_songs = self.songs_tree[artist][album]
+        album_songs.sort(key=lambda item: item[6])
+        for song in album_songs:
+            print (song)
+            title = song[0]
+            artist = song[1]
+            album = song[2]
+            filename = song[8]
+
+            self.playlist_content.append({'type':     'song',
+                                          'title':    title,
+                                          'artist':   artist,
+                                          'album':    album,
+                                          'filename': filename})
+
+
+    def ask_next_song(self, current_song):
+        self.ask_for_a_song(True, current_song)
+
+    def ask_previous_song(self, current_song):
+        self.ask_for_a_song(False, current_song)
+
+    def ask_for_a_song(self, next=True, current_song=None):
+        def walk_in_playlist(playlist, item):
+            # A function to get the item in the playlist
+            song_inf = playlist[item]
+            song = [song_inf['title'], song_inf['artist'],
+                    song_inf['album'], song_inf['filename']]
+
+            self.extensions.load_event('OnPlayNewSong', song)
+
+        print ('ok')
+
+        if len(self.playlist_content) == 0:
+            # PLAYLIST IS EMPTY
+            # TODO: support for audioscrobbler
+            print ('playlist is empty')
+            self.extensions.load_event('OnAbortPlayback')
+        else:
+            if not current_song:
+                # PLAYLIST EXISTS BUT THERE IS NO CURRENT SONG
+                print ('playlist exists but no current song: start it')
+                walk_in_playlist(self.playlist_content, 0)
+            else:
+                # PLAYLIST EXISTS AND THERE IS A CURRENT SONG
+                title = current_song[0]
+                artist = current_song[1]
+                album = current_song[2]
+                filename = current_song[3]
+
+                counted_item = -1
+                founded_item = None
+                for item in self.playlist_content:
+                    counted_item += 1
+
+                    #if item['type'] == 'song':
+                        # Item is a song
+                    if item['filename'] == filename:
+                        founded_item = counted_item
+                        break
+                    """
+                    else:
+                        # Item is an album
+                        if item['artist'] == artist and item['album'] == album:
+                            print ('current song is in album', album)
+
+                            album_songs = self.songs_tree[artist][album]
+                            album_items = len(album_songs) - 1
+                            a = -1
+                            for sng in album_songs:
+                                a += 1
+                                if sng[8] == filename:
+                                    item_in_album = a
+
+                            print (item_in_album, album_items)
+                            founded_item = counted_item
+                            break
+                    """
+
+                if founded_item is None:
+                    # PLAYLIST EXISTS BUT CURRENT SONG IS NOT IN
+                    print ('playlist exists but current song absent: start it')
+                    walk_in_playlist(self.playlist_content, 0)
+                else:
+                    # PLAYLIST EXISTS AND CURRENT SONG IS IN
+                    max_id = len(self.playlist_content) - 1
+
+                    if next:
+                        # ASK MODE IS 'NEXT'
+                        if (founded_item + 1 <= max_id):
+                            # THERE IS A SONG TO LAUNCH
+                            item_id = founded_item + 1
+                            walk_in_playlist(self.playlist_content, item_id)
+                        else:
+                            # THERE IS NO SONG TO LAUNCH
+                            # TODO: support for "repeat" mode
+                            print ('nothing to do')
+                            self.extensions.load_event('OnAbortPlayback')
+                    else:
+                        # ASK MOE IS 'PREVIOUS'
+                        if (founded_item -1 >= 0):
+                            # THERE IS A SONG TO LAUNCH
+                            item_id = founded_item - 1
+                            walk_in_playlist(self.playlist_content, item_id)
+                        else:
+                            # THERE IS NO SONG TO LAUNCH
+                            # TODO: support for "repeat" mode
+                            print ('nothing to do')
+                            self.extensions.load_event('OnAbortPlayback')
+
 

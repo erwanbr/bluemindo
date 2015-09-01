@@ -52,7 +52,6 @@ class MainWindow(object):
         box = HeaderBar()
         box.set_show_close_button(True)
         box.props.title = 'Bluemindo'
-        box.props.subtitle = 'Papounet Chéri - Jean Michel Michel & Robert Andrieux'
         self.main_window.set_titlebar(box)
 
         # Add an icon to the window
@@ -135,7 +134,10 @@ class MainWindow(object):
 
 
         # Start main handler
-        self.wdg = [box, win]
+        headerbar_wdg = [box, quit_button, about_button, refresh_button,
+                         player_box, previous_b, stop_b, playpause_b, next_b,
+                         player_b]
+        self.wdg = [headerbar_wdg, win]
         self.handler = hmain.MainHandlers(self.extensions, config, self.wdg)
 
 

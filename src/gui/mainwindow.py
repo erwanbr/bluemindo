@@ -15,12 +15,13 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
+from gettext import gettext as _
 from gi.repository.GObject import threads_init
 
 from gi.repository.GdkPixbuf import Pixbuf
 from gi.repository.Gtk import (main as gtk_main, Window, IconSize, Image,
                                Button, Builder as gtk_builder, HeaderBar, Box,
-                               Orientation, StyleContext, HScale)
+                               Orientation, StyleContext, AboutDialog)
 from gi.repository.Gio import ThemedIcon
 from os.path import join
 from os import getcwd
@@ -122,6 +123,46 @@ class MainWindow(object):
         player_b[1].set_from_pixbuf(pxbf)
 
         self.main_window.add(win.get_object('box1'))
+
+        # Connect to the about button
+        def show_dialog(wdg):
+            dialog = AboutDialog()
+            dialog.set_transient_for(self.main_window)
+
+            dialog.set_artists(['Thomas Julien <terr1enrun@gmail.com>'])
+            dialog.set_authors(['Erwan Briand <erwan@codingteam.net>',
+                                'Vincent Berset <msieurhappy@gmail.com>',
+                                'Thibaut Girka <thibaut.girka@gmail.com>',
+                                'Ľubomír Remák <lubomirr88@gmail.com>',
+                                'Anaël Verrier <elghinn@free.fr>'])
+            dialog.set_translator_credits(
+                            'Bruno Conde <blconde@gmail.com>\n' +
+                            'Niklas Grahn <terra.unknown@yahoo.com>\n' +
+                            'Ľubomír Remák <lubomirr88@gmail.com>\n' +
+                            'Salvatore Tomarchio <tommyx_x@yahoo.it>\n' +
+                            'Shang Yuanchun <05281253@bjtu.edu.cn>'
+                        )
+
+            dialog.set_copyright('Copyright © 2007-2015 Erwan Briand ' +
+                                 '<erwan@codingteam.net>')
+
+            dialog.set_comments(_('Ergonomic, modern and powerful audio ' +
+                                  'player in Python/PyGTK3.'))
+
+            dialog.set_license('GNU General Public License (v3)')
+            dialog.set_license_type(10)
+
+            dialog.set_program_name('Bluemindo')
+            dialog.set_version('trunk')
+            dialog.set_website('http://bluemindo.codingteam.net')
+
+            pxbf = Pixbuf.new_from_file_at_scale(join(functions.datadir,
+                          'image', 'logo_head_big.png'), 60, 60, True)
+            dialog.set_logo(pxbf)
+
+            dialog.show_all()
+
+        about_button.connect('clicked', show_dialog)
 
         # Start main handler
         headerbar_wdg = [box, quit_button, about_button, refresh_button,

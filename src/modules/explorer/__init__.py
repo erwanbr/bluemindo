@@ -66,7 +66,10 @@ class Explorer:
             self.currentalbum = None
             self.albumview.connect('item_activated', self.on_item_activated)
 
-
+            def repopulate(wdg):
+                self.extensions.load_event('OnAbortPlayback')
+                self.populate(True)
+            self.widgets[0][3].connect('clicked', repopulate)
 
 
         self.extensions.connect('OnBluemindoStarted', launch_explorer)

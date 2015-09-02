@@ -51,11 +51,6 @@ class Player:
             self.btn_next = wdg[0][8]
             self.btn_stop = wdg[0][6]
 
-            self.btn_playpause.set_sensitive(True)
-            self.btn_previous.set_sensitive(True)
-            self.btn_next.set_sensitive(True)
-            self.btn_stop.set_sensitive(True)
-
             self.btn_previous.connect('clicked', self.previous_pressed)
             self.btn_stop.connect('clicked', self.stop_pressed)
             self.btn_playpause.connect('clicked', self.play_pressed)

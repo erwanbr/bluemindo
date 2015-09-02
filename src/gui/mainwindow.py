@@ -84,28 +84,24 @@ class MainWindow(object):
 
         previous_b = Button()
         previous_b.set_size_request(42, -1)
-        previous_b.set_sensitive(False)
         previous_b.add(Image.new_from_gicon(ThemedIcon(
                        name='media-skip-backward-symbolic'), IconSize.BUTTON))
         player_box.add(previous_b)
 
         stop_b = Button()
         stop_b.set_size_request(42, -1)
-        stop_b.set_sensitive(False)
         stop_b.add(Image.new_from_gicon(ThemedIcon(
                        name='media-playback-stop-symbolic'), IconSize.BUTTON))
         player_box.add(stop_b)
 
         playpause_b = Button()
         playpause_b.set_size_request(55, -1)
-        playpause_b.set_sensitive(False)
         playpause_b.add(Image.new_from_gicon(ThemedIcon(
                        name='media-playback-start-symbolic'), IconSize.BUTTON))
         player_box.add(playpause_b)
 
         next_b = Button()
         next_b.set_size_request(42, -1)
-        next_b.set_sensitive(False)
         next_b.add(Image.new_from_gicon(ThemedIcon(
                        name='media-skip-forward-symbolic'), IconSize.BUTTON))
         player_box.add(next_b)
@@ -130,7 +126,7 @@ class MainWindow(object):
         # Start main handler
         headerbar_wdg = [box, quit_button, about_button, refresh_button,
                          player_box, previous_b, stop_b, playpause_b, next_b,
-                         player_b]
+                         player_b, win.get_object('box1'), self.main_window]
         self.wdg = [headerbar_wdg, win]
         self.handler = hmain.MainHandlers(self.extensions, config, self.wdg)
 
@@ -143,5 +139,9 @@ class MainWindow(object):
         self.extensions.load_event('OnBluemindoStarted', self.wdg)
 
         # Start the GTK main thread
-        self.main_window.show_all()
+        self.main_window.show()
+        self.wdg[0][0].show_all()
+
+        self.wdg[1].get_object('box3').show()
+        self.wdg[1].get_object('box6').show()
         gtk_main()

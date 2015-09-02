@@ -68,7 +68,7 @@ class Functions(object):
     def human_length(self, length):
         """Return the length in a human-readable way"""
         lg0 = int(length / 60)
-        lg1 = length % 60
+        lg1 = int(length % 60)
 
         if lg0 >= 0 and lg0 < 10:
             lg0 = '0' + str(lg0)

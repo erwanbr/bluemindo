@@ -15,12 +15,13 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
+from gettext import gettext as _
 from gi.repository.Gtk import (ListStore, Builder as gtk_builder, Box, Label,
                                Button, EventBox, CssProvider, StyleContext,
-                               STYLE_PROVIDER_PRIORITY_APPLICATION)
+                               STYLE_PROVIDER_PRIORITY_APPLICATION, Dialog)
 from gi.repository.Gdk import threads_enter, threads_leave, Display
 from gi.repository.GdkPixbuf import Pixbuf
-from gi.repository.GObject import markup_escape_text
+from gi.repository.GObject import markup_escape_text, idle_add
 from threading import Thread
 from os.path import join, isfile
 from random import randrange
@@ -74,23 +75,83 @@ class Explorer:
 
 
 
-    def populate(self):
+    def populate(self, force_scan=False):
         threads_enter()
-        force_scan = False
 
         # Call database
         musicdb = MusicDatabase(self.config)
 
         # Do we scan for new files?
         if self.config['scan'] or force_scan:
-            musicdb.scan()
+            def do_scan():
+                # Freeze user interface
+                gldfile = join(self.functions.datadir, 'glade', 'loading.ui')
+                win = gtk_builder()
+                win.add_from_file(gldfile)
+                box_content = win.get_object('box1')
 
-        # Load the database
+                # Create an interface to help the user waiting for the job
+                bluemindo = join(self.functions.datadir, 'image', 'bluemindo.png')
+                img = win.get_object('image')
+                cover_px = Pixbuf.new_from_file(bluemindo)
+                idle_add(img.set_from_pixbuf, cover_px)
+
+                idle_add(win.get_object('label').set_markup,
+                         '<span size="x-large"><b>' +
+                         _('Reloading music database.') + '</b></span>')
+
+                idle_add(self.widgets[0][1].set_sensitive, False)
+                idle_add(self.widgets[0][2].set_sensitive, False)
+                idle_add(self.widgets[0][3].set_sensitive, False)
+                idle_add(self.widgets[0][5].set_sensitive, False)
+                idle_add(self.widgets[0][6].set_sensitive, False)
+                idle_add(self.widgets[0][7].set_sensitive, False)
+                idle_add(self.widgets[0][8].set_sensitive, False)
+
+                idle_add(self.widgets[1].get_object('box1').add, box_content)
+
+                lbl = win.get_object('label_info')
+                idle_add(lbl.set_text,
+                         _('Starting… Prepares to search for new files.'))
+
+                # Update GUI
+                box_content.show_all()
+                self.widgets[1].get_object('box2').hide()
+
+                # Do the scanning
+                pb = win.get_object('progressbar')
+                musicdb.scan(lbl, pb)
+
+                # Show original GUI
+                idle_add(self.widgets[0][1].set_sensitive, True)
+                idle_add(self.widgets[0][2].set_sensitive, True)
+                idle_add(self.widgets[0][3].set_sensitive, True)
+                idle_add(box_content.hide)
+                idle_add(self.widgets[1].get_object('box2').show_all)
+                idle_add(self.create_view)
+
+            thread = Thread(group=None, target=do_scan,
+                            name='scanning', args=())
+            thread.start()
+        else:
+            self.create_view()
+
+        threads_leave()
+
+    def create_view(self):
+        # Call database
+        musicdb = MusicDatabase(self.config)
         self.database = musicdb.load()
 
         self.albums_tree = []
         album_names = []
         album_iter = {}
+
+        # Activate player buttons
+        self.widgets[0][5].set_sensitive(True)
+        self.widgets[0][6].set_sensitive(True)
+        self.widgets[0][7].set_sensitive(True)
+        self.widgets[0][8].set_sensitive(True)
 
         # Create the tree artists→albums→songs
         def unique(seq, keepstr=True):
@@ -145,12 +206,6 @@ class Explorer:
         # Send the music tree to all extensions
         self.extensions.load_event('OnSongsTreeCreated', self.songs_tree)
 
-        Thread(group=None, target=self.show_albums,
-               name='add_albums', args=tuple()).start()
-
-        threads_leave()
-
-    def show_albums(self):
         # Show albums in the main explorer view
         for alb in self.albums_tree:
             bdir = join(self.userconf.datadir, 'modules', 'player', 'covers')
@@ -170,10 +225,6 @@ class Explorer:
                                    self.functions.view_encode(artist) +
                                    '</span>',
                                    artist, album])
-
-
-
-
 
     def on_item_activated(self, icon_view, path):
         treeiter = self.albummodel.get_iter(path)

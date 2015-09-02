@@ -21,7 +21,8 @@ from re import compile as re_compile
 from os.path import join
 from os import walk
 from mutagen.flac import FLAC as mutagen_flac
-from mutagen.mp3 import MP3 as mutagen_mp3
+from mutagen.mp3 import MP3 as mutagen_mp3_info
+from mutagen.id3 import ID3 as mutagen_mp3
 from mutagen.oggvorbis import OggVorbis as mutagen_ogg
 
 from common.config import ConfigLoader
@@ -34,7 +35,7 @@ class MusicDatabase:
 
         self.stored_result = []
 
-    def do_scan(self):
+    def do_scan(self, wdg=None):
         """This function scan the music directory."""
         songs = list()
         songs_filename = list()
@@ -56,15 +57,28 @@ class MusicDatabase:
                     nb_song += 1
                     song_files.append(join(dir_, file_))
 
+        if wdg is not None:
+            idle_add(wdg[0].set_text, _('Found %d songs.' % len(song_files)))
+            idle_add(wdg[1].set_fraction, 0)
+
         id_song = 0
         for song in song_files:
             id_song += 1
 
+            # Empty vars
+            title = ''
+            artist = ''
+            album = ''
+            track = ''
+            length = ''
+            comment = ''
+            genre = ''
+            year = ''
+
             filename = song
-            # TODO: work on this part
-            try:
-                if filename[-4:] == 'flac':
-                    # Retrieve FLAC tags
+            if filename[-4:] == 'flac':
+                # Retrieve FLAC tags
+                try:
                     tags = mutagen_flac(filename)
 
                     title = tags['title'][0]
@@ -73,21 +87,49 @@ class MusicDatabase:
                     track = tags['tracknumber'][0]
                     length = tags.info.length
 
-                    comment = tags['comment'][0]
+                    comment = tags['description'][0]
                     genre = tags['genre'][0]
                     year = tags['date'][0]
-                elif filename[-3:] in ['ogg', 'oga']:
-                    # Retrieve OGG/OGA tags
-                    tags = mutagen_flac(filename)
+                except KeyError:
+                    pass
+            elif filename[-3:] in ['ogg', 'oga']:
+                # Retrieve OGG/OGA tags
+                try:
+                    tags = mutagen_ogg(filename)
 
+                    title = tags['title'][0]
+                    artist = tags['artist'][0]
+                    album = tags['album'][0]
+                    track = tags['tracknumber'][0]
+                    length = tags.info.length
 
-                else:
-                    # Retrieve MP3 tags
-                    tags = mutagen_flac(filename)
+                    comment = tags['description'][0]
+                    genre = tags['genre'][0]
+                    year = tags['date'][0]
+                except KeyError:
+                    pass
+            else:
+                # Retrieve MP3 tags
+                try:
+                    tags = mutagen_mp3(filename)
+             
+                    title = tags['TIT2'].text[0]
+                    artist = tags['TPE1'].text[0]
+                    album = tags['TALB'].text[0]
+                    track = tags['TRCK'].text[0]
 
+                    data = mutagen_mp3_info(filename)
+                    length = data.info.length
 
-            except AttributeError:
-                continue
+                    comment = tags['COMM'].text[0]
+                    genre = tags['TCON'].text[0]
+                    year = tags['TORY'].text[0]
+                except KeyError:
+                    pass
+
+            if wdg is not None and id_song % 5:
+                idle_add(wdg[1].set_fraction, float(id_song) / float(nb_song))
+                idle_add(wdg[0].set_text, _('Added %d songs.' % id_song))
 
             songs_filename.append(filename)
             songs_artists.append(artist)
@@ -95,6 +137,11 @@ class MusicDatabase:
 
             songs.append((title, artist, album, comment, genre,
                           year, track, length, filename))
+
+        if wdg is not None:
+            idle_add(wdg[0].set_text,
+                     _('Metada retrieved for %d songs. Updating database…' %
+                     len(songs)))
 
         # Serialize songs
         sqlite = SQLite()
@@ -136,8 +183,8 @@ class MusicDatabase:
         # The job is ended o/
         sqlite.close()
 
-    def scan(self):
-        self.do_scan()
+    def scan(self, lbl, pbar):
+        self.do_scan([lbl, pbar])
 
     def load(self, force_reload=False):
         if not force_reload and len(self.stored_result) > 0:

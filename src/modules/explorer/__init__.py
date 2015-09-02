@@ -18,13 +18,16 @@
 from gettext import gettext as _
 from gi.repository.Gtk import (ListStore, Builder as gtk_builder, Box, Label,
                                Button, EventBox, CssProvider, StyleContext,
-                               STYLE_PROVIDER_PRIORITY_APPLICATION, Dialog)
+                               STYLE_PROVIDER_PRIORITY_APPLICATION, Dialog,
+                               FileChooserDialog, FileChooserAction,
+                               ResponseType)
 from gi.repository.Gdk import threads_enter, threads_leave, Display
 from gi.repository.GdkPixbuf import Pixbuf
 from gi.repository.GObject import markup_escape_text, idle_add
 from threading import Thread
 from os.path import join, isfile
 from random import randrange
+from sys import exit
 
 from modules.explorer.musicdb import MusicDatabase
 from common.functions import Functions
@@ -34,7 +37,6 @@ class Explorer:
     def __init__(self, extensionsloader):
         self.extensions = extensionsloader
         self.module = {'name': 'Explorer'}
-        self.config = {'folder': '/mnt/hdd/music', 'scan': False}
 
         self.functions = Functions()
         self.userconf = ConfigLoader()
@@ -81,11 +83,32 @@ class Explorer:
     def populate(self, force_scan=False):
         threads_enter()
 
+        # Do we have a working directory or not?
+        if self.userconf.config['Explorer']['folder'] == '':
+            fcdialog = FileChooserDialog(
+                        title=_('Open your music directory'),
+                        action=FileChooserAction.SELECT_FOLDER,
+                        buttons=(_('Select'), ResponseType.OK))
+
+            fcdialog.set_transient_for(self.widgets[0][11])
+            response = fcdialog.run()
+            if response == ResponseType.OK:
+                foldername = fcdialog.get_filename()
+                self.userconf.update_key('Explorer', 'folder', foldername)
+                force_scan = True
+            else:
+                print("Bluemindo can't work without opening a music " +
+                      "directory. Exiting…")
+                exit(0)
+
+            fcdialog.destroy()
+
         # Call database
-        musicdb = MusicDatabase(self.config)
+        musicdb = MusicDatabase(self.userconf.config['Explorer']['folder'])
 
         # Do we scan for new files?
-        if self.config['scan'] or force_scan:
+        if (bool(int(self.userconf.config['Explorer']['scan_at_startup'])) or
+            force_scan):
             def do_scan():
                 # Freeze user interface
                 gldfile = join(self.functions.datadir, 'glade', 'loading.ui')
@@ -143,7 +166,7 @@ class Explorer:
 
     def create_view(self):
         # Call database
-        musicdb = MusicDatabase(self.config)
+        musicdb = MusicDatabase(self.userconf.config['Explorer']['folder'])
         self.database = musicdb.load()
 
         self.albums_tree = []

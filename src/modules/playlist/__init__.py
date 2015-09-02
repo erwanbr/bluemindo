@@ -27,12 +27,17 @@ class Playlist:
     def __init__(self, extensionsloader):
         self.extensions = extensionsloader
         self.module = {'name': 'Playlist'}
-        self.config = {'repeat':       True,
-                       'shuffle':      True,
-                       'shuffle-mode': 'random'}
 
         self.functions = Functions()
         self.userconf = ConfigLoader()
+
+        self.config = {}
+        rpt = self.userconf.config['Playlist']['repeat']
+        self.config['repeat'] = bool(int(rpt))
+        shf = self.userconf.config['Playlist']['shuffle']
+        self.config['shuffle'] = bool(int(shf))
+        shm = self.userconf.config['Playlist']['shuffle_mode']
+        self.config['shuffle_mode'] = shm
 
         self.playlist_content = []
         self.album_in_playlist = []
@@ -69,14 +74,14 @@ class Playlist:
             self.playlist_tree.append_column(column_text)
 
             self.repeat_btn = self.widgets.get_object('tool-repeat')
-            self.repeat_btn.connect('clicked', self.toggle, 'repeat')
             if self.config['repeat']:
                 self.repeat_btn.set_active(True)
+            self.repeat_btn.connect('clicked', self.toggle, 'repeat')
 
             self.shuffle_btn = self.widgets.get_object('tool-shuffle')
-            self.shuffle_btn.connect('clicked', self.toggle, 'shuffle')
             if self.config['shuffle']:
                 self.shuffle_btn.set_active(True)
+            self.shuffle_btn.connect('clicked', self.toggle, 'shuffle')
 
             self.clean_btn = self.widgets.get_object('tool-clean')
             self.clean_btn.connect('clicked', self.clean)
@@ -98,15 +103,19 @@ class Playlist:
         if action == 'repeat' and self.config['repeat']:
             self.config['repeat'] = False
             self.repeat_btn.set_active(False)
+            self.userconf.update_key('Playlist', 'repeat', str(int(False)))
         elif action == 'repeat' and not self.config['repeat']:
             self.config['repeat'] = True
             self.repeat_btn.set_active(True)
+            self.userconf.update_key('Playlist', 'repeat', str(int(True)))
         elif action == 'shuffle' and self.config['shuffle']:
             self.config['shuffle'] = False
             self.shuffle_btn.set_active(False)
+            self.userconf.update_key('Playlist', 'shuffle', str(int(False)))
         elif action == 'shuffle' and not self.config['shuffle']:
             self.config['shuffle'] = True
             self.shuffle_btn.set_active(True)
+            self.userconf.update_key('Playlist', 'shuffle', str(int(True)))
 
     def clean(self, widget):
         # TODO: add support for saved playlists
@@ -225,8 +234,10 @@ class Playlist:
             if not self.config['shuffle']:
                 self.extensions.load_event('OnAbortPlayback')
             else:
-                if self.config['shuffle-mode'] == 'random':
+                if self.config['shuffle_mode'] == 'random':
                     self.extensions.load_event('AskShuffleSong')
+                elif self.config['shuffle_mode'] == 'similar':
+                    print ('todo!')
                 # TODO: support for audioscrobbler
         else:
             if not current_song:

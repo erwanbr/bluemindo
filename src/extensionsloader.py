@@ -96,7 +96,7 @@ class ExtensionsLoader(object):
             # album(song(title, artist, album, file))
 
             'OnAbortPlayback': list(),
-            # Send to abort playback if playlist is empty.
+            # Send to abort playback.
         }
 
         # Starting

@@ -60,6 +60,48 @@ class ConfigLoader(object):
         if not isdir(self.datadir):
             makedirs(self.datadir)
 
+        # Retrieve configuration file
+        default_configuration = {
+            'Explorer': {'folder':          '',
+                         # Set folder to your music directory.
+                         'scan_at_startup': int(False)
+                         # True if you want to check for new songs at launch.
+                        },
+            'Playlist': {'repeat':          int(True),
+                         # True to enable repeat mode.
+                         'shuffle':         int(True),
+                         # True to enable shuffle mode when playlist is empty.
+                         'shuffle_mode':    'random'
+                         # Available shuffle modes are: random and similar.
+                        },
+            'Window':   {'y':               0,
+                         'x':               0,
+                         'height':          900,
+                         'width':           1180
+                         # Last saved position and size of the window.
+                        }
+        }
+
+        config_file = join(self.confdir, 'bluemindo.cfg')
+        if isfile(config_file):
+            # Load global Bluemindo configuration file
+            self.config.read(config_file)
+        else:
+            self.config.write(open(config_file, 'w'))
+
+        # Create or update global Bluemindo configuration file
+        for module in default_configuration:
+            if not self.config.has_section(module):
+                self.config.add_section(module)
+
+            option = default_configuration[module]
+            for key in option:
+                if not self.config.has_option(module, key):
+                    self.config.set(module, key, str(option[key]))
+
+        # Save configuration file
+        self.config.write(open(config_file, 'w'))
+
         # Store the Bluemindo key for the Last.fm API
         # Don't use it, create your own here: http://www.lastfm.fr/api/account
         self.lastfm_key = 'MjZjOTgyYzk4NTVkZjcxMTIwMTgzY2UzZmJiNmI5ODA='
@@ -67,3 +109,8 @@ class ConfigLoader(object):
         # Store the Bluemindo key for the Amazon API
         # Don't use it, create your own here: http://aws.amazon.com/
         self.amazon_key = 'MFQxQ0M4REUxSFFHUldFTUJHODI='
+
+    def update_key(self, module, key, value):
+        config_file = join(self.confdir, 'bluemindo.cfg')
+        self.config.set(module, key, value)
+        self.config.write(open(config_file, 'w'))

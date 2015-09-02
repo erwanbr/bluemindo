@@ -21,6 +21,8 @@ from hashlib import md5 as md5_new
 from os.path import join, isfile, isdir
 from os import remove
 
+from common.config import ConfigLoader
+
 class Functions(object):
     ref = None
     ref2 = None
@@ -34,6 +36,8 @@ class Functions(object):
     def __init__(self):
         if Functions.ref2 is None:
             Functions.ref2 = 42
+
+            self.userconf = ConfigLoader()
 
             # Just set the data and the locale dir
             if isdir('../data') and isfile('../locale/bluemindo.pot'):
@@ -93,11 +97,28 @@ class Functions(object):
     def open_bluemindo(self, window):
         """Handle the Bluemindo's window open and change width,
         height and position on the screen."""
-        window.resize(1190, 900)
+        width = int(self.userconf.config['Window']['width'])
+        height = int(self.userconf.config['Window']['height'])
+        window.resize(width, height)
+
+        x = int(self.userconf.config['Window']['x'])
+        y = int(self.userconf.config['Window']['y'])
+        window.move(x, y)
 
     def close_bluemindo(self, window, quit=True):
         """This function is called when the Bluemindo's main window is
         closed."""
+        # Backup window width, height and position
+        width = window.get_size()[0]
+        height = window.get_size()[1]
+        x = window.get_position()[0]
+        y = window.get_position()[1]
+
+        self.userconf.update_key('Window', 'width', str(width))
+        self.userconf.update_key('Window', 'height', str(height))
+        self.userconf.update_key('Window', 'x', str(x))
+        self.userconf.update_key('Window', 'y', str(y))
+
         # Delete the socket file and quit GTK
         if quit:
             SOCKET_NAME = '/tmp/bluemindo'

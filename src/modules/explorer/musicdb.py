@@ -25,13 +25,11 @@ from mutagen.mp3 import MP3 as mutagen_mp3_info
 from mutagen.id3 import ID3 as mutagen_mp3
 from mutagen.oggvorbis import OggVorbis as mutagen_ogg
 
-from common.config import ConfigLoader
 from common.sqlite import SQLite
 
 class MusicDatabase:
-    def __init__(self, config):
-        self.config = config
-        self.confl = ConfigLoader()
+    def __init__(self, folder):
+        self.folder = folder
 
         self.stored_result = []
 
@@ -45,10 +43,7 @@ class MusicDatabase:
         fileregxp = re_compile('.+\.(flac|ogg|oga|mp3)$')
 
         # Walk in the music folder
-        if self.config['folder'] is None:
-            folder = ''
-        else:
-            folder = self.config['folder']
+        folder = self.folder
 
         song_files = list()
         for (dir_, rep, files) in walk(folder):

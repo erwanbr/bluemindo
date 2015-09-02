@@ -18,10 +18,15 @@
 from os.path import join
 from gi.repository.Gtk import (ListStore, CellRendererPixbuf, CellRendererText,
                                TreeViewColumn)
+from threading import Thread
+from gi.repository.Gdk import threads_enter, threads_leave
 from gettext import gettext as _
+from random import randrange
 
 from common.functions import Functions
 from common.config import ConfigLoader
+from common.webservices import LastFm
+from modules.explorer.musicdb import MusicDatabase
 
 class Playlist:
     def __init__(self, extensionsloader):
@@ -39,8 +44,13 @@ class Playlist:
         shm = self.userconf.config['Playlist']['shuffle_mode']
         self.config['shuffle_mode'] = shm
 
+        self.lastfm = LastFm()
+
         self.playlist_content = []
         self.album_in_playlist = []
+
+        self.similar_artists = []
+        self.is_in_similar_thread = False
 
         # Create the Playlist view
         def launch_playlist(wdg):
@@ -237,8 +247,24 @@ class Playlist:
                 if self.config['shuffle_mode'] == 'random':
                     self.extensions.load_event('AskShuffleSong')
                 elif self.config['shuffle_mode'] == 'similar':
-                    print ('todo!')
-                # TODO: support for audioscrobbler
+                    if len(self.similar_artists) == 0:
+                        self.extensions.load_event('AskShuffleSong')
+                        return
+
+                    index = randrange(len(self.similar_artists))
+                    artist = self.similar_artists[index]
+
+                    mdb = MusicDatabase(None)
+                    songs_list = mdb.load_from_artist(artist)
+                    if len(songs_list) > 1:
+                        index = randrange(len(songs_list))
+                        song = songs_list[index]
+
+                        sng = [song[0], song[1], song[2], song[8]]
+                        print ('[SIMILAR] Playing a song from ' + song[1])
+                        self.extensions.load_event('OnPlayNewSong', sng)
+                    else:
+                        self.extensions.load_event('AskShuffleSong')
         else:
             if not current_song:
                 # PLAYLIST EXISTS BUT THERE IS NO CURRENT SONG
@@ -293,6 +319,31 @@ class Playlist:
 
 
     def song_started(self, song):
+        # First, try to download a few similar artists names
+        if self.config['shuffle_mode'] == 'similar':
+            def download_similars():
+                threads_enter()
+                art = self.lastfm.get_similar_artists(song[1])
+
+                self.similar_artists = []
+                mdb = MusicDatabase(None)
+
+                for artist in art:
+                    if mdb.artist_exists(artist):
+                        self.similar_artists.append(artist)
+
+                self.is_in_similar_thread = False
+                threads_leave()
+
+            if not self.is_in_similar_thread:
+                self.is_in_similar_thread = True
+                thread = Thread(group=None, target=download_similars,
+                                name='similars', args=())
+                thread.start()
+
+        # Then, highlight currently playing song if it's in playlist
+        # TODO: refactor this shit.
+
         if len(self.playlist_content) > 0:
             # Playlist isn't empty, try to find the new song in it
             i = 0

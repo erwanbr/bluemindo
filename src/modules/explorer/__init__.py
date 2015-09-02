@@ -32,6 +32,7 @@ from sys import exit
 from modules.explorer.musicdb import MusicDatabase
 from common.functions import Functions
 from common.config import ConfigLoader
+from common.webservices import LastFm
 
 class Explorer:
     def __init__(self, extensionsloader):
@@ -232,6 +233,8 @@ class Explorer:
         # Send the music tree to all extensions
         self.extensions.load_event('OnSongsTreeCreated', self.songs_tree)
 
+        albums_without_cover = []
+
         # Show albums in the main explorer view
         for alb in self.albums_tree:
             bdir = join(self.userconf.datadir, 'modules', 'player', 'covers')
@@ -242,6 +245,7 @@ class Explorer:
             if isfile(cover):
                 cover_px = Pixbuf.new_from_file_at_scale(cover, 150, 150, True)
             else:
+                albums_without_cover.append([artist, album])
                 cover_px = Pixbuf.new_from_file(join(self.functions.datadir,
                                                 'image', 'logo_head_big.png'))
 
@@ -251,6 +255,14 @@ class Explorer:
                                    self.functions.view_encode(artist) +
                                    '</span>',
                                    artist, album])
+
+        # Retrieve album covers
+        lastfm = LastFm()
+        thread = Thread(group=None, target=lastfm.get_albums_pictures,
+                        name='coverart',
+                        kwargs={'albums': albums_without_cover})
+        thread.start()
+
 
     def on_item_activated(self, icon_view, path):
         treeiter = self.albummodel.get_iter(path)

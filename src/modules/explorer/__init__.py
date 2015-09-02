@@ -28,6 +28,7 @@ from threading import Thread
 from os.path import join, isfile
 from random import randrange
 from sys import exit
+from shutil import copyfile
 
 from modules.explorer.musicdb import MusicDatabase
 from common.functions import Functions
@@ -42,9 +43,10 @@ class Explorer:
         self.functions = Functions()
         self.userconf = ConfigLoader()
 
-        # Pointers to signals PLAY/QUEUE
+        # Pointers to signals PLAY/QUEUE/COVER
         self.curp = None
         self.curq = None
+        self.curc = None
 
         # Create the Albums view
         def launch_explorer(wdg):
@@ -305,12 +307,40 @@ class Explorer:
             # Arguments order: artist, album
             self.queue('album', album)
 
+        def change_cover(wdg, album):
+            artist_name, album_name = album
+
+            fcdialog = FileChooserDialog(
+                        title=_('Change the cover picture for this album'),
+                        buttons=(_('Select'), ResponseType.OK))
+
+            fcdialog.set_transient_for(self.widgets[0][11])
+            response = fcdialog.run()
+            if response == ResponseType.OK:
+                filename = fcdialog.get_filename()
+
+                datadir = self.userconf.datadir
+                hash_a = self.functions.get_hash(album_name, artist_name)
+                pictures_dir = join(datadir, 'modules', 'player', 'covers')
+                album_file = join(pictures_dir, hash_a)
+
+                copyfile(filename, album_file)
+
+                new = Pixbuf.new_from_file_at_scale(album_file, 180, 180, True)
+                self.albumpanel.get_object('album_cover').set_from_pixbuf(new)
+
+            fcdialog.destroy()
+
         self.curp = self.albumpanel.get_object('button_play').connect(
                                                'clicked', play_album,
                                                [artist, album])
 
         self.curq = self.albumpanel.get_object('button_add').connect(
                                                'clicked', queue_album,
+                                               [artist, album])
+
+        self.curc = self.albumpanel.get_object('button_cover').connect(
+                                               'clicked', change_cover,
                                                [artist, album])
 
         songs = []

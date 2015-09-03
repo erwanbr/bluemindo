@@ -46,8 +46,9 @@ class MainWindow(object):
         # Handling close button
         def close_window(wdg, ka, quit=True):
             functions.close_bluemindo(self.main_window, quit)
+            return True
 
-        self.main_window.connect('delete_event', close_window) #TODO: , False)
+        self.main_window.connect('delete_event', close_window, False)
 
         # Create the whole Header Bar
         box = HeaderBar()

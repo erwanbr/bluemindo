@@ -43,12 +43,6 @@ class ExtensionsLoader(object):
             # When the songs tree has been created
             # songs
 
-            # 'OnBluemindoWindowClosed': list(),
-            # # When Bluemindo main window is closed
-
-            # 'OnBluemindoQuitted': list(),
-            # # When Bluemindo is quitted
-
             ##########
             # PLAYER #
             ##########
@@ -97,6 +91,22 @@ class ExtensionsLoader(object):
 
             'OnAbortPlayback': list(),
             # Send to abort playback.
+
+            ####################
+            # DBUS/API SIGNALS #
+            ####################
+
+            'OnPlayPressed': list(),
+            # Send to request a play/pause action.
+
+            'OnStopPressed': list(),
+            # Send to request a stop button action.
+
+            'OnNextPressed': list(),
+            # Send to request a jump to next song.
+
+            'OnPreviousPressed': list(),
+            # Send to request a jump to previous song.
         }
 
         # Starting

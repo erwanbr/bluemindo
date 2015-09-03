@@ -18,7 +18,7 @@
 from gi.repository.GObject import idle_add
 from gi.repository.Gtk import main_quit as gtk_main_quit
 from hashlib import md5 as md5_new
-from os.path import join, isfile, isdir
+from os.path import join, isfile, isdir, exists
 from os import remove
 
 from common.config import ConfigLoader
@@ -109,21 +109,26 @@ class Functions(object):
         """This function is called when the Bluemindo's main window is
         closed."""
         # Backup window width, height and position
-        width = window.get_size()[0]
-        height = window.get_size()[1]
-        x = window.get_position()[0]
-        y = window.get_position()[1]
+        if window is not None and window.get_properties('visible')[0]:
+            width = window.get_size()[0]
+            height = window.get_size()[1]
+            x = window.get_position()[0]
+            y = window.get_position()[1]
 
-        self.userconf.update_key('Window', 'width', str(width))
-        self.userconf.update_key('Window', 'height', str(height))
-        self.userconf.update_key('Window', 'x', str(x))
-        self.userconf.update_key('Window', 'y', str(y))
+            self.userconf.update_key('Window', 'width', str(width))
+            self.userconf.update_key('Window', 'height', str(height))
+            self.userconf.update_key('Window', 'x', str(x))
+            self.userconf.update_key('Window', 'y', str(y))
 
         # Delete the socket file and quit GTK
         if quit:
             SOCKET_NAME = '/tmp/bluemindo'
-            if isfile(SOCKET_NAME):
+            if exists(SOCKET_NAME):
                 remove(SOCKET_NAME)
+
+            pid_filename = join(self.datadir, 'pid')
+            if isfile(pid_filename):
+                remove(pid_filename)
 
             current_playing = join(self.datadir, 'current-playing')
             if isfile(current_playing):
@@ -131,3 +136,7 @@ class Functions(object):
 
             print ('The dolphin has plunge!')
             idle_add(gtk_main_quit)
+        # Hide window
+        else:
+            if window.get_properties('visible')[0]:
+                window.hide()

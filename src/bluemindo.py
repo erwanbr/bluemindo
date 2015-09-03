@@ -17,6 +17,7 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 from os.path import isfile, exists
+from os import getpid
 from gettext import (bindtextdomain, textdomain, bind_textdomain_codeset,
                      gettext as _)
 
@@ -37,6 +38,9 @@ from pickle import dumps
 from sys import argv
 from os import remove
 from os.path import join
+
+from common.config import ConfigLoader
+config = ConfigLoader()
 
 class Bluemindo(object):
     def __init__(self):
@@ -64,14 +68,6 @@ class Bluemindo(object):
                      "Jump to the previous song in playlist\n"
                     "--next\t\t\t"
                      "Jump to the next song in playlist\n\n"
-                    "--volume-more [STEP]\t"
-                     "Increase the volume, you can specify a step (0 > 100)\n"
-                    "--volume-less [STEP]\t"
-                     "Decrease the volume, you can specify a step (0 > 100)\n"
-                    "--volume=VOLUME\t\t"
-                     "Set the volume: 0 > 100\n\n"
-                    "--reload\t\t"
-                     "Reload the songs from your music folder\n"
                     "--quit, --plunge\t"
                      "Quit Bluemindo"))
 
@@ -148,14 +144,30 @@ class Bluemindo(object):
             # The socket exists but we want to start Bluemindo: it fails
             print ('Warning: found an existing Bluemindo socket!')
 
-            """
-                # Remove the existing socket
-                remove(SOCKET_NAME)
-                if isfile(join(config.datadir, 'lock')):
-                    remove(join(config.datadir, 'lock'))
-            """
-            from mainapplication import MainApplication
-            MainApplication()
+            pid_filename = join(config.datadir, 'pid')
+            if isfile(pid_filename):
+                # Get PID connected with the existing socket 
+                pid_filename = join(config.datadir, 'pid')
+                pid_file = open(pid_filename, 'r')
+                pid_stored = pid_file.read()
+                pid_file.close()
+
+                bluemindo_pid = getpid()
+                if bluemindo_pid != pid_stored:
+                    print('Socket reset. Launching Bluemindo anyway.')
+
+                    # Store current process identifier (PID)
+                    pid_file = open(pid_filename, 'w')
+                    pid_file.write(str(bluemindo_pid))
+                    pid_file.close()
+
+                    # Remove the existing socket
+                    remove(SOCKET_NAME)
+                    if isfile(join(config.datadir, 'lock')):
+                        remove(join(config.datadir, 'lock'))
+
+                    from mainapplication import MainApplication
+                    MainApplication()
         else:
             # Start Bluemindo
             from mainapplication import MainApplication

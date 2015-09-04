@@ -90,11 +90,12 @@ class Player:
         self.extensions.connect('OnPlayNewAlbum', self.on_play_new_album)
         self.extensions.connect('OnAbortPlayback', self.on_abort_playback)
 
+        self.extensions.connect('OnPlayPressed', self.play_pressed)
+        self.extensions.connect('OnStopPressed', self.stop_pressed)
+        self.extensions.connect('OnNextPressed', self.next_pressed)
+        self.extensions.connect('OnPreviousPressed', self.previous_pressed)
 
-
-
-
-    def previous_pressed(self, wdg):
+    def previous_pressed(self, wdg=None):
         if self.current_album:
             # We are listening an album: move to previous song
             album_items = len(self.current_album) - 1
@@ -112,7 +113,7 @@ class Player:
             # We were a listening to a single song, try to ask another one
             self.extensions.load_event('AskPreviousSong', self.current_song)
 
-    def stop_pressed(self, wdg):
+    def stop_pressed(self, wdg=None):
         # Aborting playback
         cur = self.gst.getnow()
         self.gst.stop()
@@ -132,7 +133,7 @@ class Player:
         self.btn_player[1].set_from_pixbuf(cover_px)
         self.btn_player[0].set_sensitive(False)
 
-    def play_pressed(self, wdg):
+    def play_pressed(self, wdg=None):
         # Get GStreamer status, don't do anything if playser is stopped
         first_state = self.gst.getstatus()
         if first_state == 'STOP':
@@ -150,7 +151,7 @@ class Player:
             self.btn_playpause.set_image(Image.new_from_gicon(ThemedIcon(
                  name='media-playback-pause-symbolic'), IconSize.BUTTON))        
 
-    def next_pressed(self, wdg):
+    def next_pressed(self, wdg=None):
         if self.current_album:
             # We are listening an album: move to next song
             album_items = len(self.current_album) - 1

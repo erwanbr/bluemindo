@@ -18,13 +18,17 @@
 from gettext import gettext as _
 from gi.repository.GObject import idle_add, timeout_add
 from gi.repository.Gio import ThemedIcon
-from gi.repository.Gtk import Image, IconSize, Builder as gtk_builder, Popover
+from gi.repository.Gtk import (Image, IconSize, Builder as gtk_builder,
+                               Popover, ScrolledWindow, TextView, TextBuffer,
+                               Spinner, Box)
 from gi.repository.GdkPixbuf import Pixbuf
 from os.path import join, isfile
+from threading import Thread
 
 from common.functions import Functions
 from common.config import ConfigLoader
 from media.gstreamer import GStreamer
+from modules.player.lyrics import LyricsDownloader
 
 class Player:
     def __init__(self, extensionsloader):
@@ -34,6 +38,8 @@ class Player:
 
         self.functions = Functions()
         self.userconf = ConfigLoader()
+
+        self.lyrics_downloader = LyricsDownloader()
 
         def start_playback(wdg):
             # Create GStreamer instance
@@ -78,7 +84,44 @@ class Player:
             self.btn_player[0].connect('clicked', self.show_player)
             self.btn_player[0].set_sensitive(False)
 
+            lyrics_button = wdg[1].get_object('tool-lyrics')
+            self.lyrics_pop = Popover.new(lyrics_button)
+            self.lyrics_pop.set_size_request(400, 600)
+            box = Box(1, 0)
+            self.lyrics_swin = ScrolledWindow()
+            lyrics_tview = TextView()
+            lyrics_tview.set_editable(False)
+            self.lyrics_buffer = TextBuffer()
+            lyrics_tview.set_buffer(self.lyrics_buffer)
+            self.lyrics_swin.add(lyrics_tview)
+            box.add(self.lyrics_swin)
+            self.lyrics_wait = Spinner()
+            self.lyrics_wait.props.active = True
+            box.add(self.lyrics_wait)
+            self.lyrics_pop.add(box)
 
+            def show_lyrics(widget):
+                if self.current_song:
+                    title, artist, album, filename = self.current_song
+                    sn = self.functions.get_hash(title, artist)
+                    lyrics_file = join(self.userconf.datadir, '%s.lyrics' % sn)
+
+                    lyrics = self.lyrics_downloader.get_lyrics(title,
+                                                               artist,
+                                                               True)
+
+                    self.lyrics_pop.show_all()
+
+                    if lyrics is not None:
+                        self.lyrics_wait.hide()
+                        self.lyrics_swin.show()
+                        self.lyrics_buffer.set_text(lyrics)
+                    else:
+                        self.lyrics_swin.hide()
+                        self.lyrics_wait.show()
+                        self.lyrics_buffer.set_text('')
+
+            lyrics_button.connect('clicked', show_lyrics)
 
         # Acquire the songs tree
         def acquire_tree(st):
@@ -217,6 +260,10 @@ class Player:
 
         timeout_add(500, self.scale_timer)
 
+        # Download lyrics
+        thread = Thread(group=None, target=self.lyrics_downloader.get_lyrics,
+                        name='lyrics', args=(title, artist))
+        thread.start()
 
         # Send notification to extensions about this new song
         if not self.current_album:

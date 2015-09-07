@@ -39,9 +39,6 @@ class WebServices(object):
 
     def get_xml(self, url):
         """This function downloads a file and returns an ElementTree object."""
-        #req = Request(url)
-        #req_file = urlopen(req)
-        #content = req_file.read()
         req = urlopen(url)
         content = req.read()
 
@@ -49,9 +46,8 @@ class WebServices(object):
 
     def get_html(self, url):
         """This function downloads a file and returns its content."""
-        req = Request(url)
-        req_file = urlopen(req)
-        content = req_file.read()
+        req = urlopen(url)
+        content = req.read()
 
         return content
 

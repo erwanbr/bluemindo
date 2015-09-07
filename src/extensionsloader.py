@@ -36,12 +36,15 @@ class ExtensionsLoader(object):
             ##########
 
             'OnBluemindoStarted': list(),
-            # When Bluemindo is starting
+            # When Bluemindo is starting.
             # glade
 
             'OnSongsTreeCreated': list(),
-            # When the songs tree has been created
+            # When the songs tree has been created.
             # songs
+
+            'OnBluemindoQuitted': list(),
+            # When Bluemindo is exiting.
 
             ##########
             # PLAYER #
@@ -78,7 +81,7 @@ class ExtensionsLoader(object):
             ############
 
             'HasStartedSong': list(),
-            # Send information about the song that is played (if not album).
+            # Send information about the song that is played.
             # current_song(title, artist, album, file)
 
             'OnPlayNewSong': list(),

@@ -77,7 +77,7 @@ class ConfigLoader(object):
             'Window':   {'y':               0,
                          'x':               0,
                          'height':          900,
-                         'width':           1180
+                         'width':           1150
                          # Last saved position and size of the window.
                         }
         }
@@ -105,10 +105,6 @@ class ConfigLoader(object):
         # Store the Bluemindo key for the Last.fm API
         # Don't use it, create your own here: http://www.lastfm.fr/api/account
         self.lastfm_key = 'MjZjOTgyYzk4NTVkZjcxMTIwMTgzY2UzZmJiNmI5ODA='
-
-        # Store the Bluemindo key for the Amazon API
-        # Don't use it, create your own here: http://aws.amazon.com/
-        self.amazon_key = 'MFQxQ0M4REUxSFFHUldFTUJHODI='
 
     def update_key(self, module, key, value):
         config_file = join(self.confdir, 'bluemindo.cfg')

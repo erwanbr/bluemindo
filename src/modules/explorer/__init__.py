@@ -528,6 +528,12 @@ class Explorer:
                                                'clicked', change_cover,
                                                [artist, album])
 
+        def close(wdg):
+            if self.albumpanel is not None:
+                self.albumpanel.get_object('box1').hide()
+
+        self.albumpanel.get_object('button_close').connect('clicked', close)
+
         songs = []
         for song in self.songs_tree[artist][album]:
             track = song[6]
@@ -648,6 +654,7 @@ class Explorer:
 
             grid_songs.attach(song_event, column, row, 1, 1)
             song_event.show_all()
+            self.albumpanel.get_object('box1').show()
 
 
     def play(self, kind, what):

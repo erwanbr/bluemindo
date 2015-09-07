@@ -124,6 +124,7 @@ class LastFm(WebServices):
 
     def get_albums_pictures(self, albums):
         """Get a picture for all albums."""
+        print ('[COVER_DOWNLOADING] processing %d albums' % len(albums))
         for album in albums:
             self.get_album_picture(album[0], album[1])
             sleep(2)
@@ -155,7 +156,7 @@ class LastFm(WebServices):
                 album = tree.find('album')
                 images = album.getiterator('image')
                 for img in images:
-                    if img.attrib['size'] == 'large':
+                    if img.attrib['size'] == 'mega':
                         album_image = img.text
                         if album_image is not None:
                             print ('[RETRIEVED] cover_downloading '+

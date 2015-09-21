@@ -27,7 +27,7 @@ from gi.repository.GdkPixbuf import Pixbuf
 from gi.repository.GObject import markup_escape_text, idle_add
 from gi.repository.GLib import Error as GLIBError
 from threading import Thread
-from os.path import join, isfile
+from os.path import join, isfile, exists
 from random import randrange
 from sys import exit
 from shutil import copyfile
@@ -49,6 +49,7 @@ class Explorer:
         self.curp = None
         self.curq = None
         self.curc = None
+        self.cur_pxbf = None
 
         self.songs_tree = {}
 
@@ -82,7 +83,7 @@ class Explorer:
                     usrf_a = self.matched[0]
                     usrf_b = self.matched[1]
 
-                    if usrf_b is None:
+                    if usrf_b == 'blm.!ARTIST!':
                         if usrf_a.lower() == search_b.lower():
                             return True
                     else:   
@@ -101,7 +102,8 @@ class Explorer:
             self.albumview.set_model(self.albumfilter)
 
             # Create the autocompletion columns
-            self.completion_model = ListStore(Pixbuf, str, str, str, str, str)
+            self.completion_model = ListStore(Pixbuf, str, str, str, str, str,
+                                              str, str)
             ecomplet = EntryCompletion()
             ecomplet.set_model(self.completion_model)
 
@@ -133,41 +135,48 @@ class Explorer:
                 self.matched = [data_a, data_b]
                 self.albumfilter.refilter()
 
-                # Add an InfoBar to tell user that we've got a match!
-                if self.albumpanel is None:
-                    if data_b is None:
-                        gldi = join(self.functions.datadir, 'glade', 'info.ui')
-                        box = gtk_builder()
-                        box.add_from_file(gldi)
+                if self.albumpanel is not None:
+                    self.albumpanel.get_object('box1').hide()
 
-                        self.matchedbar = box.get_object('infobar')
+                if data_b == 'blm.!ARTIST!':
+                    # Matched an artist: show albums and an InfoBar
+                    gldi = join(self.functions.datadir, 'glade', 'info.ui')
+                    box = gtk_builder()
+                    box.add_from_file(gldi)
 
-                        text = _('%s has been found!' % ('<b>' +
-                                 self.functions.view_encode(data_a) + '</b>'))
+                    self.matchedbar = box.get_object('infobar')
 
-                        box.get_object('label').set_markup(text)
+                    text = _('%s has been found!' % ('<b>' +
+                             self.functions.view_encode(data_a) + '</b>'))
 
-                        def do_action(wdg, data):
-                            sorted_albums = []
-                            for album in self.songs_tree[data]:
-                                sorted_albums.append(album)
+                    box.get_object('label').set_markup(text)
 
-                            sorted_albums.sort()
+                    def do_action(wdg, data):
+                        sorted_albums = []
+                        for album in self.songs_tree[data]:
+                            sorted_albums.append(album)
 
-                            for album in sorted_albums:
-                                self.queue('album', [data, album])
-                                self.extensions.load_event('OnNextPressed')
+                        sorted_albums.sort()
 
-                        playb = box.get_object('button_play')
-                        playb.set_label(_('Play all albums'))
-                        playb.connect('clicked', do_action, data_a)
+                        for album in sorted_albums:
+                            self.queue('album', [data, album])
+                            self.extensions.load_event('OnNextPressed')
 
-                        self.widgets[1].get_object('box7').add(self.matchedbar)
-                        self.matchedbar.show()
-                    elif data_b is not None and len(self.albumfilter) == 1:
-                        for item in self.albumfilter:
-                            self.albumview.select_path(item.path)
-                            self.on_item_activated(self.albumview, item.path)
+                    playb = box.get_object('button_play')
+                    playb.set_label(_('Play all albums'))
+                    playb.connect('clicked', do_action, data_a)
+
+                    self.widgets[1].get_object('box7').add(self.matchedbar)
+                    self.matchedbar.show()
+                elif exists(data_b):
+                    # Matched a song: queue to playlist
+                    sng_data = [data_a, item[6], item[7], data_b]
+                    self.queue('song', sng_data)
+                elif len(self.albumfilter) == 1:
+                    # Matched an album: load it in a panel
+                    for item in self.albumfilter:
+                        self.albumview.select_path(item.path)
+                        self.on_item_activated(self.albumview, item.path)
 
             ecomplet.connect('match-selected', matched)
 
@@ -180,10 +189,19 @@ class Explorer:
                     self.matchedbar.hide()
                     self.matchedbar = None
 
-                self.albumfilter.refilter()
+                self.albumfilter.refilter() 
                 self.matched = False
 
             searchentry.connect('changed', do_filter)
+
+            def grab_entry_focus(widget, event):
+                key = event.string
+                if key != '':
+                    self.widgets[1].get_object('searchentry').grab_focus()
+                    self.widgets[1].get_object('searchentry').set_text(key)
+                    self.widgets[1].get_object('searchentry').set_position(-1)
+
+            self.albumview.connect('key-press-event', grab_entry_focus)
 
             # Populate the view
             self.populate()
@@ -356,12 +374,14 @@ class Explorer:
         self.extensions.load_event('OnSongsTreeCreated', self.songs_tree)
 
         albums_without_cover = []
+        artists_without_picture = []
 
         # Launch autocompletion now that the songs tree is generated
-        def append_autocompletion(name, artist=True):
+        def append_autocompletion(name, kind):
             fnf = join(self.functions.datadir, 'image', 'logo_head_big.png')
 
-            if artist:
+            if kind == 1:
+                # Artist
                 icon = 'face-smile-symbolic'
 
                 pic = join(self.userconf.datadir, 'modules', 'explorer',
@@ -372,6 +392,7 @@ class Explorer:
                         pxbf = Pixbuf.new_from_file_at_scale(pic, 70, 70, True)
                     else:
                         pxbf = Pixbuf.new_from_file_at_scale(fnf, 70, 70, True)
+                        artists_without_picture.append(name)
                 except GLIBError:
                     pxbf = Pixbuf.new_from_file_at_scale(fnf, 70, 70, True)
 
@@ -381,8 +402,11 @@ class Explorer:
                          _('%s albums in collection.' % ('<b>' +
                          str(len(self.songs_tree[name])) + '</b>')))
 
-                add = None
-            else:
+                add = 'blm.!ARTIST!'
+                add_a = ''
+                add_b = ''
+            elif kind == 2:
+                # Album
                 icon = 'media-optical-symbolic'
 
                 artist = name[0]
@@ -410,17 +434,46 @@ class Explorer:
                          _('Total playing time: %s.' % ('<i>' + hlgth + '</i>')
                         ))
 
-                add = artist
+                self.cur_pxbf = pxbf
 
-            self.completion_model.append([pxbf, dname, infos, icon, name, add])
+                add = artist
+                add_a = ''
+                add_b = ''
+            elif kind == 3:
+                # Song
+                icon = 'media-record-symbolic'
+
+                artist = name[1]
+                album = name[2]
+
+                add = name[8]
+                add_a = artist
+                add_b = album
+
+                name = name[0]
+
+                dname = ('<b>' + self.functions.view_encode(name, 99) +
+                         '</b>\n<i>' + self.functions.view_encode(artist, 99) +
+                         ' - ' + self.functions.view_encode(album, 99) +
+                         '</i>')
+
+                infos = '<b>' + _('Song') + '</b>'
+
+                pxbf = self.cur_pxbf
+
+            self.completion_model.append([pxbf, dname, infos, icon, name, add,
+                                          add_a, add_b])
 
         self.completion_model.clear()
 
         for a in artists:
-            append_autocompletion(a)
+            append_autocompletion(a, 1)
 
         for a in albums:
-            append_autocompletion(a, False)
+            append_autocompletion(a, 2)
+
+            for sng in self.songs_tree[a[0]][a[1]]:
+                append_autocompletion(sng, 3)
 
         # Show albums in the main explorer view
         for alb in self.albums_tree:
@@ -448,6 +501,12 @@ class Explorer:
         thread = Thread(group=None, target=lastfm.get_albums_pictures,
                         name='coverart',
                         kwargs={'albums': albums_without_cover})
+        thread.start()
+
+        # Retrieve artist pictures
+        thread = Thread(group=None, target=lastfm.get_artists_pictures,
+                        name='coverart',
+                        kwargs={'artists': artists_without_picture})
         thread.start()
 
 

@@ -47,13 +47,8 @@ class LyricsDownloader:
             file_.close()
         elif not isfile(lyrics_file) and not no_download:
             # We need to download lyrics for this song
-            print ('bite')
             lyricsmode = LyricsMode()
             lyrics = lyricsmode.get_lyrics(title, artist)
-
-            if lyrics is None:
-                lyricwiki = LyricWiki()
-                lyrics = lyricwiki.get_lyrics(title, artist)
 
             # Save the lyrics
             if lyrics is not None:
@@ -96,31 +91,6 @@ class LyricsMode(WebServices):
             lyrics = txt
 
         if lyrics != '':
-            return lyrics
-        else:
-            return None
-
-class LyricWiki(WebServices):
-    """Wrapper for lyricwiki.org."""
-
-    def get_lyrics(self, title, artist):
-        lyrics = ''
-        artist.replace(' ', '_')
-        title.replace(' ', '_')
-
-        url = ("http://www.lyricwiki.org/%s:%s" % (
-               urllib_quote(str(artist)), urllib_quote(str(title))))
-
-        try:
-            page = str(self.get_html(url))
-        except HTTPError:
-            page = ''
-
-        for lyrics in re_findall("(?s)<div class='lyricbox' >(.*?)\n", page):
-            lyrics = lyrics.replace('<br />', '\n')
-
-        if lyrics != '':
-            print (lyrics)
             return lyrics
         else:
             return None

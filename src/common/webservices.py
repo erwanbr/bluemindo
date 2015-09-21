@@ -78,6 +78,7 @@ class LastFm(WebServices):
 
     def get_artists_pictures(self, artists):
         """Get a picture for all artists."""
+        print ('[ARTIST_PICTURES] downloading %d artists' % len(artists))
         for artist in artists:
             self.get_artist_picture(artist)
             sleep(2)
@@ -120,7 +121,7 @@ class LastFm(WebServices):
 
     def get_albums_pictures(self, albums):
         """Get a picture for all albums."""
-        print ('[COVER_DOWNLOADING] processing %d albums' % len(albums))
+        print ('[ALBUM_PICTURES] downloading %d albums' % len(albums))
         for album in albums:
             self.get_album_picture(album[0], album[1])
             sleep(2)

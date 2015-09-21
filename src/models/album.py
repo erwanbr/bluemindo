@@ -46,7 +46,16 @@ class Album:
         self.statistics = self.__get_statistics()
 
         for sng in alb:
-            self.tracks.append(Song(sng[8]))
+            self.tracks.append(Song(title=sng[0],
+                                    artist=sng[1],
+                                    album=sng[2],
+                                    comment=sng[3],
+                                    genre=sng[4],
+                                    year=sng[5],
+                                    track=sng[6],
+                                    length=sng[7],
+                                    filename=sng[8]
+                              ))
 
     def __get_statistics(self):
         if self.__is_loaded:

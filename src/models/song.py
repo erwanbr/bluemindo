@@ -20,36 +20,61 @@ from common.sqlite import SQLite
 class Song:
     """ Song() object """
 
-    def __init__(self, filename):
+    def __init__(self, **kwargs):
         """Initialization of the Song() model class.
 
         Usage:
-         sng = Song('/foo/whatever.flac')
+         sng = Song(filename='/foo/whatever.flac')
+        or:
+         sng = Song(title='Foo', artist='Bar'…)
         """
 
         self.__is_loaded = False
 
-        # Try to load a Song() object with the filename.
-        sql = SQLite()
-        cur_nb = sql.execute('select * from songs where filename=:file',
-                             {'file': filename})
-        song_sql = cur_nb.fetchone()
+        if 'filename' in kwargs.keys() and len(kwargs.keys()) == 1:
+            filename = kwargs['filename']
 
-        if song_sql is not None:
+            # Try to load a Song() object with the filename.
+            sql = SQLite()
+            cur_nb = sql.execute('select * from songs where filename=:file',
+                                 {'file': filename})
+            song_sql = cur_nb.fetchone()
+
+            if song_sql is not None:
+                self.__is_loaded = True
+
+                self.title = song_sql[0]
+                self.artist = song_sql[1]
+                self.album = song_sql[2]
+                self.track = song_sql[6]
+                self.length = song_sql[7]
+                self.comment = song_sql[3]
+                self.genre = song_sql[4]
+                self.year = song_sql[5]
+                self.filename = song_sql[8]
+                self.statistics = self.__get_statistics()
+
+            sql.close()
+        else:
+            keys = ['title', 'artist', 'album', 'track', 'length', 'comment',
+                    'genre', 'year', 'filename']
+
+            for key in keys:
+                if key not in kwargs.keys():
+                    raise Exception('[Song] object was not mappable.')
+
             self.__is_loaded = True
 
-            self.title = song_sql[0]
-            self.artist = song_sql[1]
-            self.album = song_sql[2]
-            self.track = song_sql[6]
-            self.length = song_sql[7]
-            self.comment = song_sql[3]
-            self.genre = song_sql[4]
-            self.year = song_sql[5]
-            self.filename = song_sql[8]
+            self.title = kwargs['title']
+            self.artist = kwargs['artist']
+            self.album = kwargs['album']
+            self.track = kwargs['track']
+            self.length = kwargs['length']
+            self.comment = kwargs['comment']
+            self.genre = kwargs['genre']
+            self.year = kwargs['year']
+            self.filename = kwargs['filename']
             self.statistics = self.__get_statistics()
-
-        sql.close()
 
     def __get_statistics(self):
         if self.__is_loaded:
@@ -91,5 +116,3 @@ class Song:
             sql.close()
         else:
             raise Exception('[Song] object was not loaded.')
-
-

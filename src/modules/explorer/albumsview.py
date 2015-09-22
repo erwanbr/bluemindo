@@ -32,8 +32,10 @@ from common.webservices import LastFm
 from models.album import Album
 
 class AlbumsView:
-    def __init__(self, widgets):
+    def __init__(self, widgets, extensions):
         self.widgets = widgets
+        self.extensions = extensions
+
         self.functions = Functions()
         self.userconf = ConfigLoader()
 
@@ -331,8 +333,6 @@ class AlbumsView:
     def play(self, usrobject):
         kind = usrobject.kind
 
-        print ('play', kind, usrobject)
-
         if kind == 'album':
             self.extensions.load_event('OnPlayNewAlbum', usrobject)
         else:
@@ -340,8 +340,6 @@ class AlbumsView:
 
     def queue(self, usrobject):
         kind = usrobject.kind
-
-        print ('queue', kind, usrobject)
 
         if kind == 'album':
             self.extensions.load_event('OnAlbumQueued', usrobject)

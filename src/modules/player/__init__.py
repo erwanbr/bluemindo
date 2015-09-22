@@ -102,7 +102,11 @@ class Player:
 
             def show_lyrics(widget):
                 if self.current_song:
-                    title, artist, album, filename = self.current_song
+                    title = self.current_song.title
+                    artist = self.current_song.artist
+                    album = self.current_song.album
+                    filename = self.current_song.filename
+
                     sn = self.functions.get_hash(title, artist)
                     lyrics_file = join(self.userconf.datadir, '%s.lyrics' % sn)
 
@@ -141,15 +145,15 @@ class Player:
     def previous_pressed(self, wdg=None):
         if self.current_album:
             # We are listening an album: move to previous song
-            album_items = len(self.current_album) - 1
+            album_items = len(self.current_album.tracks) - 1
             a = -1
-            for sng in self.current_album:
+            for sng in self.current_album.tracks:
                 a += 1
-                if sng[3] == self.current_song[3]:
+                if sng.track == self.current_song.track:
                    item_in_album = a
 
             if item_in_album > 0:
-                self.on_play_new_song(self.current_album[item_in_album - 1])
+                self.on_play_new_song(self.current_album.tracks[item_in_album - 1])
             else:
                 self.stop_pressed(None)
         else:
@@ -197,15 +201,15 @@ class Player:
     def next_pressed(self, wdg=None):
         if self.current_album:
             # We are listening an album: move to next song
-            album_items = len(self.current_album) - 1
+            album_items = len(self.current_album.tracks) - 1
             a = -1
-            for sng in self.current_album:
+            for sng in self.current_album.tracks:
                 a += 1
-                if sng[3] == self.current_song[3]:
+                if sng.track == self.current_song.track:
                    item_in_album = a
 
             if item_in_album < album_items:
-                self.on_play_new_song(self.current_album[item_in_album + 1])
+                self.on_play_new_song(self.current_album.tracks[item_in_album + 1])
             else:
                 self.stop_pressed(None)
         else:
@@ -218,7 +222,7 @@ class Player:
     def on_play_new_song(self, song):
         # Play the song
         cur = self.gst.getnow()
-        self.gst.playpause(song[3])
+        self.gst.playpause(song.filename)
 
         # Update global vars
         self.current_song = song
@@ -227,7 +231,10 @@ class Player:
         self.btn_playpause.set_image(Image.new_from_gicon(ThemedIcon(
              name='media-playback-pause-symbolic'), IconSize.BUTTON))
 
-        title, artist, album, filename = song
+        title = song.title
+        artist = song.artist
+        album = song.album
+        filename = song.filename
 
         self.headerbar.props.subtitle = title + ' - ' + artist
 
@@ -253,11 +260,7 @@ class Player:
                                    25) + '</b>')
 
         # Create the scale
-        for sng in self.songs_tree[artist][album]:
-            if sng[8] == filename:
-                length = sng[7]
-        self.player_sca.set_range(0, float(length))
-
+        self.player_sca.set_range(0, float(song.length))
         timeout_add(500, self.scale_timer)
 
         # Download lyrics
@@ -269,9 +272,9 @@ class Player:
         if not self.current_album:
             self.extensions.load_event('HasStartedSong', song)
 
-    def on_play_new_album(self, songs):
-        self.current_album = songs
-        self.on_play_new_song(songs[0])
+    def on_play_new_album(self, album):
+        self.current_album = album
+        self.on_play_new_song(album.tracks[0])
 
     def song_nearly_ended(self, *args):
         idle_add(self.next_pressed, True)
@@ -291,4 +294,3 @@ class Player:
     def on_change_value(self, widget, scroll, value):
         seconds = int(value)
         self.gst.seek(seconds)
-

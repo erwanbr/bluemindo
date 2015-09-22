@@ -124,6 +124,7 @@ class MPRIS(dbusobj):
             'CanControl',
             'CanPause',
             'CanPlay',
+            'CanSeek',
             'CanGoNext',
             'CanGoPrevious',
             'LoopStatus',
@@ -191,7 +192,7 @@ class MPRIS(dbusobj):
 
     @dbus_method(PROPERTIES_IFACE, in_signature='ssv')
     def Set(self, interface, prop, value):
-        pass #print interface, prop, value
+        pass
 
     # Properties signals
 
@@ -268,6 +269,10 @@ class MPRIS(dbusobj):
     def Previous(self):
         idle_add(extensions.load_event, 'OnPreviousPressed')
 
+    @dbus_method(INTERFACE_NAME, in_signature="i")
+    def PositionSet(self, millisec):
+        print ('seek', millisec) #TODO: get this working!
+
     # Player - Properties
 
     @property
@@ -275,7 +280,12 @@ class MPRIS(dbusobj):
         if self.song is not None:
             metadata = {}
 
-            (title, artist, album, _file) = self.song
+            title = self.song.title
+            artist = self.song.artist
+            album = self.song.album
+            _file = self.song.filename
+            length = self.song.length
+            tracknumber = self.song.track
 
             filename = join(config.datadir, 'modules', 'player', 'covers',
                             functions.get_hash(album, artist))
@@ -284,6 +294,8 @@ class MPRIS(dbusobj):
             metadata['xesam:album'] = album
             metadata['xesam:artist'] = artist
             metadata['xesam:title'] = title
+            metadata['mpris:length'] = dbus_int64(length * (1/0.000001))
+            metadata['xesam:trackNumber'] = tracknumber
             metadata['xesam:url'] = 'file://' + _file
 
             return dbus_dict(metadata, signature='sv', variant_level=1)
@@ -314,4 +326,8 @@ class MPRIS(dbusobj):
 
     @property
     def CanPlay(self):
+        return True
+
+    @property
+    def CanSeek(self):
         return True

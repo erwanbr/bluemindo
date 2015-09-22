@@ -323,7 +323,7 @@ class Playlist:
         if self.config['shuffle_mode'] == 'similar':
             def download_similars():
                 threads_enter()
-                art = self.lastfm.get_similar_artists(song[1])
+                art = self.lastfm.get_similar_artists(song.artist)
 
                 self.similar_artists = []
                 mdb = MusicDatabase(None)

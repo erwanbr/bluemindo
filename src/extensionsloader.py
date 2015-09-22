@@ -82,7 +82,7 @@ class ExtensionsLoader(object):
 
             'HasStartedSong': list(),
             # Send information about the song that is played.
-            # current_song(title, artist, album, file) #TODO: Song()
+            # Args: a Song() object
 
             'OnPlayNewSong': list(),
             # Send the song to be played.

@@ -34,6 +34,7 @@ from common.functions import Functions
 from common.config import ConfigLoader
 
 from models.album import Album
+from models.song import Song
 
 class Explorer:
     def __init__(self, extensionsloader):
@@ -50,7 +51,7 @@ class Explorer:
         def launch_explorer(wdg):
             self.widgets = wdg
 
-            self.aview = AlbumsView(self.widgets)
+            self.aview = AlbumsView(self.widgets, self.extensions)
             self.search = Search(self.widgets, self.aview)
 
             # Populate the view
@@ -229,7 +230,5 @@ class Explorer:
             index = randrange(len(self.database))
             song_inf = self.database[index]
 
-            song = [song_inf[0], song_inf[1],
-                    song_inf[2], song_inf[8]]
-
+            song = Song(filename=song_inf[8])
             self.extensions.load_event('OnPlayNewSong', song)

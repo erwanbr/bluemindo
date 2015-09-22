@@ -20,6 +20,8 @@ from common.sqlite import SQLite
 class Song:
     """ Song() object """
 
+    kind = 'song'
+
     def __init__(self, **kwargs):
         """Initialization of the Song() model class.
 

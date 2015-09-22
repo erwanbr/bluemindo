@@ -21,6 +21,8 @@ from models.song import Song
 class Album:
     """ Album() object """
 
+    kind = 'album'
+
     def __init__(self, artist_name, album_name, songs_tree):
         """Initialization of the Album() model class.
 

@@ -37,11 +37,11 @@ class ExtensionsLoader(object):
 
             'OnBluemindoStarted': list(),
             # When Bluemindo is starting.
-            # glade
+            # Args: glade and GTK objects
 
             'OnSongsTreeCreated': list(),
             # When the songs tree has been created.
-            # songs
+            # Args: songs tree
 
             'OnBluemindoQuitted': list(),
             # When Bluemindo is exiting.
@@ -53,12 +53,12 @@ class ExtensionsLoader(object):
             'AskPreviousSong': list(),
             # Sended to know what is the previous song.
             # REQUIRES 'OnPlayNewSong' or 'OnAbortPlayback' signal back!
-            # current_song(title, artist, album, file)
+            # current_song(title, artist, album, file) #TODO: Song()
 
             'AskNextSong': list(),
             # Sended to know what is the next song.
             # REQUIRES 'OnPlayNewSong' or 'OnAbortPlayback' signal back!
-            # current_song(title, artist, album, file)
+            # current_song(title, artist, album, file) #TODO: Song()
 
             'AskShuffleSong': list(),
             # Sended to know a random song.
@@ -69,12 +69,12 @@ class ExtensionsLoader(object):
             ############
 
             'OnSongQueued': list(),
-            # When a new song is queued to the playlist
-            # song_queued(title, artist, album, file)
+            # When a new song is queued to the playlist.
+            # Args: a Song() object
 
             'OnAlbumQueued': list(),
-            # When a new album is queued to the playlist
-            # album_queued(artist, album)
+            # When a new album is queued to the playlist.
+            # Args: an Album() object
 
             ############
             # PLAYBACK #
@@ -82,15 +82,15 @@ class ExtensionsLoader(object):
 
             'HasStartedSong': list(),
             # Send information about the song that is played.
-            # current_song(title, artist, album, file)
+            # current_song(title, artist, album, file) #TODO: Song()
 
             'OnPlayNewSong': list(),
             # Send the song to be played.
-            # new_song(title, artist, album, file)
+            # Args: a Song() object
 
             'OnPlayNewAlbum': list(),
-            # Send the list of songs to be played.
-            # album(song(title, artist, album, file))
+            # Send the album to be played.
+            # Args: an Album() object
 
             'OnAbortPlayback': list(),
             # Send to abort playback.

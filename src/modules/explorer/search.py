@@ -112,7 +112,7 @@ class Search:
                 self.matchedbar.show()
             elif exists(data_b):
                 # Matched a song: queue to playlist
-                sng = Song(filename=item[7])
+                sng = Song(filename=item[5])
                 self.aview.queue(sng)
             elif len(self.albumfilter) == 1:
                 # Matched an album: load it in a panel

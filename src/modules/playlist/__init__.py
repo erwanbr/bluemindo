@@ -179,6 +179,83 @@ class Playlist:
         self.ask_for_a_song(False, current_song)
 
     def ask_for_a_song(self, next=True, current_song=None):
+        def walk_in_playlist(item_iter, next=True):
+            base_item_iter = item_iter
+            if item_iter is None:
+                # Find first song.
+                item_iter = self.liststore.get_iter_first()
+            elif next:
+                # Find next song.
+                path = self.liststore.get_path(self.playlist_current[0])
+                path_int = int(path.to_string())
+                max_id = len(self.playlist_content) - 1
+
+                if (path_int + 1 <= max_id): # There is a song to launch!
+                    item_iter = self.liststore.get_iter(path_int + 1)
+                else: # There is no song to launch!
+                    if not self.config['repeat']:
+                        self.extensions.load_event('OnAbortPlayback')
+                        return
+                    else:
+                        item_iter = self.liststore.get_iter_first()
+            elif not next:
+                # Find previous song.
+                path = self.liststore.get_path(self.playlist_current[0])
+                path_int = int(path.to_string())
+                max_id = len(self.playlist_content) - 1
+
+                if (path_int -1 >= 0): # There is a song to launch.
+                    item_iter = self.liststore.get_iter(path_int - 1)
+                else: # There is no song to launch!
+                    if not self.config['repeat']:
+                        self.extensions.load_event('OnAbortPlayback')
+                        return
+                    else:
+                        item_iter = self.liststore.get_iter_from_string(str(max_id))
+
+            # Get the founded element.
+            item_identifier = self.liststore.get_value(item_iter, 4)
+            current_item = self.playlist_content[item_identifier]
+
+            def launch_founded_item(item_identifier, item_iter, current_item):
+                # The element is a song.
+                if self.playlist_content[item_identifier].kind == 'song':
+                    self.playlist_current = [item_iter, item_identifier, None]
+                    self.extensions.load_event('OnPlayNewSong', current_item)
+                # The element is an album.
+                else:
+                    self.extensions.load_event('OnAbortPlayback')
+                    sng = self.playlist_content[item_identifier].tracks[0]
+                    self.playlist_current = [item_iter, item_identifier, 0]
+                    self.extensions.load_event('OnPlayNewSong', sng)
+
+            # Are we currently listening from an album?
+            if base_item_iter is not None:
+                kind = self.playlist_content[self.playlist_current[1]].kind
+
+                if kind == 'album':
+                    base_item_identifier = self.liststore.get_value(base_item_iter, 4)
+                    tracks = self.playlist_content[self.playlist_current[1]].tracks
+                    max_sng = len(tracks) - 1
+
+                    if next:
+                        if self.playlist_current[2] < max_sng:
+                            item_in_album = self.playlist_current[2] + 1
+                        else:
+                            return launch_founded_item(item_identifier, item_iter, current_item)
+                    elif not next:
+                        if self.playlist_current[2] - 1 > -1:
+                            item_in_album = self.playlist_current[2] - 1
+                        else:
+                            return launch_founded_item(item_identifier, item_iter, current_item)
+
+                    sng = self.playlist_content[base_item_identifier].tracks[item_in_album]
+                    self.playlist_current = [base_item_iter, base_item_identifier, item_in_album]
+                    self.extensions.load_event('OnPlayNewSong', sng)
+                    return
+
+            launch_founded_item(item_identifier, item_iter, current_item)
+
         if len(self.playlist_content) == 0:
             # Playlist is empty.
             if not self.config['shuffle']:
@@ -215,72 +292,14 @@ class Playlist:
             # Playlist is not empty, walk in it!
             if self.playlist_current is None:
                 # Currently no current item in playlist, choose the first one!
-                item_iter = self.liststore.get_iter_first()
-                item_identifier = self.liststore.get_value(item_iter, 4)
-                current_item = self.playlist_content[item_identifier]
-
-                self.playlist_current = [item_iter, item_identifier]
-                self.extensions.load_event('OnPlayNewSong', current_item)
+                walk_in_playlist(None)
             else:
                 # The current playling song is in the playlist!
-                max_id = len(self.playlist_content) - 1
-
                 if next:
-                    # User want the NEXT song.
-                    path = self.liststore.get_path(self.playlist_current[0])
-                    path_int = int(path.to_string())
-
-                    if (path_int + 1 <= max_id):
-                        # There is a song to launch!
-                        item_path = path_int + 1
-
-                        item_iter = self.liststore.get_iter(item_path)
-                        item_identifier = self.liststore.get_value(item_iter, 4)
-                        current_item = self.playlist_content[item_identifier]
-
-                        self.playlist_current = [item_iter, item_identifier]
-                        self.extensions.load_event('OnPlayNewSong', current_item)
-                    else:
-                        # There is no song to launch!
-                        if not self.config['repeat']:
-                            # Repeat mode is disabled: abort playback.
-                            self.extensions.load_event('OnAbortPlayback')
-                        else:
-                            # Repeat mode is enabled, get back to first item.
-                            item_iter = self.liststore.get_iter_first()
-                            item_identifier = self.liststore.get_value(item_iter, 4)
-                            current_item = self.playlist_content[item_identifier]
-
-                            self.playlist_current = [item_iter, item_identifier]
-                            self.extensions.load_event('OnPlayNewSong', current_item)
+                    walk_in_playlist(self.playlist_current[0])
                 else:
-                    # User want the PREVIOUS song.
-                    path = self.liststore.get_path(self.playlist_current[0])
-                    path_int = int(path.to_string())
+                    walk_in_playlist(self.playlist_current[0], False)
 
-                    if (path_int -1 >= 0):
-                        # There is a song to launch.
-                        item_path = path_int - 1
-
-                        item_iter = self.liststore.get_iter(item_path)
-                        item_identifier = self.liststore.get_value(item_iter, 4)
-                        current_item = self.playlist_content[item_identifier]
-
-                        self.playlist_current = [item_iter, item_identifier]
-                        self.extensions.load_event('OnPlayNewSong', current_item)
-                    else:
-                        # There is no song to launch!
-                        if not self.config['repeat']:
-                            # Repeat mode is disabled: abort playback.
-                            self.extensions.load_event('OnAbortPlayback')
-                        else:
-                            # Repeat mode is enabled, get back to last item.
-                            item_iter = self.liststore.get_iter_from_string(str(max_id))
-                            item_identifier = self.liststore.get_value(item_iter, 4)
-                            current_item = self.playlist_content[item_identifier]
-
-                            self.playlist_current = [item_iter, item_identifier]
-                            self.extensions.load_event('OnPlayNewSong', current_item)
 
     def song_started(self, song):
         # First, try to download a few similar artists names
@@ -305,6 +324,7 @@ class Playlist:
                                 name='similars', args=())
                 thread.start()
 
+        """
         # Then, try to find if current song is in playlist
         if len(self.playlist_content) > 0:
             if self.playlist_current is None:
@@ -314,6 +334,6 @@ class Playlist:
                 current_item = self.playlist_content[item_identifier]
 
                 self.playlist_current = [item_iter, item_identifier]
-
+        """
                 # Then, highlight currently playing song if it's in playlist
                 # TODO.

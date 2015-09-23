@@ -28,6 +28,8 @@ from common.config import ConfigLoader
 from common.webservices import LastFm
 from modules.explorer.musicdb import MusicDatabase
 
+from models.song import Song
+
 class Playlist:
     def __init__(self, extensionsloader):
         self.extensions = extensionsloader
@@ -46,8 +48,9 @@ class Playlist:
 
         self.lastfm = LastFm()
 
-        self.playlist_content = []
-        self.album_in_playlist = []
+        self.playlist_content = {}
+        self.playlist_identifier = 0
+        self.playlist_current = None
 
         self.similar_artists = []
         self.is_in_similar_thread = False
@@ -66,8 +69,9 @@ class Playlist:
 
             self.playlist_tree = self.widgets.get_object('treeview_playlist')
             self.playlist_tree.set_headers_visible(False)
+            self.playlist_tree.props.reorderable = True
 
-            self.liststore = ListStore(str, str, str, str)
+            self.liststore = ListStore(str, str, str, str, int)
             self.playlist_tree.set_model(self.liststore)
 
             renderer_pix = CellRendererPixbuf()
@@ -78,9 +82,11 @@ class Playlist:
             renderer_text = CellRendererText()
             column_text = TreeViewColumn('2', renderer_text, markup=1)
             column_text.props.expand = True
+            column_text.props.max_width = 192
             self.playlist_tree.append_column(column_text)
 
             column_text = TreeViewColumn('3', renderer_text, markup=2)
+            column_text.set_fixed_width(40)
             self.playlist_tree.append_column(column_text)
 
             self.repeat_btn = self.widgets.get_object('tool-repeat')
@@ -129,100 +135,42 @@ class Playlist:
 
     def clean(self, widget):
         # TODO: add support for saved playlists
-        self.playlist_content = []
-        self.album_in_playlist = []
+        self.playlist_content = {}
+        self.playlist_identifier = 0
+        self.playlist_current = None
         self.liststore.clear()
 
-    def already_in_playlist(self, kind, what):
-        if kind == 'song':
-            positive_results = 0
-
-            for item in self.playlist_content:
-                if item['filename'] == what[3]:
-                    positive_results += 1
-
-            if positive_results > 1 and len(self.album_in_playlist) > 0:
-                for item in self.album_in_playlist:
-                    if item[0] == what[1] and item[1] == what[2]:
-                        positive_results -= 1
-
-            if positive_results > 0:
-                return True
-        else:
-            positive_results = 0
-
-            if what in self.album_in_playlist:
-                positive_results += 1
-
-            for item in self.playlist_content:
-                if item['artist'] == what[0] and item['album'] == what[1]:
-                    positive_results += 1
-
-            if positive_results > 0:
-                return True
-
     def on_new_song_queued(self, song_info):
-        title = song_info[0]
-        artist = song_info[1]
-        album = song_info[2]
-        filename = song_info[3]
-
-        # Exit if song is already in playlist
-        if self.already_in_playlist('song', song_info):
-            return False
-
-        # Search this song in the tree
-        songs_infos = self.songs_tree[artist][album]
-        for song in songs_infos:
-            if song[8] == filename:
-                song_length = self.functions.human_length(song[7])
+        title = song_info.title
+        artist = song_info.artist
+        album = song_info.album
+        filename = song_info.filename
+        length = self.functions.human_length(song_info.length)
 
         self.liststore.append(('audio-x-generic-symbolic', '<b>' +
-                               self.functions.view_encode(title) +
+                               self.functions.view_encode(title, 99) +
                                '</b>\n' + self.functions.view_encode(artist),
                                '<span foreground="grey">' +
-                               song_length + '</span>', filename))
+                               length + '</span>',
+                               filename, self.playlist_identifier))
 
-        self.playlist_content.append({'type':     'song',
-                                      'title':    title,
-                                      'artist':   artist,
-                                      'album':    album,
-                                      'filename': filename})
+        self.playlist_content[self.playlist_identifier] = song_info
+        self.playlist_identifier += 1
 
     def on_new_album_queued(self, album_info):
-        artist = album_info[0]
-        album = album_info[1]
-
-        # Exit if song is already in playlist
-        if self.already_in_playlist('album', album_info):
-            return False
-
-        self.album_in_playlist.append(album_info)
-
-        # Search this album in the tree
-        songs_infos = self.songs_tree[artist][album]
-        songs_count = _('%d songs' % len(songs_infos))
+        artist = album_info.artist
+        album = album_info.name
+        songs_count = '♫ ' + str(len(album_info.tracks))
 
         self.liststore.append(('media-optical-symbolic', '<b>' +
-                               self.functions.view_encode(album) +
+                               self.functions.view_encode(album, 99) +
                                '</b>\n' + self.functions.view_encode(artist),
                                '<span foreground="grey">' +
-                               songs_count + '</span>', '[album]'))
+                               songs_count + '</span>', '[album]',
+                               self.playlist_identifier))
 
-        album_songs = self.songs_tree[artist][album]
-        album_songs.sort(key=lambda item: item[6])
-        for song in album_songs:
-            title = song[0]
-            artist = song[1]
-            album = song[2]
-            filename = song[8]
-
-            self.playlist_content.append({'type':     'song',
-                                          'title':    title,
-                                          'artist':   artist,
-                                          'album':    album,
-                                          'filename': filename})
-
+        self.playlist_content[self.playlist_identifier] = album_info
+        self.playlist_identifier += 1
 
     def ask_next_song(self, current_song):
         self.ask_for_a_song(True, current_song)
@@ -231,26 +179,24 @@ class Playlist:
         self.ask_for_a_song(False, current_song)
 
     def ask_for_a_song(self, next=True, current_song=None):
-        def walk_in_playlist(playlist, item):
-            # A function to get the item in the playlist
-            song_inf = playlist[item]
-            song = [song_inf['title'], song_inf['artist'],
-                    song_inf['album'], song_inf['filename']]
-
-            self.extensions.load_event('OnPlayNewSong', song)
-
         if len(self.playlist_content) == 0:
-            # PLAYLIST IS EMPTY
+            # Playlist is empty.
             if not self.config['shuffle']:
+                # Shuffle disabled: abort playback.
                 self.extensions.load_event('OnAbortPlayback')
             else:
+                # Shuffle enabled.
                 if self.config['shuffle_mode'] == 'random':
+                    # Random mode: seek for shuffle song.
                     self.extensions.load_event('AskShuffleSong')
                 elif self.config['shuffle_mode'] == 'similar':
+                    # Similar mode: seek for a similar song.
                     if len(self.similar_artists) == 0:
+                        # No similar song founded: seek for any one.
                         self.extensions.load_event('AskShuffleSong')
                         return
 
+                    # Choose one song in the list of similar artists
                     index = randrange(len(self.similar_artists))
                     artist = self.similar_artists[index]
 
@@ -260,63 +206,81 @@ class Playlist:
                         index = randrange(len(songs_list))
                         song = songs_list[index]
 
-                        sng = [song[0], song[1], song[2], song[8]]
-                        print ('[SIMILAR] Playing a song from ' + song[1])
+                        sng = Song(filename=song[8])
+                        print ('[SIMILAR] Playing a song from ' + sng.artist)
                         self.extensions.load_event('OnPlayNewSong', sng)
                     else:
                         self.extensions.load_event('AskShuffleSong')
         else:
-            if not current_song:
-                # PLAYLIST EXISTS BUT THERE IS NO CURRENT SONG
-                walk_in_playlist(self.playlist_content, 0)
+            # Playlist is not empty, walk in it!
+            if self.playlist_current is None:
+                # Currently no current item in playlist, choose the first one!
+                item_iter = self.liststore.get_iter_first()
+                item_identifier = self.liststore.get_value(item_iter, 4)
+                current_item = self.playlist_content[item_identifier]
+
+                self.playlist_current = [item_iter, item_identifier]
+                self.extensions.load_event('OnPlayNewSong', current_item)
             else:
-                # PLAYLIST EXISTS AND THERE IS A CURRENT SONG
-                title = current_song[0]
-                artist = current_song[1]
-                album = current_song[2]
-                filename = current_song[3]
+                # The current playling song is in the playlist!
+                max_id = len(self.playlist_content) - 1
 
-                counted_item = -1
-                founded_item = None
-                for item in self.playlist_content:
-                    counted_item += 1
+                if next:
+                    # User want the NEXT song.
+                    path = self.liststore.get_path(self.playlist_current[0])
+                    path_int = int(path.to_string())
 
-                    if item['filename'] == filename:
-                        founded_item = counted_item
-                        break
+                    if (path_int + 1 <= max_id):
+                        # There is a song to launch!
+                        item_path = path_int + 1
 
-                if founded_item is None:
-                    # PLAYLIST EXISTS BUT CURRENT SONG IS NOT IN
-                    walk_in_playlist(self.playlist_content, 0)
-                else:
-                    # PLAYLIST EXISTS AND CURRENT SONG IS IN
-                    max_id = len(self.playlist_content) - 1
+                        item_iter = self.liststore.get_iter(item_path)
+                        item_identifier = self.liststore.get_value(item_iter, 4)
+                        current_item = self.playlist_content[item_identifier]
 
-                    if next:
-                        # ASK MODE IS 'NEXT'
-                        if (founded_item + 1 <= max_id):
-                            # THERE IS A SONG TO LAUNCH
-                            item_id = founded_item + 1
-                            walk_in_playlist(self.playlist_content, item_id)
-                        else:
-                            # THERE IS NO SONG TO LAUNCH
-                            if not self.config['repeat']:
-                                self.extensions.load_event('OnAbortPlayback')
-                            else:
-                                walk_in_playlist(self.playlist_content, 0)
+                        self.playlist_current = [item_iter, item_identifier]
+                        self.extensions.load_event('OnPlayNewSong', current_item)
                     else:
-                        # ASK MOE IS 'PREVIOUS'
-                        if (founded_item -1 >= 0):
-                            # THERE IS A SONG TO LAUNCH
-                            item_id = founded_item - 1
-                            walk_in_playlist(self.playlist_content, item_id)
+                        # There is no song to launch!
+                        if not self.config['repeat']:
+                            # Repeat mode is disabled: abort playback.
+                            self.extensions.load_event('OnAbortPlayback')
                         else:
-                            # THERE IS NO SONG TO LAUNCH
-                            if not self.config['repeat']:
-                                self.extensions.load_event('OnAbortPlayback')
-                            else:
-                                walk_in_playlist(self.playlist_content, max_id)
+                            # Repeat mode is enabled, get back to first item.
+                            item_iter = self.liststore.get_iter_first()
+                            item_identifier = self.liststore.get_value(item_iter, 4)
+                            current_item = self.playlist_content[item_identifier]
 
+                            self.playlist_current = [item_iter, item_identifier]
+                            self.extensions.load_event('OnPlayNewSong', current_item)
+                else:
+                    # User want the PREVIOUS song.
+                    path = self.liststore.get_path(self.playlist_current[0])
+                    path_int = int(path.to_string())
+
+                    if (path_int -1 >= 0):
+                        # There is a song to launch.
+                        item_path = path_int - 1
+
+                        item_iter = self.liststore.get_iter(item_path)
+                        item_identifier = self.liststore.get_value(item_iter, 4)
+                        current_item = self.playlist_content[item_identifier]
+
+                        self.playlist_current = [item_iter, item_identifier]
+                        self.extensions.load_event('OnPlayNewSong', current_item)
+                    else:
+                        # There is no song to launch!
+                        if not self.config['repeat']:
+                            # Repeat mode is disabled: abort playback.
+                            self.extensions.load_event('OnAbortPlayback')
+                        else:
+                            # Repeat mode is enabled, get back to last item.
+                            item_iter = self.liststore.get_iter_from_string(str(max_id))
+                            item_identifier = self.liststore.get_value(item_iter, 4)
+                            current_item = self.playlist_content[item_identifier]
+
+                            self.playlist_current = [item_iter, item_identifier]
+                            self.extensions.load_event('OnPlayNewSong', current_item)
 
     def song_started(self, song):
         # First, try to download a few similar artists names
@@ -341,61 +305,15 @@ class Playlist:
                                 name='similars', args=())
                 thread.start()
 
-        # Then, highlight currently playing song if it's in playlist
-        # TODO: refactor this shit.
-
+        # Then, try to find if current song is in playlist
         if len(self.playlist_content) > 0:
-            # Playlist isn't empty, try to find the new song in it
-            i = 0
-            is_in = False
-            for sng in self.liststore:
-                if sng[3] == song[3]:
-                    is_in = True
-                    break
-                i += 1
+            if self.playlist_current is None:
+                # Currently no current item in playlist
+                item_iter = self.liststore.get_iter_first()
+                item_identifier = self.liststore.get_value(item_iter, 4)
+                current_item = self.playlist_content[item_identifier]
 
-            album_in = 0
-            if not is_in and len(self.album_in_playlist) > 0:
-                for item in self.album_in_playlist:
-                    if item[0] == song[1] and item[1] == song[2]:
-                        artist = song[1]
-                        album = song[2]
-                        u = 0
-                        for sng in self.liststore:
-                            if (sng[0] == 'media-optical-symbolic' and
-                                sng[1] == '<b>' +
-                                          self.functions.view_encode(album) +
-                                          '</b>\n' +
-                                          self.functions.view_encode(artist)
-                                and not sng[1][:2] == '◎ '):
-                                self.liststore[u][1] = '◎ ' + sng[1]
-                                album_in = u
-                            elif (sng[0] == 'media-optical-symbolic' and
-                                  sng[1] == '◎ <b>' +
-                                          self.functions.view_encode(album) +
-                                          '</b>\n' +
-                                          self.functions.view_encode(artist)):
-                                album_in = u
-                            u += 1
+                self.playlist_current = [item_iter, item_identifier]
 
-                        u = 0
-                        for sng in self.liststore:
-                            if (u != album_in and sng[1][:2] == '◎ '):
-                                self.liststore[u][1] = sng[1][2:]
-                            u += 1
-
-            if not is_in:
-                return
-
-            a = 0
-            for item in self.liststore:
-                if a == i and not item[1][:2] == '◎ ':
-                    self.liststore[a][1] = '◎ ' + item[1]
-                elif a != i and item[1][:2] == '◎ ':
-                    self.liststore[a][1] = item[1][2:]
-                a += 1
-
-
-
-
-
+                # Then, highlight currently playing song if it's in playlist
+                # TODO.

@@ -22,6 +22,7 @@ from gi.repository.Gtk import (ListStore, FileChooserDialog, ResponseType,
                                STYLE_PROVIDER_PRIORITY_APPLICATION)
 from gi.repository.Gdk import Display
 from gi.repository.GdkPixbuf import Pixbuf
+from gi.repository.GObject import timeout_add
 from os.path import join, isfile
 from shutil import copyfile
 
@@ -110,6 +111,7 @@ class AlbumsView:
         self.songs_tree = songs_tree
 
         # Show albums in the main explorer view
+        self.album_nf = []
         album_id = 0
         for alb in self.albums_tree:
             bdir = join(self.userconf.datadir, 'modules', 'player', 'covers')
@@ -120,19 +122,44 @@ class AlbumsView:
             if isfile(cover):
                 cover_px = Pixbuf.new_from_file_at_scale(cover, 150, 150, True)
             else:
-                albums_without_cover.append([artist, album])
                 cover_px = Pixbuf.new_from_file(join(self.functions.datadir,
                                                 'image', 'logo_head_big.png'))
 
             self.albums[album_id] = Album(artist, album, self.songs_tree)
 
-            self.albummodel.append([cover_px, '<b>' +
-                                   self.functions.view_encode(album) +
-                                   '</b>\n<span foreground="grey">' +
-                                   self.functions.view_encode(artist) +
-                                   '</span>',
-                                   artist, album, album_id])
+            ap = self.albummodel.append([cover_px, '<b>' +
+                                        self.functions.view_encode(album) +
+                                        '</b>\n<span foreground="grey">' +
+                                        self.functions.view_encode(artist) +
+                                        '</span>',
+                                        artist, album, album_id])
             album_id += 1
+
+            if not isfile(cover):
+                self.album_nf.append([cover, ap])
+
+        # Check if we have to regenerate thumbnail (cover not found at startup)
+        if len(self.album_nf) > 0:
+            def regenerate_thumb():
+                new_album = []
+                i = 0
+
+                for alb in self.album_nf:
+                    if isfile(alb[0]):
+                        i += 1
+                        item_iter = alb[1]
+                        cover_px = Pixbuf.new_from_file_at_scale(alb[0], 150,
+                                                                         150,
+                                                                         True)
+                        self.albummodel.set_value(item_iter, 0, cover_px)
+                    else:
+                        new_album.append(alb)
+
+                if len(self.album_nf) > i:
+                    self.album_nf = new_album
+                    return True
+
+            timeout_add(15000, regenerate_thumb)
 
 
     def on_item_activated(self, icon_view, path):

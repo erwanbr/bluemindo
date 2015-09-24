@@ -17,7 +17,7 @@
 
 from gettext import gettext as _
 from gi.repository.Gtk import (FileChooserDialog, FileChooserAction,
-                               ResponseType)
+                               ResponseType, Builder as gtk_builder)
 from gi.repository.Gdk import threads_enter, threads_leave
 from gi.repository.GdkPixbuf import Pixbuf
 from gi.repository.GObject import markup_escape_text, idle_add

@@ -185,6 +185,7 @@ class Search:
                     pxbf = Pixbuf.new_from_file_at_scale(cover, 70, 70, True)
                 else:
                     pxbf = Pixbuf.new_from_file_at_scale(fnf, 70, 70, True)
+                    albums_without_cover.append([artist, name])
 
                 dname = ('<b>' + self.functions.view_encode(name, 99) +
                          '</b>\n<i>' + self.functions.view_encode(artist, 99) +

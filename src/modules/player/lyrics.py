@@ -37,7 +37,8 @@ class LyricsDownloader:
     def get_lyrics(self, title, artist, no_download=False):
         """Return lyrics for a song."""
         song_hash = functions.get_hash(title, artist)
-        lyrics_file = join(self.config.datadir, '%s.lyrics' % song_hash)
+        lyrics_file = join(self.config.datadir, 'modules', 'lyrics',
+                                                '%s.lyrics' % song_hash)
         lyrics = None
 
         if isfile(lyrics_file):

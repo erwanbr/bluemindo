@@ -159,7 +159,7 @@ class AlbumsView:
                     self.album_nf = new_album
                     return True
 
-            timeout_add(15000, regenerate_thumb)
+            timeout_add(30000, regenerate_thumb)
 
 
     def on_item_activated(self, icon_view, path):

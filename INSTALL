@@ -2,14 +2,8 @@ Depends:
  * python              http://www.python.org
  * python-gtk3         http://www.pygtk.org    
  * python-gst          http://gstreamer.freedesktop.org/modules/gst-python.html
- * python-mutagen
-
-Optional depends:
- * python-eggtrayicon  
- * python-notify       http://www.galago-project.org
- * python-xmpp         http://xmpppy.sourceforge.net
-
-Optional, for GNOME users:
+ * python-mutagen      https://mutagen.readthedocs.org/en/latest/
+ * python-bs4          http://www.crummy.com/software/BeautifulSoup/bs4/doc/
  * python-dbus         http://www.freedesktop.org/wiki/Software/DBusBindings
 
 Once you installed needed dependencies, you can install Bluemindo,

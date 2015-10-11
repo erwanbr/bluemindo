@@ -21,6 +21,7 @@ from urllib.error import HTTPError
 from re import findall as re_findall, sub as re_sub, compile as re_compile
 from os.path import isfile, join
 from unicodedata import normalize
+from bs4 import BeautifulSoup
 
 from common.webservices import WebServices
 from common.functions import Functions
@@ -50,6 +51,9 @@ class LyricsDownloader:
             # We need to download lyrics for this song
             lyricsmode = LyricsMode()
             lyrics = lyricsmode.get_lyrics(title, artist)
+            if lyrics is None:
+                lyricswikia = LyricsWikia()
+                lyrics = lyricswikia.get_lyrics(title, artist)
 
             # Save the lyrics
             if lyrics is not None:
@@ -95,3 +99,39 @@ class LyricsMode(WebServices):
             return lyrics
         else:
             return None
+
+class LyricsWikia(WebServices):
+    """Wrapper for Lyrics.wikia.com"""
+
+    def get_lyrics(self, title, artist):
+        lyrics = ''
+
+        artist = artist.replace(' ', '_')
+        artist = normalize('NFD', artist).encode('ascii', 'ignore')
+
+        title = title.replace(' ', '_')
+        title = normalize('NFD', title).encode('ascii', 'ignore')
+
+        url = ('http://lyrics.wikia.com/wiki/%s:%s' % (
+               urllib_quote(artist.decode('utf-8')),
+               urllib_quote(title.decode('utf-8'))))
+
+        try:
+            page = self.get_html(url)
+        except HTTPError:
+            page = ''
+
+        soup = BeautifulSoup(page, 'html.parser')
+        rew = soup.find('div', {'class': 'lyricbox'})
+
+        if rew is None:
+            return None
+        else:
+            for txt in re_findall('(?s)</script>(.*?)<!--', str(rew)):
+                txt = txt.replace('<br/>', '\n')
+                lyrics = txt
+
+            if lyrics != '':
+                return lyrics
+            else:
+                return None

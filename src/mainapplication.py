@@ -104,7 +104,6 @@ class MainApplication(object):
         # Start user interface
         extensions.load()
         gui = MainWindow(extensions)
-        self.classes = gui.get_classes()
 
         # Nothing can be done after that
         gui.start_thread()

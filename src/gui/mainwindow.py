@@ -26,7 +26,6 @@ from gi.repository.Gio import ThemedIcon
 from os.path import join
 from os import getcwd
 
-from handlers import main as hmain
 from common.config import ConfigLoader
 from common.functions import Functions
 functions = Functions()
@@ -170,11 +169,6 @@ class MainWindow(object):
                          player_box, previous_b, stop_b, playpause_b, next_b,
                          player_b, win.get_object('box1'), self.main_window]
         self.wdg = [headerbar_wdg, win]
-        self.handler = hmain.MainHandlers(self.extensions, config, self.wdg)
-
-
-    def get_classes(self):
-        return self.handler
 
     def start_thread(self):
         # Tell extensions that Bluemindo is now launched

@@ -16,6 +16,10 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
+from gi import require_version as gi_require_version
+gi_require_version('Gtk', '3.0')
+gi_require_version('Gst', '1.0')
+
 from os.path import isfile, exists
 from os import getpid
 from gettext import (bindtextdomain, textdomain, bind_textdomain_codeset,

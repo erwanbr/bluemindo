@@ -29,6 +29,7 @@ from common.webservices import LastFm
 from modules.explorer.musicdb import MusicDatabase
 
 from models.song import Song
+from models.album import Album
 
 class Playlist:
     def __init__(self, extensionsloader):
@@ -324,16 +325,23 @@ class Playlist:
                                 name='similars', args=())
                 thread.start()
 
-        """
-        # Then, try to find if current song is in playlist
-        if len(self.playlist_content) > 0:
-            if self.playlist_current is None:
-                # Currently no current item in playlist
-                item_iter = self.liststore.get_iter_first()
-                item_identifier = self.liststore.get_value(item_iter, 4)
-                current_item = self.playlist_content[item_identifier]
+        # Second, update statistics for this song
+        song.increment_statistics()
+        alb = Album(song.artist, song.album, self.songs_tree)
+        alb.increment_statistics()
 
-                self.playlist_current = [item_iter, item_identifier]
-        """
-                # Then, highlight currently playing song if it's in playlist
-                # TODO.
+        # Then, highlight currently playing song/album if it's in playlist
+        if self.playlist_current is not None:
+            # Currently playing item is in the playlist
+            item_iter, item_path, item_in_album = self.playlist_current
+
+            # Remove marker of all items
+            for item in self.liststore:
+                current_label = item[1]
+                if current_label[:2] == '◎ ':
+                    item[1] = current_label[2:]
+
+            # Add marker on one item
+            current_label = self.liststore[item_path][1]
+            if current_label[:2] != '◎ ':
+                self.liststore[item_path][1] = '◎ ' + current_label

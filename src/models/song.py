@@ -113,7 +113,7 @@ class Song:
             else:
                 sql.execute(sql_update[0], sql_update[1])
 
-            self.statistics = int(current_stats + 1)
+            self.statistics = int(self.statistics + 1)
 
             sql.close()
         else:

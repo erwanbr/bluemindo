@@ -20,10 +20,7 @@ from gi.repository.GObject import idle_add
 from re import compile as re_compile
 from os.path import join
 from os import walk
-from mutagen.flac import FLAC as mutagen_flac
-from mutagen.mp3 import MP3 as mutagen_mp3_info
-from mutagen.id3 import ID3 as mutagen_mp3
-from mutagen.oggvorbis import OggVorbis as mutagen_ogg
+from taglib import File as TagLibFile
 
 from common.sqlite import SQLite
 
@@ -57,86 +54,56 @@ class MusicDatabase:
             idle_add(wdg[1].set_fraction, 0)
 
         id_song = 0
+        ok_song = 0
         for song in song_files:
             id_song += 1
 
-            # Empty vars
-            title = ''
-            artist = ''
-            album = ''
-            track = ''
-            length = ''
-            comment = ''
-            genre = ''
-            year = ''
+            exif = TagLibFile(song)
+            if all(k in exif.tags.keys() for k in ('TITLE', 'ARTIST',
+                                                   'ALBUM', 'TRACKNUMBER')):
+                ok_song += 1
+                filename = song
 
-            filename = song
-            if filename[-4:] == 'flac':
-                # Retrieve FLAC tags
-                try:
-                    tags = mutagen_flac(filename)
+                title = exif.tags['TITLE'][0]
+                artist = exif.tags['ARTIST'][0]
+                album = exif.tags['ALBUM'][0]
+                track = exif.tags['TRACKNUMBER'][0]
 
-                    title = tags['title'][0]
-                    artist = tags['artist'][0]
-                    album = tags['album'][0]
-                    track = tags['tracknumber'][0]
-                    length = tags.info.length
+                length = exif.length
 
-                    comment = tags['description'][0]
-                    genre = tags['genre'][0]
-                    year = tags['date'][0]
-                except KeyError:
-                    pass
-            elif filename[-3:] in ['ogg', 'oga']:
-                # Retrieve OGG/OGA tags
-                try:
-                    tags = mutagen_ogg(filename)
+                if 'COMMENT' in exif.tags:
+                    comment = exif.tags['COMMENT'][0]
+                else:
+                    comment = ''
 
-                    title = tags['title'][0]
-                    artist = tags['artist'][0]
-                    album = tags['album'][0]
-                    track = tags['tracknumber'][0]
-                    length = tags.info.length
+                if 'GENRE' in exif.tags:
+                    genre = exif.tags['GENRE'][0]
+                else:
+                    genre = ''
 
-                    comment = tags['description'][0]
-                    genre = tags['genre'][0]
-                    year = tags['date'][0]
-                except KeyError:
-                    pass
-            else:
-                # Retrieve MP3 tags
-                try:
-                    tags = mutagen_mp3(filename)
-             
-                    title = tags['TIT2'].text[0]
-                    artist = tags['TPE1'].text[0]
-                    album = tags['TALB'].text[0]
-                    track = tags['TRCK'].text[0]
+                if 'DATE' in exif.tags:
+                    year = exif.tags['DATE'][0]
+                else:
+                    year = ''
 
-                    data = mutagen_mp3_info(filename)
-                    length = data.info.length
+                if wdg is not None and id_song % 5:
+                    idle_add(wdg[1].set_fraction, float(id_song) / float(nb_song))
+                    idle_add(wdg[0].set_text, _('Added %d songs.' % id_song))
 
-                    comment = tags['COMM'].text[0]
-                    genre = tags['TCON'].text[0]
-                    year = tags['TORY'].text[0]
-                except KeyError:
-                    pass
+                songs_filename.append(filename)
+                songs_artists.append(artist)
+                songs_albums.append(album)
 
-            if wdg is not None and id_song % 5:
-                idle_add(wdg[1].set_fraction, float(id_song) / float(nb_song))
-                idle_add(wdg[0].set_text, _('Added %d songs.' % id_song))
-
-            songs_filename.append(filename)
-            songs_artists.append(artist)
-            songs_albums.append(album)
-
-            songs.append((title, artist, album, comment, genre,
-                          year, track, length, filename))
+                songs.append((title, artist, album, comment, genre,
+                              year, track, length, filename))
 
         if wdg is not None:
             idle_add(wdg[0].set_text,
                      _('Metada retrieved for %d songs. Updating database…' %
                      len(songs)))
+
+        idle_add(print, '[RELOAD] Imported %d songs from %d founded.' %
+                (ok_song, id_song))
 
         # Serialize songs
         sqlite = SQLite()

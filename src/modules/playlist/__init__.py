@@ -18,9 +18,11 @@
 from os.path import join
 from time import sleep
 from gi.repository.Gtk import (ListStore, CellRendererPixbuf, CellRendererText,
-                               TreeViewColumn, Builder as gtk_builder, Popover)
+                               TreeViewColumn, Builder as gtk_builder, Popover,
+                               TreePath)
 from threading import Thread
-from gi.repository.Gdk import threads_enter, threads_leave, KEY_Return
+from gi.repository.Gdk import (threads_enter, threads_leave, KEY_Return,
+                               KEY_Delete)
 from gi.repository.Pango import EllipsizeMode
 from gettext import gettext as _
 from random import randrange
@@ -79,6 +81,8 @@ class Playlist:
             self.playlist_tree = self.widgets.get_object('treeview_playlist')
             self.playlist_tree.set_headers_visible(False)
             self.playlist_tree.props.reorderable = True
+            self.playlist_tree.connect('key_press_event', self.key_pressed)
+            self.playlist_tree.connect('row_activated', self.row_activated)
 
             self.liststore = ListStore(str, str, str, str, int)
             self.playlist_tree.set_model(self.liststore)
@@ -210,7 +214,6 @@ class Playlist:
             self.clean_btn.set_sensitive(False)
             self.tool_save.set_sensitive(False)
 
-
         # Acquire the songs tree
         def acquire_tree(st):
             self.songs_tree = st
@@ -242,6 +245,45 @@ class Playlist:
             self.shuffle_btn.set_active(True)
             self.userconf.update_key('Playlist', 'shuffle', str(int(True)))
 
+    def row_activated(self, widget, path, column):
+        item_iter = self.liststore.get_iter(path)
+
+        # Get the founded element.
+        item_identifier = self.liststore.get_value(item_iter, 4)
+        current_item = self.playlist_content[item_identifier]
+
+        # The element is a song.
+        if self.playlist_content[item_identifier].kind == 'song':
+            self.playlist_current = [item_iter, item_identifier, None]
+            self.extensions.load_event('OnPlayNewSong', current_item)
+        # The element is an album.
+        else:
+            self.extensions.load_event('OnAbortPlayback')
+            sng = self.playlist_content[item_identifier].tracks[0]
+            self.playlist_current = [item_iter, item_identifier, 0]
+            self.extensions.load_event('OnPlayNewSong', sng)
+
+    def key_pressed(self, widget, eventkey):
+        if eventkey.get_keyval()[1] == KEY_Delete:
+            # Delete an item from the playlist
+            selection = self.playlist_tree.get_selection()
+            selected = selection.get_selected_rows()
+            liststore = selected[0]
+            listpath = selected[1]
+
+            if len(listpath) > 0:
+                selpath = listpath[0]
+                playlist_identifier = liststore[selpath][4]
+
+                # Are we removing the currently playing item?
+                if self.playlist_current is not None:
+                    item_iter, item_path, item_in_album = self.playlist_current
+                    if selpath == TreePath.new_from_string(str(item_path)):
+                        self.playlist_current = None
+
+                # Removal
+                del self.playlist_content[playlist_identifier]
+                del liststore[selpath]
 
     def clean(self, data=None):
         self.playlist_content = {}
@@ -386,7 +428,7 @@ class Playlist:
     def on_new_album_queued(self, album_info):
         artist = album_info.artist
         album = album_info.name
-        songs_count = '♫ ' + str(len(album_info.tracks))
+        songs_count = str(len(album_info.tracks)) + ' ♫'
 
         self.liststore.append(('media-optical-symbolic', '<b>' +
                                self.functions.view_encode(album, 99) +
@@ -571,6 +613,6 @@ class Playlist:
                     item[1] = current_label[2:]
 
             # Add marker on one item
-            current_label = self.liststore[item_path][1]
+            current_label = self.liststore[item_iter][1]
             if current_label[:2] != '◎ ':
-                self.liststore[item_path][1] = '◎ ' + current_label
+                self.liststore[item_iter][1] = '◎ ' + current_label

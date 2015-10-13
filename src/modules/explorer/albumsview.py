@@ -25,6 +25,7 @@ from gi.repository.GdkPixbuf import Pixbuf
 from gi.repository.GObject import timeout_add
 from os.path import join, isfile
 from shutil import copyfile
+from hashlib import md5
 
 from common.functions import Functions
 from common.config import ConfigLoader
@@ -136,30 +137,34 @@ class AlbumsView:
             album_id += 1
 
             if not isfile(cover):
-                self.album_nf.append([cover, ap])
+                self.album_nf.append([cover, ap, None])
 
         # Check if we have to regenerate thumbnail (cover not found at startup)
         if len(self.album_nf) > 0:
             def regenerate_thumb():
                 new_album = []
-                i = 0
 
                 for alb in self.album_nf:
                     if isfile(alb[0]):
-                        i += 1
                         item_iter = alb[1]
-                        cover_px = Pixbuf.new_from_file_at_scale(alb[0], 150,
-                                                                         150,
-                                                                         True)
-                        self.albummodel.set_value(item_iter, 0, cover_px)
+
+                        cover_md5 = md5(open(alb[0], 'rb').read()).hexdigest()
+
+                        if alb[2] == None or alb[2] != cover_md5:
+                            cover_px = Pixbuf.new_from_file_at_scale(alb[0],
+                                                                     150, 150,
+                                                                     True)
+                            self.albummodel.set_value(item_iter, 0, cover_px)
+                            alb[2] = cover_md5
+                            new_album.append(alb)
                     else:
                         new_album.append(alb)
 
-                if len(self.album_nf) > i:
+                if len(new_album) > 0:
                     self.album_nf = new_album
                     return True
 
-            timeout_add(30000, regenerate_thumb)
+            timeout_add(15000, regenerate_thumb)
 
 
     def on_item_activated(self, icon_view, path):

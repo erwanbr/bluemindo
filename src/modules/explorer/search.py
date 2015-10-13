@@ -114,6 +114,10 @@ class Search:
                 # Matched a song: queue to playlist
                 sng = Song(filename=item[5])
                 self.aview.queue(sng)
+
+                searchentry = widget.get_entry()
+                searchentry.set_text('')
+                return True
             elif len(self.albumfilter) == 1:
                 # Matched an album: load it in a panel
                 for item in self.albumfilter:

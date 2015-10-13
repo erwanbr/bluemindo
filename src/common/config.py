@@ -15,7 +15,7 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
-from os.path import join, isdir, isfile, expanduser
+from os.path import join, isdir, isfile, expanduser, exists
 from os import listdir, makedirs, environ, removedirs
 from pickle import dump
 import configparser
@@ -59,6 +59,17 @@ class ConfigLoader(object):
 
         if not isdir(self.datadir):
             makedirs(self.datadir)
+
+        # Create folders
+        dirs = [join(self.datadir, 'modules', 'explorer', 'artists'),
+                join(self.datadir, 'modules', 'explorer', 'playlists'),
+                join(self.datadir, 'modules', 'explorer', 'artists'),
+                join(self.datadir, 'modules', 'lyrics'),
+                join(self.datadir, 'modules', 'player', 'covers')
+        ]
+        for createdir in dirs:
+            if not exists(createdir):
+                makedirs(createdir)
 
         # Retrieve configuration file
         default_configuration = {

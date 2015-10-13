@@ -197,6 +197,7 @@ class AlbumsView:
         try:
             self.albumpanel.get_object('button_play').disconnect(self.curp)
             self.albumpanel.get_object('button_add').disconnect(self.curq)
+            self.albumpanel.get_object('button_cover').disconnect(self.curc)
         except TypeError:
             pass
 

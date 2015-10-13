@@ -180,6 +180,10 @@ class Player:
         self.btn_player[1].set_from_pixbuf(cover_px)
         self.btn_player[0].set_sensitive(False)
 
+        # Do we have to send the signal?
+        if wdg is not None:
+            self.extensions.load_event('OnStopPressed')
+
     def play_pressed(self, wdg=None):
         # Get GStreamer status, don't do anything if playser is stopped
         first_state = self.gst.getstatus()
@@ -269,8 +273,7 @@ class Player:
         thread.start()
 
         # Send notification to extensions about this new song
-        if not self.current_album:
-            self.extensions.load_event('HasStartedSong', song)
+        self.extensions.load_event('HasStartedSong', song)
 
     def on_play_new_album(self, album):
         self.current_album = album

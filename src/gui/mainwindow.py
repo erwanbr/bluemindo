@@ -43,11 +43,10 @@ class MainWindow(object):
         functions.open_bluemindo(self.main_window)
 
         # Handling close button
-        def close_window(wdg, ka, quit=True):
-            functions.close_bluemindo(self.main_window, quit)
-            return True
+        def close_window(wdg, ka):
+            functions.close_bluemindo(self.main_window, True)
 
-        self.main_window.connect('delete_event', close_window, False)
+        self.main_window.connect('delete_event', close_window)
 
         # Create the whole Header Bar
         box = HeaderBar()
@@ -59,13 +58,6 @@ class MainWindow(object):
         icon_file = join(functions.datadir, 'image', 'logo_head_small.png')
         pixbuf = Pixbuf.new_from_file(icon_file)
         self.main_window.set_icon(pixbuf)
-
-        # Add the quit button
-        quit_button = Button(relief=2)
-        quit_button.add(Image.new_from_gicon(ThemedIcon(
-                              name='application-exit-symbolic'), IconSize.BUTTON))
-        box.pack_end(quit_button)
-        quit_button.connect('clicked', close_window, None)
 
         # Add the about button
         about_button = Button(relief=2)
@@ -165,7 +157,7 @@ class MainWindow(object):
         about_button.connect('clicked', show_dialog)
 
         # Start main handler
-        headerbar_wdg = [box, quit_button, about_button, refresh_button,
+        headerbar_wdg = [box, None, about_button, refresh_button,
                          player_box, previous_b, stop_b, playpause_b, next_b,
                          player_b, win.get_object('box1'), self.main_window]
         self.wdg = [headerbar_wdg, win]

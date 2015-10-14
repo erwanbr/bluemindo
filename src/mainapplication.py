@@ -118,7 +118,6 @@ class MPRIS(dbusobj):
         self.properties = [
             # Main
             'CanQuit',
-            'CanRaise',
             # Player
             'CanControl',
             'CanPause',
@@ -165,7 +164,7 @@ class MPRIS(dbusobj):
             self.widgets = widgets
 
             self.launch_dbus_signal(INTERFACE_P_NAME, ['PlaybackStatus'])
-            self.launch_dbus_signal(INTERFACE_NAME, ['CanRaise', 'CanQuit'])
+            self.launch_dbus_signal(INTERFACE_NAME, ['CanQuit'])
 
         extensions.connect('HasStartedSong', update_data)
         extensions.connect('OnPlayPressed', play_pressed)
@@ -220,14 +219,6 @@ class MPRIS(dbusobj):
     def Quit(self):
         idle_add(functions.close_bluemindo, None)
 
-    @dbus_method(INTERFACE_NAME)
-    def Raise(self):
-        if self.widgets is not None:
-            window = self.widgets[0][11]
-            window.show()
-            functions.open_bluemindo(window)
-            window.deiconify()
-
     @dbus_method(INTERFACE_NAME, out_signature="(qq)")
     def MprisVersion(self):
         return (2, 2)
@@ -236,10 +227,6 @@ class MPRIS(dbusobj):
 
     @property
     def CanQuit(self):
-        return True
-
-    @property
-    def CanRaise(self):
         return True
 
     # Player - Methods

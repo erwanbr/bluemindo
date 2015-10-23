@@ -40,7 +40,7 @@ class GStreamer(object):
 
     def set_playback(self, playback):
         # Gstreamer initialization
-        gst.init()
+        gst.init(None)
         self.playback = playback
 
         if self.player is None:

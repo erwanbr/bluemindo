@@ -114,7 +114,6 @@ class Explorer:
                          '<span size="x-large"><b>' +
                          _('Reloading music database.') + '</b></span>')
 
-                idle_add(self.widgets[0][1].set_sensitive, False)
                 idle_add(self.widgets[0][2].set_sensitive, False)
                 idle_add(self.widgets[0][3].set_sensitive, False)
                 idle_add(self.widgets[0][5].set_sensitive, False)
@@ -137,7 +136,6 @@ class Explorer:
                 musicdb.scan(lbl, pb)
 
                 # Show original GUI
-                idle_add(self.widgets[0][1].set_sensitive, True)
                 idle_add(self.widgets[0][2].set_sensitive, True)
                 idle_add(self.widgets[0][3].set_sensitive, True)
                 idle_add(box_content.hide)

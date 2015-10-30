@@ -44,12 +44,34 @@ class GStreamer(object):
         self.playback = playback
 
         if self.player is None:
-            ef = gst.ElementFactory()
-            self.player = ef.make('playbin', 'bluemindo')
+            self.player = gst.ElementFactory.make('playbin', 'bluemindo')
 
             bus = self.player.get_bus()
             bus.add_signal_watch()
             bus.connect('message', self.on_message)
+
+            # ReplayGain
+            if (gst.ElementFactory.find('rgvolume') and
+                gst.ElementFactory.find('rglimiter')):
+                self.audioconvert = gst.ElementFactory.make('audioconvert')
+
+                self.rgvolume = gst.ElementFactory.make('rgvolume')
+                self.rgvolume.set_property('album-mode', True)
+                self.rgvolume.set_property('pre-amp', 0)
+                self.rgvolume.set_property('fallback-gain', 0)
+
+                self.rglimiter = gst.ElementFactory.make('rglimiter')
+                self.rglimiter.set_property('enabled', True)
+
+                self.rgfilter = gst.Bin()
+                self.rgfilter.add(self.rgvolume)
+                self.rgfilter.add(self.rglimiter)
+                self.rgvolume.link(self.rglimiter)
+                self.rgfilter.add_pad(gst.GhostPad.new('sink',
+                                      self.rgvolume.get_static_pad('sink')))
+                self.rgfilter.add_pad(gst.GhostPad.new('src',
+                                      self.rglimiter.get_static_pad('src')))
+                self.player.set_property('audio-filter', self.rgfilter)
 
     def playpause(self, song):
         # We want to pause the current song

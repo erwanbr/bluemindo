@@ -133,6 +133,9 @@ class AlbumsView:
         self.albums = albums
         self.songs_tree = songs_tree
 
+        # Clear the tree model first
+        self.albummodel.clear()
+
         # Show albums in the main explorer view
         self.album_nf = []
         album_id = 0

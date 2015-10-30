@@ -29,6 +29,7 @@ from sys import exit
 from modules.explorer.musicdb import MusicDatabase
 from modules.explorer.albumsview import AlbumsView
 from modules.explorer.search import Search
+from modules.explorer.filter import Filter
 
 from common.functions import Functions
 from common.config import ConfigLoader
@@ -53,6 +54,7 @@ class Explorer:
 
             self.aview = AlbumsView(self.widgets, self.extensions)
             self.search = Search(self.widgets, self.aview)
+            self.filter = Filter(self.widgets, self.aview)
 
             # Populate the view
             self.populate()
@@ -221,6 +223,7 @@ class Explorer:
         # Launch explorer GUI
         self.search.generate_autocompletion(artists, albums, self.songs_tree)
         self.aview.populate_albums(self.albums_tree, self.albums, self.songs_tree)
+        self.filter.launch(self.albums_tree, self.songs_tree, self.aview)
 
 
     def shuffle_song_asked(self):

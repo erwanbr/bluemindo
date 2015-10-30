@@ -49,7 +49,7 @@ class AlbumsView:
 
         # Create the IconView
         self.albumview = self.widgets[1].get_object('albumview')
-        self.albummodel = ListStore(Pixbuf, str, str, str, int)
+        self.albummodel = ListStore(Pixbuf, str, str, str, int, str, str)
 
         self.albumview.set_pixbuf_column(0)
         self.albumview.set_markup_column(1)
@@ -61,6 +61,7 @@ class AlbumsView:
 
         # Add a filter to the ListStore model
         self.albumfilter = self.albummodel.filter_new(None)
+        self.remove_filter_data()
         self.matched = False
         self.matchedbar = None
 
@@ -68,6 +69,7 @@ class AlbumsView:
             usrf = self.widgets[1].get_object('searchentry').get_text()
             search_a = model.get_value(iter, 3)
             search_b = model.get_value(iter, 2)
+            pre_result = False
 
             if self.matched:
                 usrf_a = self.matched[0]
@@ -75,18 +77,38 @@ class AlbumsView:
 
                 if usrf_b == 'blm.!ARTIST!':
                     if usrf_a.lower() == search_b.lower():
-                        return True
+                        # Matched an artist
+                        pre_result = True
                 else:   
                     if (usrf_a.lower() == search_a.lower() and
                         usrf_b.lower() == search_b.lower()):
-                        return True
+                        # Matched an album
+                        pre_result = True
             else:
                 if len(model) > 0:
                     if (usrf.lower() in search_a.lower() or
                         usrf.lower() in search_b.lower()):
-                        return True
+                        # Found an element (artist or album name is close)
+                        pre_result = True
                     else:
+                        # No element founded at all, return False anyway
                         return False
+
+            # Apply filters
+            fdg = self.filter_data['genre']
+            fdy = self.filter_data['year']
+
+            # Filter results by genres
+            if fdg is not None and fdg != model.get_value(iter, 5):
+                pre_result = False
+
+            # Filter results by years
+            if fdy is not None and fdy != model.get_value(iter, 6):
+                pre_result = False
+
+            # Return the final result
+            return pre_result
+
 
         self.albumfilter.set_visible_func(filter_visible)
         self.albumview.set_model(self.albumfilter)
@@ -133,7 +155,7 @@ class AlbumsView:
                                         '</b>\n<span foreground="grey">' +
                                         self.functions.view_encode(artist) +
                                         '</span>',
-                                        artist, album, album_id])
+                                        artist, album, album_id, '', ''])
             album_id += 1
 
             if not isfile(cover):
@@ -378,3 +400,26 @@ class AlbumsView:
             self.extensions.load_event('OnAlbumQueued', usrobject)
         else:
             self.extensions.load_event('OnSongQueued', usrobject)
+
+    def generate_filter_data(self, album_data):
+        for element in self.albummodel:
+            artist = element[2]
+            album = element[3]
+
+            datalb = album_data[artist][album]
+            datalb_genre = datalb['genre']
+            datalb_year = datalb['year']
+
+            element[5] = datalb_genre
+            element[6] = datalb_year
+
+    def add_filter_data(self, value, field):
+        self.filter_data[field] = value
+        self.albumfilter.refilter()
+
+    def remove_filter_data(self, cmb=None):
+        if cmb is None:
+            self.filter_data = {'genre': None, 'year': None}
+        else:
+            self.filter_data[cmb] = None
+        self.albumfilter.refilter()

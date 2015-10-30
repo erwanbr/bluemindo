@@ -169,6 +169,7 @@ class MPRIS(dbusobj):
         extensions.connect('HasStartedSong', update_data)
         extensions.connect('OnPlayPressed', play_pressed)
         extensions.connect('OnStopPressed', stop_pressed)
+        extensions.connect('OnAbortPlayback', stop_pressed)
         extensions.connect('OnPreviousPressed', prevnext_pressed)
         extensions.connect('OnNextPressed', prevnext_pressed)
         extensions.connect('OnBluemindoStarted', bluemindo_started)

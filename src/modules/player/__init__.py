@@ -84,8 +84,8 @@ class Player:
             self.btn_player[0].connect('clicked', self.show_player)
             self.btn_player[0].set_sensitive(False)
 
-            lyrics_button = wdg[1].get_object('tool-lyrics')
-            self.lyrics_pop = Popover.new(lyrics_button)
+            self.lyrics_button = wdg[1].get_object('tool-lyrics')
+            self.lyrics_pop = Popover.new(self.lyrics_button)
             self.lyrics_pop.set_size_request(400, 600)
             box = Box(1, 0)
             self.lyrics_swin = ScrolledWindow()
@@ -125,7 +125,8 @@ class Player:
                         self.lyrics_wait.show()
                         self.lyrics_buffer.set_text('')
 
-            lyrics_button.connect('clicked', show_lyrics)
+            self.lyrics_button.connect('clicked', show_lyrics)
+            self.lyrics_button.set_sensitive(False)
 
         # Acquire the songs tree
         def acquire_tree(st):
@@ -179,6 +180,7 @@ class Player:
         cover_px = Pixbuf.new_from_file_at_scale(default, 20, 20, True)
         self.btn_player[1].set_from_pixbuf(cover_px)
         self.btn_player[0].set_sensitive(False)
+        self.lyrics_button.set_sensitive(False)
 
         # Do we have to send the signal?
         if wdg is not None:
@@ -252,6 +254,7 @@ class Player:
 
         self.btn_player[1].set_from_pixbuf(cover_px)
         self.btn_player[0].set_sensitive(True)
+        self.lyrics_button.set_sensitive(True)
 
         # Update player informations
         if isfile(cover):

@@ -74,7 +74,7 @@ class Search:
             data_a = item[4]
             data_b = item[5]
 
-            self.matched = [data_a, data_b]
+            self.aview.matched = [data_a, data_b]
             self.albumfilter.refilter()
 
             if self.albumpanel is not None:
@@ -115,6 +115,7 @@ class Search:
                 sng = Song(filename=item[5])
                 self.aview.queue(sng)
 
+                # Go back to empty search
                 searchentry = widget.get_entry()
                 searchentry.set_text('')
                 return True
@@ -123,6 +124,11 @@ class Search:
                 for item in self.albumfilter:
                     self.albumview.select_path(item.path)
                     self.aview.on_item_activated(self.albumview, item.path)
+
+                # Go back to empty search
+                searchentry = widget.get_entry()
+                searchentry.set_text('')
+                return True
 
         ecomplet.connect('match-selected', matched)
 
@@ -136,7 +142,7 @@ class Search:
                 self.matchedbar = None
 
             self.albumfilter.refilter() 
-            self.matched = False
+            self.aview.matched = False
 
         searchentry.connect('changed', do_filter)
 

@@ -33,14 +33,13 @@ class Filter:
         self.userconf = ConfigLoader()
 
         # GUI
-        filter_button = self.widgets[1].get_object('tool-filter')
-        filter_button.connect('clicked', self.on_button_clicked)
+        self.filter_button = self.widgets[1].get_object('tool-filter')
+        self.filter_button.connect('clicked', self.on_button_clicked)
 
         gladefile = join(self.functions.datadir, 'glade', 'filterbar.ui')
         self.fbox = gtk_builder()
         self.fbox.add_from_file(gladefile)
         self.filter_box = self.fbox.get_object('infobar')
-        self.filter_box.hide()
 
         wdg_place = self.widgets[1].get_object('filter-emplacement')
         wdg_place.add(self.filter_box)
@@ -143,6 +142,10 @@ class Filter:
 
         self.genre_fcombo.connect('changed', self.on_fcombo_changed, 'genre')
         self.year_fcombo.connect('changed', self.on_fcombo_changed, 'year')
+
+        # Hide filters
+        self.filter_box.hide()
+        self.filter_button.set_active(False)
 
     def on_fcombo_changed(self, widget, cmb):
         path = widget.get_active()

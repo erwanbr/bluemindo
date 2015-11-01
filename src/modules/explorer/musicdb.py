@@ -58,44 +58,49 @@ class MusicDatabase:
         for song in song_files:
             id_song += 1
 
-            exif = TagLibFile(song)
-            if all(k in exif.tags.keys() for k in ('TITLE', 'ARTIST',
-                                                   'ALBUM', 'TRACKNUMBER')):
-                ok_song += 1
-                filename = song
+            try:
+                exif = TagLibFile(song)
+                if all(k in exif.tags.keys() for k in ('TITLE', 'ARTIST',
+                                                       'ALBUM', 'TRACKNUMBER')):
+                    ok_song += 1
+                    filename = song
 
-                title = exif.tags['TITLE'][0]
-                artist = exif.tags['ARTIST'][0]
-                album = exif.tags['ALBUM'][0]
-                track = exif.tags['TRACKNUMBER'][0]
+                    title = exif.tags['TITLE'][0]
+                    artist = exif.tags['ARTIST'][0]
+                    album = exif.tags['ALBUM'][0]
+                    track = exif.tags['TRACKNUMBER'][0]
 
-                length = exif.length
+                    length = exif.length
 
-                if 'COMMENT' in exif.tags:
-                    comment = exif.tags['COMMENT'][0]
+                    if 'COMMENT' in exif.tags:
+                        comment = exif.tags['COMMENT'][0]
+                    else:
+                        comment = ''
+
+                    if 'GENRE' in exif.tags:
+                        genre = exif.tags['GENRE'][0]
+                    else:
+                        genre = ''
+
+                    if 'DATE' in exif.tags:
+                        year = exif.tags['DATE'][0]
+                    else:
+                        year = ''
+
+                    if wdg is not None and id_song % 5:
+                        idle_add(wdg[1].set_fraction, float(id_song) / float(nb_song))
+                        idle_add(wdg[0].set_text, _('Added %d songs.' % id_song))
+
+                    songs_filename.append(filename)
+                    songs_artists.append(artist)
+                    songs_albums.append(album)
+
+                    songs.append((title, artist, album, comment, genre,
+                                  year, track, length, filename))
                 else:
-                    comment = ''
-
-                if 'GENRE' in exif.tags:
-                    genre = exif.tags['GENRE'][0]
-                else:
-                    genre = ''
-
-                if 'DATE' in exif.tags:
-                    year = exif.tags['DATE'][0]
-                else:
-                    year = ''
-
-                if wdg is not None and id_song % 5:
-                    idle_add(wdg[1].set_fraction, float(id_song) / float(nb_song))
-                    idle_add(wdg[0].set_text, _('Added %d songs.' % id_song))
-
-                songs_filename.append(filename)
-                songs_artists.append(artist)
-                songs_albums.append(album)
-
-                songs.append((title, artist, album, comment, genre,
-                              year, track, length, filename))
+                    raise OSError
+            except OSError:
+                idle_add(print, '[ERROR] Unable to import %s' % song)
 
         if wdg is not None:
             idle_add(wdg[0].set_text,

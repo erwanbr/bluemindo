@@ -119,7 +119,8 @@ class AlbumsView:
 
         def grab_entry_focus(widget, event):
             key = event.string
-            if key != '':
+            if (key.lower() in 'a,b,c,d,e,f,g,h,i,j,k,l,m,n,o,p,q,r,s,t,u,v,w,'
+                               'x,y,z,0,1,2,3,4,5,6,7,8,9'.split(',')):
                 self.widgets[1].get_object('searchentry').grab_focus()
                 self.widgets[1].get_object('searchentry').set_text(key)
                 self.widgets[1].get_object('searchentry').set_position(-1)

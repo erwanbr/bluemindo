@@ -17,9 +17,8 @@
 
 from gettext import gettext as _
 from gi.repository.Gtk import (ListStore, FileChooserDialog, ResponseType,
-                               Builder as gtk_builder, Box, EventBox,
-                               StyleContext, CssProvider, Label, Button,
-                               STYLE_PROVIDER_PRIORITY_APPLICATION)
+                               Builder as gtk_builder, Box, Label, Button,
+                               ReliefStyle)
 from gi.repository.Gdk import Display
 from gi.repository.GdkPixbuf import Pixbuf
 from gi.repository.GObject import timeout_add
@@ -287,6 +286,7 @@ class AlbumsView:
 
         grid_songs = self.albumpanel.get_object('grid_songs')
         grid_songs.set_size_request(-1, 200)
+        grid_songs.set_column_spacing(5)
 
         try:
             kids = grid_songs.get_children()
@@ -299,79 +299,45 @@ class AlbumsView:
             i += 1
             a += 1
 
-            song_event = EventBox(name='styledbox')
-            song_event.set_can_focus(True)
-            song_wdg = Box(spacing=0)
-            song_event.add(song_wdg)
-
-            display = Display.get_default()
-            screen = display.get_default_screen()
-
-            css_provider = CssProvider()
-            css_stylesheet = """
-            #stylehover
-            {
-                background-color: #cccccc;
-            }
-            
-            #stylebasic
-            {
-                background-color: @bg_color;
-            }"""
-            css_provider.load_from_data(bytes(css_stylesheet.encode()))
-            context = StyleContext()
-            context.add_provider_for_screen(screen,
-                        css_provider, STYLE_PROVIDER_PRIORITY_APPLICATION)
-
-            def enter(wdg, ka):
-                wdg.set_name('stylehover')
-
-            def leave(wdg, ka):
-                wdg.set_name('stylebasic')
-
-            def click(wdg, ka, song):
-                play(wdg, song)
-
             def queue(wdg, song):
                 self.queue(song)
 
             def play(wdg, song):
                 self.play(song)
 
-            song_event.connect('enter_notify_event', enter)
-            song_event.connect('leave_notify_event', leave)
-            song_event.connect('button-press-event', click, song)
+            song_wdg = Box(spacing=0)
+            song_btr = Button()
+            song_btr.connect('clicked', play, song)
+            song_btr.set_relief(ReliefStyle.NONE)
+            song_btr_content = Box(spacing=0)
+            song_btr.add(song_btr_content)
 
             song_tr = Label()
             song_tr.set_markup('<span foreground="grey">' + str(song.track)
                                + '</span>')
             song_tr.set_width_chars(3)
-            song_wdg.pack_start(song_tr, False, True, 0)
-
+            song_btr_content.pack_start(song_tr, False, True, 0)
             song_ti = Label()
             song_ti.set_markup('<b>' + self.functions.view_encode(song.title, 22)
                                + '</b>')
             song_ti.set_alignment(0.0, 0.5)
             song_ti.set_size_request(190, -1)
-            song_wdg.pack_start(song_ti, False, False, 0)
+            song_btr_content.pack_start(song_ti, False, False, 0)
 
             length = self.functions.human_length(song.length)
             song_le = Label()
             song_le.set_markup('<span foreground="grey">' + length
                                + '</span>')
             song_le.set_width_chars(5)
-            song_wdg.pack_start(song_le, False, True, 0)
+            song_btr_content.pack_start(song_le, False, True, 0)
+
+            song_wdg.pack_start(song_btr, False, False, 0)
 
             song_add = Button.new_from_icon_name('list-add-symbolic', 0)
             song_add.set_property('relief', 2)
             song_add.set_size_request(14, 14)
             song_add.connect('clicked', queue, song)
             song_wdg.pack_start(song_add, False, False, 0)
-
-            song_play = Button.new_from_icon_name('media-playback-start-symbolic', 0)
-            song_play.set_property('relief', 2)
-            song_play.connect('clicked', play, song)
-            song_wdg.pack_start(song_play, False, False, 0)
 
             if i <= len(album_obj.tracks)/2:
                 column = 0
@@ -384,8 +350,8 @@ class AlbumsView:
                 previous_column = 1
                 row = a
 
-            grid_songs.attach(song_event, column, row, 1, 1)
-            song_event.show_all()
+            grid_songs.attach(song_wdg, column, row, 1, 1)
+            song_wdg.show_all()
             self.albumpanel.get_object('box1').show()
 
 

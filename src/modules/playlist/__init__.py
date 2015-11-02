@@ -498,6 +498,7 @@ class Playlist:
                 else:
                     self.extensions.load_event('OnAbortPlayback')
                     sng = self.playlist_content[item_identifier].tracks[0]
+                    sng.rg_mode_guess = 'album'
                     self.playlist_current = [item_iter, item_identifier, 0]
                     self.extensions.load_event('OnPlayNewSong', sng)
 
@@ -522,6 +523,7 @@ class Playlist:
                             return launch_founded_item(item_identifier, item_iter, current_item)
 
                     sng = self.playlist_content[base_item_identifier].tracks[item_in_album]
+                    sng.rg_mode_guess = 'album'
                     self.playlist_current = [base_item_iter, base_item_identifier, item_in_album]
                     self.extensions.load_event('OnPlayNewSong', sng)
                     return

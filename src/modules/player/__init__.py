@@ -226,6 +226,19 @@ class Player:
         self.stop_pressed(None)
 
     def on_play_new_song(self, song):
+        # Guess ReplayGain mode
+        if hasattr(song, 'rg_mode_guess') and song.rg_mode_guess == 'album':
+            self.gst.change_rg_mode('album')
+        else:
+            if not self.current_album:
+                self.gst.change_rg_mode('track')
+            else:
+                if song in self.current_album.tracks:
+                    self.gst.change_rg_mode('album')
+                else:
+                    self.current_album = False
+                    self.gst.change_rg_mode('track')
+
         # Play the song
         cur = self.gst.getnow()
         self.gst.playpause(song.filename)

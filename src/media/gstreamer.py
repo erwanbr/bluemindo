@@ -133,6 +133,14 @@ class GStreamer(object):
         value = int(gst.SECOND * seconds)
         self.player.seek_simple(gst.Format.TIME, gst.SeekFlags.FLUSH, value)
 
+    def change_rg_mode(self, mode):
+        if mode == 'album':
+            self.rgvolume.set_property('album-mode', True)
+        elif mode == 'track':
+            self.rgvolume.set_property('album-mode', False)
+        else:
+            return
+
     def on_message(self, bus, message):
         # Handle Gstreamer messages
         if self.playback == 'gapless':

@@ -56,7 +56,7 @@ class AlbumsView:
         self.albumview.set_column_spacing(0)
         self.albumview.set_spacing(0)
         self.albumview.set_item_width(100)
-        self.albumview.set_property('activate-on-single-click', True)
+        self.albumview.set_property('activate-on-single-click', False)
 
         # Add a filter to the ListStore model
         self.albumfilter = self.albummodel.filter_new(None)
@@ -126,6 +126,7 @@ class AlbumsView:
 
         self.albumview.connect('key-press-event', grab_entry_focus)
         self.albumview.connect('item_activated', self.on_item_activated)
+        self.albumview.connect('selection_changed', self.on_selection_changed)
 
 
     def populate_albums(self, albums_tree, albums, songs_tree):
@@ -193,6 +194,20 @@ class AlbumsView:
 
 
     def on_item_activated(self, icon_view, path):
+        treeiter = self.albumfilter.get_iter(path)
+
+        album_id = self.albumfilter.get_value(treeiter, 4)
+        album_obj = self.albums[album_id]
+
+        self.play(album_obj)
+
+
+    def on_selection_changed(self, icon_view):
+        selection = icon_view.get_selected_items()
+        if len(selection) != 1:
+            return
+
+        path = selection[0]
         treeiter = self.albumfilter.get_iter(path)
 
         album_id = self.albumfilter.get_value(treeiter, 4)

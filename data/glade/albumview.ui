@@ -166,6 +166,7 @@
       <object class="GtkBox" id="box3">
         <property name="visible">True</property>
         <property name="can_focus">False</property>
+        <property name="spacing">2</property>
         <child>
           <object class="GtkImage" id="album_cover">
             <property name="width_request">180</property>
@@ -192,6 +193,8 @@
                   <object class="GtkGrid" id="grid_songs">
                     <property name="visible">True</property>
                     <property name="can_focus">False</property>
+                    <property name="row_spacing">2</property>
+                    <property name="column_spacing">2</property>
                     <child>
                       <placeholder/>
                     </child>

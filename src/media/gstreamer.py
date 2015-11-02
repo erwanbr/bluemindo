@@ -93,25 +93,11 @@ class GStreamer(object):
             return 42
         else:
             # Launch this song
-            if self.nowplaying == None:
-                self.launch(song)
-                return 'PLAYING'
-            else:
-                # The sended song is already playing: pause it
-                if song == self.nowplaying and self.status == 'PLAYING':
-                    self.player.set_state(gst.State.PAUSED)
-                    self.status = 'PAUSED'
-                    return self.status
-                # The sended song is already paused: play it
-                elif song == self.nowplaying and self.status == 'PAUSED':
-                    self.player.set_state(gst.State.PLAYING)
-                    self.status = 'PLAYING'
-                    return self.status
-                # Launch this song
-                else:
-                    self.stop()
-                    self.launch(song)
-                    return 'STOPPED'
+            if self.nowplaying is not None:
+                self.stop()
+
+            self.launch(song)
+            return 'PLAYING'
 
     def stop(self):
         # Stop listening

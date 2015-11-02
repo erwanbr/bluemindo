@@ -1,5 +1,5 @@
 Bluemindo trunk
-A really simple but powerful audio player in Python/PyGTK, using GStreamer.
+Ergonomic and modern music player designed for audiophiles.
 
 Project site:
  * http://bluemindo.codingteam.net
@@ -14,12 +14,6 @@ SVN Browse:
 
 Author informations are in the ~/AUTHORS.
 For the list of contributors, see ~/THANKS.
-
-Bluemindo's sources include these libs:
- * PyScrobbler        http://svn.berlios.de/wsvn/sonata/trunk/audioscrobbler.py
-   From: Sonata
-   Author: Andy Theyers <andy@isotoma.com>
-   License: GPLv3
 
  ************
    TRANSLATION

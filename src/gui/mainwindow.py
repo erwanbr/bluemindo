@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 
-# Bluemindo: A really simple but powerful audio player in Python/PyGTK.
+# Bluemindo: Ergonomic and modern music player designed for audiophiles.
 # Copyright (C) 2007-2015  Erwan Briand
 
 # This program is free software: you can redistribute it and/or modify
@@ -138,8 +138,8 @@ class MainWindow(object):
             dialog.set_copyright('Copyright © 2007-2015 Erwan Briand ' +
                                  '<erwan@codingteam.net>')
 
-            dialog.set_comments(_('Ergonomic, modern and powerful audio ' +
-                                  'player in Python/PyGTK3.'))
+            dialog.set_comments(_('Ergonomic and modern music player ' +
+                                  'designed for audiophiles.'))
 
             dialog.set_license('GNU General Public License (v3)')
             dialog.set_license_type(10)

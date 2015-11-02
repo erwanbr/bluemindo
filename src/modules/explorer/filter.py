@@ -46,6 +46,23 @@ class Filter:
 
         self.fbox.get_object('label_filter').set_text(_('Filter the results:'))
 
+        # Create ComboBoxes
+        self.genre_fstore = ListStore(int, str)
+        self.genre_fcombo = self.fbox.get_object('combobox-genre')
+        self.genre_fcombo.set_model(self.genre_fstore)
+        renderer_text = CellRendererText()
+        self.genre_fcombo.pack_start(renderer_text, True)
+        self.genre_fcombo.set_entry_text_column(1)
+        self.genre_fcombo.add_attribute(renderer_text, 'text', 1)
+
+        self.year_fstore = ListStore(int, str)
+        self.year_fcombo = self.fbox.get_object('combobox-year')
+        self.year_fcombo.set_model(self.year_fstore)
+        renderer_text = CellRendererText()
+        self.year_fcombo.pack_start(renderer_text, True)
+        self.year_fcombo.set_entry_text_column(1)
+        self.year_fcombo.add_attribute(renderer_text, 'text', 1)
+
 
     def on_button_clicked(self, widget):
         if self.filter_box.props.visible is True:
@@ -98,14 +115,7 @@ class Filter:
             album_data[item_artist][item_album]['year'] = album_year
 
         # Populate combobox
-        self.genre_fstore = ListStore(int, str)
-        self.genre_fcombo = self.fbox.get_object('combobox-genre')
-        self.genre_fcombo.set_model(self.genre_fstore)
-        renderer_text = CellRendererText()
-        self.genre_fcombo.pack_start(renderer_text, True)
-        self.genre_fcombo.set_entry_text_column(1)
-        self.genre_fcombo.add_attribute(renderer_text, 'text', 1)
-
+        self.genre_fstore.clear()
         self.genre_fstore.append([-2, _('All genres')])
         self.genre_fstore.append([-1, ''])
 
@@ -115,14 +125,7 @@ class Filter:
             self.genre_fstore.append([i, genre])
             i += 1
 
-        self.year_fstore = ListStore(int, str)
-        self.year_fcombo = self.fbox.get_object('combobox-year')
-        self.year_fcombo.set_model(self.year_fstore)
-        renderer_text = CellRendererText()
-        self.year_fcombo.pack_start(renderer_text, True)
-        self.year_fcombo.set_entry_text_column(1)
-        self.year_fcombo.add_attribute(renderer_text, 'text', 1)
-
+        self.year_fstore.clear()
         self.year_fstore.append([-2, _('All years')])
         self.year_fstore.append([-1, ''])
 
@@ -150,12 +153,15 @@ class Filter:
     def on_fcombo_changed(self, widget, cmb):
         path = widget.get_active()
 
-        if cmb == 'genre':
-            item_value = self.genre_fstore[path][1]
-            item_key = self.genre_fstore[path][0]
-        else:
-            item_value = self.year_fstore[path][1]
-            item_key = self.year_fstore[path][0]
+        try:
+            if cmb == 'genre':
+                item_value = self.genre_fstore[path][1]
+                item_key = self.genre_fstore[path][0]
+            else:
+                item_value = self.year_fstore[path][1]
+                item_key = self.year_fstore[path][0]
+        except IndexError:
+            item_key = -42
 
         if item_key >= 0:
             self.aview.add_filter_data(item_value, cmb)

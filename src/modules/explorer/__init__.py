@@ -222,7 +222,7 @@ class Explorer:
 
         # Launch explorer GUI
         self.search.generate_autocompletion(artists, albums, self.songs_tree)
-        self.aview.populate_albums(self.albums_tree, self.albums, self.songs_tree)
+        self.aview.populate_albums(self.albums_tree, self.albums, self.songs_tree, self.search)
         self.filter.launch(self.albums_tree, self.songs_tree, self.aview)
 
 

@@ -45,8 +45,8 @@ class Player:
             # Create GStreamer instance
             self.gst = GStreamer()
             self.gst.set_playback('gapless')
-            self.gst.stop()
             self.gst.player.connect('about-to-finish', self.song_nearly_ended)
+            self.gst.stop()
 
             self.current_song = False
             self.current_album = False
@@ -65,6 +65,28 @@ class Player:
             self.btn_player = wdg[0][9]
             self.headerbar = wdg[0][0]
 
+            # Create the player box and popover
+            gtkpla = join(self.functions.datadir, 'glade', 'playerbar.ui')
+            win = gtk_builder()
+            win.add_from_file(gtkpla)
+            basebox = win.get_object('playerbox')
+            wdg[0][0].add(basebox)
+
+            self.player_event = win.get_object('player_event')
+            self.player_event.set_size_request(32, 32)
+            self.player_button_img = win.get_object('image_cover')
+            self.player_event.connect('button-press-event', self.show_player)
+            default = join(self.functions.datadir, 'image', 'logo_head_big.png')
+            cover_px = Pixbuf.new_from_file_at_scale(default, 20, 20, True)
+            self.player_button_img.set_from_pixbuf(cover_px)
+            self.player_event.set_sensitive(False)
+
+            self.player_scalab = win.get_object('label_scale')
+            self.player_scalab.set_markup('<span size="small">00:00</span>')
+            self.player_sca = win.get_object('scale')
+            self.player_sca.connect('change-value', self.on_change_value)
+            self.player_sca.set_sensitive(False)
+
             # Create the player popover
             gtkpla = join(self.functions.datadir, 'glade', 'playerpopover.ui')
             win = gtk_builder()
@@ -72,17 +94,9 @@ class Player:
             hbox = win.get_object('box-player')
 
             self.player_img = win.get_object('image')
-            self.player_tit = win.get_object('label_title')
-            self.player_sca = win.get_object('scale')
-            self.player_scalab = win.get_object('label_scale')
-            self.player_sca.connect('change-value', self.on_change_value)
-
-            self.player_pop = Popover.new(self.btn_player[0])
-            self.player_pop.set_size_request(200, 250)
+            self.player_pop = Popover.new(self.player_event)
+            self.player_pop.set_size_request(200, 200)
             self.player_pop.add(hbox)
-
-            self.btn_player[0].connect('clicked', self.show_player)
-            self.btn_player[0].set_sensitive(False)
 
             self.lyrics_button = wdg[1].get_object('tool-lyrics')
             self.lyrics_pop = Popover.new(self.lyrics_button)
@@ -143,6 +157,7 @@ class Player:
         self.extensions.connect('OnNextPressed', self.next_pressed)
         self.extensions.connect('OnPreviousPressed', self.previous_pressed)
 
+
     def previous_pressed(self, wdg=None):
         if self.current_album:
             # We are listening an album: move to previous song
@@ -178,9 +193,10 @@ class Player:
 
         default = join(self.functions.datadir, 'image', 'logo_head_big.png')
         cover_px = Pixbuf.new_from_file_at_scale(default, 20, 20, True)
-        self.btn_player[1].set_from_pixbuf(cover_px)
-        self.btn_player[0].set_sensitive(False)
+        self.player_button_img.set_from_pixbuf(cover_px)
+        self.player_event.set_sensitive(False)
         self.lyrics_button.set_sensitive(False)
+        self.player_sca.set_sensitive(False)
 
         # Do we have to send the signal?
         if wdg is not None:
@@ -261,12 +277,12 @@ class Player:
         bdir = join(self.userconf.datadir, 'modules', 'player', 'covers')
         cover = join(bdir, self.functions.get_hash(album, artist))
         if isfile(cover):
-            cover_px = Pixbuf.new_from_file_at_scale(cover, 20, 20, True)
+            cover_px = Pixbuf.new_from_file_at_scale(cover, 32, 32, True)
         else:
             cover_px = Pixbuf.new_from_file_at_scale(default, 20, 20, True)
 
-        self.btn_player[1].set_from_pixbuf(cover_px)
-        self.btn_player[0].set_sensitive(True)
+        self.player_button_img.set_from_pixbuf(cover_px)
+        self.player_event.set_sensitive(True)
         self.lyrics_button.set_sensitive(True)
 
         # Update player informations
@@ -276,10 +292,8 @@ class Player:
             cover_px = Pixbuf.new_from_file_at_scale(default, 120, 120, True)
         self.player_img.set_from_pixbuf(cover_px)
 
-        self.player_tit.set_markup('<b>' + self.functions.view_encode(title,
-                                   25) + '</b>')
-
         # Create the scale
+        self.player_sca.set_sensitive(True)
         self.player_sca.set_range(0, float(song.length))
         timeout_add(500, self.scale_timer)
 
@@ -298,7 +312,7 @@ class Player:
     def song_nearly_ended(self, *args):
         idle_add(self.next_pressed, True)
 
-    def show_player(self, widget):
+    def show_player(self, widget, ka):
         self.player_pop.show_all()
 
     def scale_timer(self):

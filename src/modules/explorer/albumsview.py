@@ -18,7 +18,7 @@
 from gettext import gettext as _
 from gi.repository.Gtk import (ListStore, FileChooserDialog, ResponseType,
                                Builder as gtk_builder, Box, Label, Button,
-                               ReliefStyle)
+                               ReliefStyle, Popover)
 from gi.repository.Gdk import Display
 from gi.repository.GdkPixbuf import Pixbuf
 from gi.repository.GObject import timeout_add
@@ -40,12 +40,6 @@ class AlbumsView:
         self.functions = Functions()
         self.userconf = ConfigLoader()
 
-        # Pointers to signals PLAY/QUEUE/COVER
-        self.curp = None
-        self.curq = None
-        self.curc = None
-        self.cur_pxbf = None
-
         # Create the IconView
         self.albumview = self.widgets[1].get_object('albumview')
         self.albummodel = ListStore(Pixbuf, str, str, str, int, str, str)
@@ -62,7 +56,6 @@ class AlbumsView:
         self.albumfilter = self.albummodel.filter_new(None)
         self.remove_filter_data()
         self.matched = False
-        self.matchedbar = None
 
         def filter_visible(model, iter, data):
             usrf = self.widgets[1].get_object('searchentry').get_text()
@@ -113,9 +106,6 @@ class AlbumsView:
         self.albumview.set_model(self.albumfilter)
 
         # Connect to signals
-        self.albumpanel = None
-        self.currentalbum = None
-
         def grab_entry_focus(widget, event):
             key = event.string
             if (key.lower() in 'a,b,c,d,e,f,g,h,i,j,k,l,m,n,o,p,q,r,s,t,u,v,w,'
@@ -129,10 +119,11 @@ class AlbumsView:
         self.albumview.connect('selection_changed', self.on_selection_changed)
 
 
-    def populate_albums(self, albums_tree, albums, songs_tree):
+    def populate_albums(self, albums_tree, albums, songs_tree, search):
         self.albums_tree = albums_tree
         self.albums = albums
         self.songs_tree = songs_tree
+        self.search_entry = search.searchentry
 
         # Clear the tree model first
         self.albummodel.clear()
@@ -193,7 +184,7 @@ class AlbumsView:
             timeout_add(15000, regenerate_thumb)
 
 
-    def on_item_activated(self, icon_view, path):
+    def on_item_activated(self, icon_view, path): # TODO: delete this function?
         treeiter = self.albumfilter.get_iter(path)
 
         album_id = self.albumfilter.get_value(treeiter, 4)
@@ -210,24 +201,28 @@ class AlbumsView:
         path = selection[0]
         treeiter = self.albumfilter.get_iter(path)
 
+        popup = Popover.new(self.albumview)
+        popup.set_size_request(810, 200)
+        isset, path, cell = icon_view.get_cursor()
+        if isset:
+            isset, rect = icon_view.get_cell_rect(path, cell)
+            popup.set_pointing_to(rect)
+        else:
+            popup.set_relative_to(self.search_entry)
+
         album_id = self.albumfilter.get_value(treeiter, 4)
         album_obj = self.albums[album_id]
 
         album = album_obj.name
         artist = album_obj.artist
 
-        if self.albumpanel is None:
-            glade_album = join(self.functions.datadir, 'glade', 'albumview.ui')
-            box = gtk_builder()
-            box.add_from_file(glade_album)
+        glade_album = join(self.functions.datadir, 'glade', 'albumview.ui')
+        box = gtk_builder()
+        box.add_from_file(glade_album)
+        popup.add(box.get_object('box1'))
 
-            self.widgets[1].get_object('box6').add(box.get_object('box1'))
-            self.albumpanel = box
-
-        self.albumpanel.get_object('label_album').set_text(
-                                          album)
-        self.albumpanel.get_object('label_artist').set_text(
-                                          artist)
+        box.get_object('label_album').set_text(album)
+        box.get_object('label_artist').set_text(artist)
 
         bdir = join(self.userconf.datadir, 'modules', 'player', 'covers')
         cover = join(bdir, self.functions.get_hash(album, artist))
@@ -237,14 +232,7 @@ class AlbumsView:
             cover_px = Pixbuf.new_from_file(join(self.functions.datadir,
                                             'image', 'logo_head_big.png'))
 
-        self.albumpanel.get_object('album_cover').set_from_pixbuf(cover_px)
-
-        try:
-            self.albumpanel.get_object('button_play').disconnect(self.curp)
-            self.albumpanel.get_object('button_add').disconnect(self.curq)
-            self.albumpanel.get_object('button_cover').disconnect(self.curc)
-        except TypeError:
-            pass
+        box.get_object('album_cover').set_from_pixbuf(cover_px)
 
         def play_album(wdg, album):
             self.play(album)
@@ -252,7 +240,7 @@ class AlbumsView:
         def queue_album(wdg, album):
             self.queue(album)
 
-        def change_cover(wdg, album):
+        def change_cover(wdg, ka, album):
             artist_name = album.artist
             album_name = album.name
 
@@ -273,33 +261,22 @@ class AlbumsView:
                 copyfile(filename, album_file)
 
                 new = Pixbuf.new_from_file_at_scale(album_file, 180, 180, True)
-                self.albumpanel.get_object('album_cover').set_from_pixbuf(new)
+                box.get_object('album_cover').set_from_pixbuf(new)
 
             fcdialog.destroy()
 
-        self.curp = self.albumpanel.get_object('button_play').connect(
-                                               'clicked', play_album,
-                                               album_obj)
+        box.get_object('button_play').connect('clicked', play_album, album_obj)
 
-        self.curq = self.albumpanel.get_object('button_add').connect(
-                                               'clicked', queue_album,
-                                               album_obj)
+        box.get_object('button_add').connect('clicked', queue_album, album_obj)
 
-        self.curc = self.albumpanel.get_object('button_cover').connect(
-                                               'clicked', change_cover,
-                                               album_obj)
-
-        def close(wdg):
-            if self.albumpanel is not None:
-                self.albumpanel.get_object('box1').hide()
-
-        self.albumpanel.get_object('button_close').connect('clicked', close)
+        box.get_object('coverevent').connect('button-press-event',
+                                             change_cover, album_obj)
 
         i = 0
         a = -1
         previous_column = 0
 
-        grid_songs = self.albumpanel.get_object('grid_songs')
+        grid_songs = box.get_object('grid_songs')
         grid_songs.set_size_request(-1, 200)
         grid_songs.set_column_spacing(5)
 
@@ -366,8 +343,7 @@ class AlbumsView:
                 row = a
 
             grid_songs.attach(song_wdg, column, row, 1, 1)
-            song_wdg.show_all()
-            self.albumpanel.get_object('box1').show()
+        popup.show_all()
 
 
     def play(self, usrobject):

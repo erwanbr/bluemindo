@@ -106,14 +106,6 @@ class MainWindow(object):
         win = gtk_builder()
         win.add_from_file(glade_main)
 
-        # Create the player button
-        player_b = [win.get_object('menu-player'),
-                    win.get_object('image-player')]
-        pxbf = Pixbuf.new_from_file_at_scale(join(functions.datadir, 'image',
-                                             'logo_head_big.png'), 20, 20,
-                                             True)
-        player_b[1].set_from_pixbuf(pxbf)
-
         self.main_window.add(win.get_object('box1'))
 
         # Connect to the about button
@@ -159,7 +151,7 @@ class MainWindow(object):
         # Start main handler
         headerbar_wdg = [box, None, about_button, refresh_button,
                          player_box, previous_b, stop_b, playpause_b, next_b,
-                         player_b, win.get_object('box1'), self.main_window]
+                         None, win.get_object('box1'), self.main_window]
         self.wdg = [headerbar_wdg, win]
 
     def start_thread(self):

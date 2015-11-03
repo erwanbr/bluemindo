@@ -20,6 +20,7 @@ from gi.repository.Gtk import main_quit as gtk_main_quit
 from hashlib import md5 as md5_new
 from os.path import join, isfile, isdir, exists
 from os import remove
+from gi.repository.GLib import markup_escape_text
 
 from common.config import ConfigLoader
 
@@ -56,11 +57,10 @@ class Functions(object):
         return str(md5.hexdigest())
 
     def view_encode(self, string, limit=25):
-        #string = markup_escape_text(string)
-        string = string.replace('&', '&amp;')
         if (len(string)) > limit:
             string = string[:limit] + '…'
 
+        string = markup_escape_text(string)
         return string
 
     def unescape(string):

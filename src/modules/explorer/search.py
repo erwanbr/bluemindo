@@ -37,8 +37,6 @@ class Search:
         self.albumview = aview.albumview
         self.albumfilter = aview.albumfilter
         self.matched = aview.matched
-        self.matchedbar = aview.matchedbar
-        self.albumpanel = aview.albumpanel
 
         self.functions = Functions()
         self.userconf = ConfigLoader()
@@ -77,45 +75,16 @@ class Search:
             self.aview.matched = [data_a, data_b]
             self.albumfilter.refilter()
 
-            if self.albumpanel is not None:
-                self.albumpanel.get_object('box1').hide()
-
             if data_b == 'blm.!ARTIST!':
-                # Matched an artist: show albums and an InfoBar
-                gldi = join(self.functions.datadir, 'glade', 'info.ui')
-                box = gtk_builder()
-                box.add_from_file(gldi)
-
-                self.matchedbar = box.get_object('infobar')
-
-                text = _('%s has been found!' % ('<b>' +
-                         self.functions.view_encode(data_a) + '</b>'))
-
-                box.get_object('label').set_markup(text)
-
-                def do_action(wdg, data):
-                    sorted_albums = []
-                    for album in self.songs_tree[data]:
-                        sorted_albums.append(album)
-
-                    sorted_albums.sort()
-
-                    for album in sorted_albums:
-                        self.queue('album', [data, album])
-                        self.extensions.load_event('OnNextPressed')
-
-                playb = box.get_object('button_play')
-                playb.set_label(_('Play all albums'))
-                playb.connect('clicked', do_action, data_a)
-
-                self.widgets[1].get_object('box7').add(self.matchedbar)
-                self.matchedbar.show()
+                # Matched an artist: show albums
+                return False
             elif exists(data_b):
                 # Matched a song: queue to playlist
                 sng = Song(filename=item[5])
                 self.aview.queue(sng)
 
                 # Go back to empty search
+                self.aview.matched = False
                 searchentry = widget.get_entry()
                 searchentry.set_text('')
                 return True
@@ -123,12 +92,12 @@ class Search:
                 # Matched an album: load it in a panel
                 for item in self.albumfilter:
                     self.albumview.select_path(item.path)
-                    self.aview.on_item_activated(self.albumview, item.path)
 
-                # Go back to empty search
-                searchentry = widget.get_entry()
-                searchentry.set_text('')
-                return True
+                    # Go back to empty search
+                    self.aview.matched = False
+                    searchentry = widget.get_entry()
+                    searchentry.set_text('')
+                    return True
 
         ecomplet.connect('match-selected', matched)
 
@@ -137,14 +106,11 @@ class Search:
         searchentry.grab_focus()
 
         def do_filter(widget):
-            if not self.matched and self.matchedbar is not None:
-                self.matchedbar.hide()
-                self.matchedbar = None
-
             self.albumfilter.refilter() 
             self.aview.matched = False
 
         searchentry.connect('changed', do_filter)
+        self.searchentry = searchentry
 
 
     def generate_autocompletion(self, artists, albums, songs_tree):

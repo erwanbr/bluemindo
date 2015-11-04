@@ -39,6 +39,7 @@ class AlbumsView:
 
         self.functions = Functions()
         self.userconf = ConfigLoader()
+        self.dblclick = None
 
         # Create the IconView
         self.albumview = self.widgets[1].get_object('albumview')
@@ -115,7 +116,6 @@ class AlbumsView:
                 self.widgets[1].get_object('searchentry').set_position(-1)
 
         self.albumview.connect('key-press-event', grab_entry_focus)
-        self.albumview.connect('item_activated', self.on_item_activated)
         self.albumview.connect('selection_changed', self.on_selection_changed)
 
 
@@ -184,34 +184,44 @@ class AlbumsView:
             timeout_add(15000, regenerate_thumb)
 
 
-    def on_item_activated(self, icon_view, path): # TODO: delete this function?
-        treeiter = self.albumfilter.get_iter(path)
-
-        album_id = self.albumfilter.get_value(treeiter, 4)
-        album_obj = self.albums[album_id]
-
-        self.play(album_obj)
+    def on_album_matched(self, album):
+        for item in self.albummodel:
+            if item[2] == album.artist and item[3] == album.name:
+                self.on_selection_changed(self.albumview, album)
 
 
-    def on_selection_changed(self, icon_view):
-        selection = icon_view.get_selected_items()
-        if len(selection) != 1:
-            return
-
-        path = selection[0]
-        treeiter = self.albumfilter.get_iter(path)
-
+    def on_selection_changed(self, icon_view, album=None):
         popup = Popover.new(self.albumview)
-        popup.set_size_request(810, 200)
-        isset, path, cell = icon_view.get_cursor()
-        if isset:
+        popup.set_size_request(810, 240)
+
+        if album is None:
+            selection = icon_view.get_selected_items()
+            if len(selection) != 1:
+                return
+
+            path = selection[0]
+            treeiter = self.albumfilter.get_iter(path)
+
+            isset, path, cell = icon_view.get_cursor()
             isset, rect = icon_view.get_cell_rect(path, cell)
             popup.set_pointing_to(rect)
+
+            album_id = self.albumfilter.get_value(treeiter, 4)
+            album_obj = self.albums[album_id]
         else:
+            album_obj = album
             popup.set_relative_to(self.search_entry)
 
-        album_id = self.albumfilter.get_value(treeiter, 4)
-        album_obj = self.albums[album_id]
+        # Handle double clicks
+        def empty_dblclick():
+            self.dblclick = None
+
+        if self.dblclick is None:
+            self.dblclick = album_obj
+            timeout_add(1000, empty_dblclick)
+        elif self.dblclick == album_obj:
+            self.play(album_obj)
+            return
 
         album = album_obj.name
         artist = album_obj.artist

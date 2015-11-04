@@ -28,6 +28,7 @@ from common.config import ConfigLoader
 from common.webservices import LastFm
 
 from models.song import Song
+from models.album import Album
 
 class Search:
     def __init__(self, widgets, aview):
@@ -88,10 +89,12 @@ class Search:
                 searchentry = widget.get_entry()
                 searchentry.set_text('')
                 return True
-            elif len(self.albumfilter) == 1:
+            #elif len(self.albumfilter) == 1:
+            else:
                 # Matched an album: load it in a panel
-                for item in self.albumfilter:
-                    self.albumview.select_path(item.path)
+                album = Album(data_b, data_a, self.songs_tree)
+                if hasattr(album, 'name'):
+                    self.aview.on_album_matched(album)
 
                     # Go back to empty search
                     self.aview.matched = False

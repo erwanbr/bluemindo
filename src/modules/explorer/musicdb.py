@@ -73,17 +73,26 @@ class MusicDatabase:
                     length = exif.length
 
                     if 'COMMENT' in exif.tags:
-                        comment = exif.tags['COMMENT'][0]
+                        try:
+                            comment = exif.tags['COMMENT'][0]
+                        except IndexError:
+                            comment = ''
                     else:
                         comment = ''
 
                     if 'GENRE' in exif.tags:
-                        genre = exif.tags['GENRE'][0]
+                        try:
+                            genre = exif.tags['GENRE'][0]
+                        except IndexError:
+                            genre = ''
                     else:
                         genre = ''
 
                     if 'DATE' in exif.tags:
-                        year = exif.tags['DATE'][0]
+                        try:
+                            year = exif.tags['DATE'][0]
+                        except IndexError:
+                            year = ''
                     else:
                         year = ''
 

@@ -113,7 +113,7 @@ class MusicDatabase:
 
         if wdg is not None:
             idle_add(wdg[0].set_text,
-                     _('Metada retrieved for %d songs. Updating database…' %
+                     _('Metadata retrieved for %d songs. Updating database…' %
                      len(songs)))
 
         idle_add(print, '[RELOAD] Imported %d songs from %d founded.' %

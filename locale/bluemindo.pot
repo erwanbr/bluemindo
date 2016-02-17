@@ -8,275 +8,116 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2010-01-11 19:19+0400\n"
+"POT-Creation-Date: 2016-02-17 10:30+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: src/plugins/notification/__init__.py:37
-msgid "Show desktop notification"
+#: src/modules/explorer/__init__.py:79
+msgid "Open your music directory"
 msgstr ""
 
-#: src/plugins/notification/config.py:87
-msgid ""
-"Available tags:\n"
-"<b><tt>{title}</tt></b>\t\tInsert the title\n"
-"<b><tt>{artist}</tt></b>\tInsert the artist\n"
-"<b><tt>{album}</tt></b>\t\tInsert the album\n"
-"<b><tt>{comment}</tt></b>\tInsert the comment\n"
-"<b><tt>{genre}</tt></b>\t\tInsert the genre\n"
-"<b><tt>{year}</tt></b>\t\tInsert the year\n"
-"<b><tt>{track}</tt></b>\t\tInsert the track number\n"
-"<b><tt>{length}</tt></b>\tInsert the length"
+#: src/modules/explorer/__init__.py:81 src/modules/explorer/albumsview.py:259
+msgid "Select"
 msgstr ""
 
-#: src/plugins/jabber/__init__.py:46
-msgid "Send PEP notifications"
+#: src/modules/explorer/__init__.py:117
+msgid "Reloading music database."
 msgstr ""
 
-#: src/plugins/audioscrobbler/__init__.py:40
-msgid "Send song notifications"
+#: src/modules/explorer/__init__.py:130
+msgid "Starting… Prepares to search for new files."
 msgstr ""
 
-#: src/gui/extensionsconfig.py:45
-msgid "Preferences"
-msgstr ""
-
-#: src/gui/extensionsconfig.py:192
-msgid "This extension is not configurable."
-msgstr ""
-
-#: src/gui/extensionsconfig.py:208
-msgid "You should start the plugin before trying to configure it."
-msgstr ""
-
-#: src/modules/explorer/views/normal.py:118
-#: src/modules/explorer/views/lightweight.py:49
-#: src/modules/explorer/views/basic.py:82
-#: src/modules/explorer/views/full.py:111
-#: src/modules/explorer/views/albums.py:84
-msgid "Opening folder…"
-msgstr ""
-
-#: src/modules/explorer/views/normal.py:147
-#: src/modules/explorer/views/lightweight.py:75
-#: src/modules/explorer/views/basic.py:109
-#: src/modules/explorer/views/full.py:137
-#: src/modules/explorer/views/albums.py:114
-msgid "Loading music…"
-msgstr ""
-
-#: src/modules/explorer/views/normal.py:155
-#: src/modules/explorer/views/basic.py:117
-#: src/modules/explorer/views/full.py:145
-#: src/modules/explorer/views/albums.py:122
-msgid "Loading artists…"
-msgstr ""
-
-#: src/modules/explorer/views/normal.py:174
+#: src/modules/explorer/musicdb.py:53
 #, python-format
-msgid "%(art)d artists (%(sng)d songs)"
-msgstr ""
-
-#: src/modules/explorer/views/normal.py:215
-#: src/modules/explorer/views/normal.py:232
-#, python-format
-msgid "%(alb)d albums (%(sng)d songs)"
-msgstr ""
-
-#: src/modules/explorer/views/__init__.py:89
-msgid ""
-"<b>Welcome in Bluemindo!</b>\n"
-"\n"
-"First of all, you need to configure the explorer module in order to choose "
-"your root music directory. This is easy! Go in the File menu, click on "
-"Preferences and you will be able to configure all Bluemindo's modules."
-msgstr ""
-
-#: src/modules/explorer/views/full.py:296
-#, python-format
-msgid "%d albums"
-msgstr ""
-
-#: src/modules/explorer/views/full.py:297
-#, python-format
-msgid "%d songs"
-msgstr ""
-
-#: src/modules/explorer/views/full.py:302
-#, python-format
-msgid "<b>%d</b> plays"
-msgstr ""
-
-#: src/modules/explorer/views/webradios.py:97
-msgid "Bookmarks"
-msgstr ""
-
-#: src/modules/explorer/views/webradios.py:98
-msgid "World Wide Web"
-msgstr ""
-
-#: src/modules/explorer/views/webradios.py:107
-#: src/modules/explorer/views/webradios.py:205
-#: src/modules/explorer/views/webradios.py:281
-msgid "Downloading…"
-msgstr ""
-
-#: src/modules/explorer/views/webradios.py:129
-msgid "Name"
-msgstr ""
-
-#: src/modules/explorer/views/webradios.py:138
-msgid "Listener count"
-msgstr ""
-
-#: src/modules/explorer/views/playlists.py:96
-msgid "Top 50 songs"
-msgstr ""
-
-#: src/modules/explorer/views/playlists.py:97
-msgid "Top 100 songs"
-msgstr ""
-
-#: src/modules/explorer/views/playlists.py:98
-msgid "Top 10 albums"
-msgstr ""
-
-#: src/modules/explorer/views/playlists.py:99
-msgid "Random 50 songs"
-msgstr ""
-
-#: src/modules/explorer/views/playlists.py:100
-msgid "Random 100 songs"
-msgstr ""
-
-#: src/modules/explorer/views/playlists.py:242
-msgid "Delete the playlist?"
-msgstr ""
-
-#: src/modules/explorer/views/playlists.py:251
-#, python-format
-msgid "Do you really want to delete the %s playlist?"
-msgstr ""
-
-#: src/modules/explorer/views/playlists.py:268
-#: src/modules/explorer/views/playlists.py:297
-msgid "Winamp-like playlists"
-msgstr ""
-
-#: src/modules/explorer/views/playlists.py:270
-msgid "Choose a playlist"
-msgstr ""
-
-#: src/modules/explorer/views/playlists.py:299
-msgid "Export playlist as…"
-msgstr ""
-
-#: src/modules/explorer/playlist.py:100 src/modules/explorer/playlist.py:169
-#: src/modules/explorer/configuration.glade:187
-msgid "Title"
-msgstr ""
-
-#: src/modules/explorer/playlist.py:101 src/modules/explorer/playlist.py:170
-#: src/modules/explorer/configuration.glade:173
-msgid "Artist"
-msgstr ""
-
-#: src/modules/explorer/playlist.py:102 src/modules/explorer/playlist.py:171
-#: src/modules/explorer/configuration.glade:143
-msgid "Album"
-msgstr ""
-
-#: src/modules/explorer/playlist.py:168
-msgid "#"
-msgstr ""
-
-#: src/modules/explorer/playlist.py:172
-#: src/modules/explorer/configuration.glade:157
-msgid "Genre"
-msgstr ""
-
-#: src/modules/explorer/playlist.py:173
-#: src/modules/explorer/configuration.glade:108
-msgid "Comment"
-msgstr ""
-
-#: src/modules/explorer/playlist.py:174
-#: src/modules/explorer/configuration.glade:94
-msgid "Year"
-msgstr ""
-
-#: src/modules/explorer/playlist.py:175
-#: src/modules/explorer/configuration.glade:124
-msgid "Length"
-msgstr ""
-
-#: src/modules/explorer/playlist.py:417
-#, python-format
-msgid "Added %(nbsongs)u songs (%(totalength)s)."
-msgstr ""
-
-#: src/modules/explorer/musicdb.py:84
-#, python-format
-msgid "Added %d songs"
+msgid "Found %d songs."
 msgstr ""
 
 #: src/modules/explorer/musicdb.py:101
-msgid "Update statistics…"
-msgstr ""
-
-#: src/modules/explorer/config.py:118
-msgid "Lightweight"
-msgstr ""
-
-#: src/modules/explorer/config.py:119
-msgid "Basic"
-msgstr ""
-
-#: src/modules/explorer/config.py:120
-msgid "Normal"
-msgstr ""
-
-#: src/modules/explorer/config.py:121
-msgid "Full"
-msgstr ""
-
-#: src/modules/explorer/config.py:122
-msgid "Albums"
-msgstr ""
-
-#: src/modules/explorer/config.py:123
-msgid "Playlists"
-msgstr ""
-
-#: src/modules/explorer/config.py:124 src/modules/player/player_gui.py:487
-msgid "Webradios"
-msgstr ""
-
-#: src/modules/player/player_gui.py:119
-msgid "Change album artwork"
-msgstr ""
-
-#: src/modules/lyrics/__init__.py:119
 #, python-format
-msgid "Downloading lyrics for %(title)s - %(artist)s…"
+msgid "Added %d songs."
 msgstr ""
 
-#: src/modules/lyrics/__init__.py:124
+#: src/modules/explorer/musicdb.py:116
 #, python-format
-msgid "No lyrics found for %(title)s - %(artist)s!"
+msgid "Metada retrieved for %d songs. Updating database…"
 msgstr ""
 
-#: src/modules/lyrics/lyricsdownloader.py:44
-msgid "Lyrics fetching is currently disabled."
+#: src/modules/explorer/filter.py:47
+msgid "Filter the results:"
 msgstr ""
 
-#: src/bluemindo.py:51
+#: src/modules/explorer/filter.py:119
+msgid "All genres"
+msgstr ""
+
+#: src/modules/explorer/filter.py:129
+msgid "All years"
+msgstr ""
+
+#: src/modules/explorer/search.py:147
+msgid "Artist"
+msgstr ""
+
+#: src/modules/explorer/search.py:148
+#, python-format
+msgid "%s albums in collection."
+msgstr ""
+
+#: src/modules/explorer/search.py:180
+#, python-format
+msgid "%s songs"
+msgstr ""
+
+#: src/modules/explorer/search.py:181
+#, python-format
+msgid "Total playing time: %s."
+msgstr ""
+
+#: src/modules/explorer/search.py:207
+msgid "Song"
+msgstr ""
+
+#: src/modules/explorer/albumsview.py:258
+msgid "Change the cover picture for this album"
+msgstr ""
+
+#: src/modules/playlist/__init__.py:134
+msgid "Do you also want to remove the playlist?"
+msgstr ""
+
+#: src/modules/playlist/__init__.py:136
+msgid "Delete"
+msgstr ""
+
+#: src/modules/playlist/__init__.py:154
+msgid "Current"
+msgstr ""
+
+#: src/modules/playlist/__init__.py:155
+msgid "Top 50 songs"
+msgstr ""
+
+#: src/modules/playlist/__init__.py:156
+msgid "Top 10 albums"
+msgstr ""
+
+#: src/modules/playlist/__init__.py:212
+msgid "Save"
+msgstr ""
+
+#: src/gui/mainwindow.py:133
+msgid "Ergonomic and modern music player designed for audiophiles."
+msgstr ""
+
+#: src/bluemindo.py:55
 msgid ""
-"Bluemindo  Copyright (C) 2007-2009  Erwan Briand\n"
+"Bluemindo  Copyright (C) 2007-2015  Erwan Briand\n"
 "This program comes with ABSOLUTELY NO WARRANTY.\n"
 "This is free software, and you are welcome to\n"
 "redistribute it under certain conditions.\n"
@@ -293,323 +134,5 @@ msgid ""
 "--previous\t\tJump to the previous song in playlist\n"
 "--next\t\t\tJump to the next song in playlist\n"
 "\n"
-"--volume-more [STEP]\tIncrease the volume, you can specify a step (0 > 100)\n"
-"--volume-less [STEP]\tDecrease the volume, you can specify a step (0 > 100)\n"
-"--volume=VOLUME\t\tSet the volume: 0 > 100\n"
-"\n"
-"--reload\t\tReload the songs from your music folder\n"
 "--quit, --plunge\tQuit Bluemindo"
-msgstr ""
-
-#: src/bluemindo.py:137
-msgid "Bluemindo is already started!"
-msgstr ""
-
-#: src/bluemindo.py:138
-msgid ""
-"The socket file located at <i>/tmp/bluemindo</i> already exists, so "
-"Bluemindo cannot start. If you still want to start Bluemindo, hit \"yes\" "
-"but part of the software might be broken."
-msgstr ""
-
-#: src/plugins/notification/configuration.glade:51
-#: src/modules/explorer/editsongwindow.glade:140
-msgid "Title:"
-msgstr ""
-
-#: src/plugins/notification/configuration.glade:95
-msgid "Text:"
-msgstr ""
-
-#: src/plugins/notification/configuration.glade:120
-msgid "<i>ms</i>"
-msgstr ""
-
-#: src/plugins/notification/configuration.glade:142
-msgid "Timeout:"
-msgstr ""
-
-#: src/plugins/jabber/configuration.glade:67
-msgid "Jabber identifiant:"
-msgstr ""
-
-#: src/plugins/jabber/configuration.glade:80
-#: src/plugins/audioscrobbler/configuration.glade:67
-msgid "Password:"
-msgstr ""
-
-#: src/plugins/audioscrobbler/configuration.glade:52
-#: src/modules/lyrics/configuration.glade:60
-msgid "Server:"
-msgstr ""
-
-#: src/plugins/audioscrobbler/configuration.glade:83
-msgid "Username:"
-msgstr ""
-
-#: src/modules/explorer/configuration.glade:40
-#: src/modules/explorer/configuration.glade:239
-#: src/modules/player/configuration.glade:39
-#: src/modules/player/configuration.glade:72
-#: src/modules/player/configuration.glade:155
-#: src/modules/lyrics/configuration.glade:39
-msgid "Yes"
-msgstr ""
-
-#: src/modules/explorer/configuration.glade:58
-msgid "Fetch artworks:"
-msgstr ""
-
-#: src/modules/explorer/configuration.glade:74
-msgid "View mode:"
-msgstr ""
-
-#: src/modules/explorer/configuration.glade:201
-msgid "Track"
-msgstr ""
-
-#: src/modules/explorer/configuration.glade:221
-msgid "Show columns:"
-msgstr ""
-
-#: src/modules/explorer/configuration.glade:276
-msgid "Folder:"
-msgstr ""
-
-#: src/modules/explorer/configuration.glade:289
-msgid "Scan at startup:"
-msgstr ""
-
-#: src/modules/explorer/editsongwindow.glade:91
-msgid "Year:"
-msgstr ""
-
-#: src/modules/explorer/editsongwindow.glade:103
-msgid "Track:"
-msgstr ""
-
-#: src/modules/explorer/editsongwindow.glade:128
-msgid "Genre:"
-msgstr ""
-
-#: src/modules/explorer/editsongwindow.glade:148
-msgid "Artist:"
-msgstr ""
-
-#: src/modules/explorer/editsongwindow.glade:160
-msgid "Album:"
-msgstr ""
-
-#: src/modules/explorer/editsongwindow.glade:209
-msgid "Comment:"
-msgstr ""
-
-#: src/modules/explorer/editsongwindow.glade:242
-msgid "<b>Edit a song</b>"
-msgstr ""
-
-#: src/modules/player/configuration.glade:27
-msgid "Change window title:"
-msgstr ""
-
-#: src/modules/player/configuration.glade:60
-msgid "Show a popup with cover:"
-msgstr ""
-
-#: src/modules/player/configuration.glade:95
-msgid "GStreamer playback:"
-msgstr ""
-
-#: src/modules/player/configuration.glade:108
-msgid "Default"
-msgstr ""
-
-#: src/modules/player/configuration.glade:118
-msgid "Gapless"
-msgstr ""
-
-#: src/modules/player/configuration.glade:145
-msgid "Start minimized:"
-msgstr ""
-
-#: src/modules/trayicon/traycontext.glade:40
-msgid "Bluemindo"
-msgstr ""
-
-#: src/modules/lyrics/configuration.glade:27
-msgid "Active lyrics retrieval:"
-msgstr ""
-
-#: data/glade/playlistmenu.glade:11
-msgid "Play now"
-msgstr ""
-
-#: data/glade/playlistmenu.glade:30
-msgid "Add to playlist"
-msgstr ""
-
-#: data/glade/playlistmenu.glade:49
-msgid "Remove from this playlist"
-msgstr ""
-
-#: data/glade/playlistmenu.glade:68
-msgid "Show lyrics"
-msgstr ""
-
-#: data/glade/playlistmenu.glade:81
-msgid "Edit song's datas"
-msgstr ""
-
-#: data/glade/playlistmenu.glade:96
-msgid "Playlist"
-msgstr ""
-
-#: data/glade/playlistmenu.glade:127 data/glade/mainwindow.glade:1406
-msgid "Name:"
-msgstr ""
-
-#: data/glade/playlistmenu.glade:149
-msgid "<b>Create a new playlist</b>"
-msgstr ""
-
-#: data/glade/prefswindow.glade:69
-msgid "Modules"
-msgstr ""
-
-#: data/glade/prefswindow.glade:128
-msgid "Plugins"
-msgstr ""
-
-#: data/glade/aboutdialog.glade:8
-msgid "About Bluemindo"
-msgstr ""
-
-#: data/glade/aboutdialog.glade:16
-msgid "A really simple but powerful audio player in Python/PyGTK."
-msgstr ""
-
-#: data/glade/mainwindow.glade:17
-msgid "_File"
-msgstr ""
-
-#: data/glade/mainwindow.glade:57
-msgid "_Show"
-msgstr ""
-
-#: data/glade/mainwindow.glade:65
-msgid "_Lightweight"
-msgstr ""
-
-#: data/glade/mainwindow.glade:74
-msgid "_Basic"
-msgstr ""
-
-#: data/glade/mainwindow.glade:84
-msgid "_Normal"
-msgstr ""
-
-#: data/glade/mainwindow.glade:94
-msgid "_Full"
-msgstr ""
-
-#: data/glade/mainwindow.glade:104
-msgid "Alb_ums"
-msgstr ""
-
-#: data/glade/mainwindow.glade:114
-msgid "_Playlists"
-msgstr ""
-
-#: data/glade/mainwindow.glade:124
-msgid "_Webradios"
-msgstr ""
-
-#: data/glade/mainwindow.glade:138
-msgid "Fullscreen"
-msgstr ""
-
-#: data/glade/mainwindow.glade:150
-msgid "Small display (only player)"
-msgstr ""
-
-#: data/glade/mainwindow.glade:158
-msgid "Display all"
-msgstr ""
-
-#: data/glade/mainwindow.glade:170
-msgid "_Help"
-msgstr ""
-
-#: data/glade/mainwindow.glade:317
-msgid "Add a new playlist"
-msgstr ""
-
-#: data/glade/mainwindow.glade:327 data/glade/mainwindow.glade:1156
-msgid "Delete"
-msgstr ""
-
-#: data/glade/mainwindow.glade:345
-msgid "Import"
-msgstr ""
-
-#: data/glade/mainwindow.glade:355
-msgid "Export"
-msgstr ""
-
-#: data/glade/mainwindow.glade:452
-msgid "Group artists"
-msgstr ""
-
-#: data/glade/mainwindow.glade:486 data/glade/mainwindow.glade:1075
-msgid "Delete filter"
-msgstr ""
-
-#: data/glade/mainwindow.glade:751
-msgid "Show song lyrics"
-msgstr ""
-
-#: data/glade/mainwindow.glade:1013
-msgid "Clean the playlist"
-msgstr ""
-
-#: data/glade/mainwindow.glade:1023
-msgid "Shuffle the playlist"
-msgstr ""
-
-#: data/glade/mainwindow.glade:1034
-msgid "Repeat mode"
-msgstr ""
-
-#: data/glade/mainwindow.glade:1076
-msgid "Cancel filter"
-msgstr ""
-
-#: data/glade/mainwindow.glade:1098
-msgid "Reload lyrics for this song"
-msgstr ""
-
-#: data/glade/mainwindow.glade:1108
-msgid ""
-"Save lyrics for this song (this feature allows you to edit lyrics or add "
-"lyrics for a song)"
-msgstr ""
-
-#: data/glade/mainwindow.glade:1146
-msgid "Add"
-msgstr ""
-
-#: data/glade/mainwindow.glade:1166
-msgid "Refresh"
-msgstr ""
-
-#: data/glade/mainwindow.glade:1372
-msgid "Webradio"
-msgstr ""
-
-#: data/glade/mainwindow.glade:1436
-msgid "URL:"
-msgstr ""
-
-#: data/glade/mainwindow.glade:1464
-msgid "<b>Add a new radio</b>"
 msgstr ""

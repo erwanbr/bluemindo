@@ -20,7 +20,7 @@ For the list of contributors, see ~/THANKS.
  ************
  
  → Create the POT model:
-    find . -name '*.py' | grep -v '.svn/' > file_list.txt && find . -name '*.glade' | grep -v '.svn/' >> file_list.txt
+    find . -name '*.py' | grep -v '.svn/' > file_list.txt && find . -name '*.ui' | grep -v '.svn/' >> file_list.txt
     xgettext -f file_list.txt --from-code=utf-8 --keyword=_ -o locale/bluemindo.pot
     rm file_list.txt
 

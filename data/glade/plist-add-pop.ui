@@ -24,7 +24,7 @@
         </child>
         <child>
           <object class="GtkButton" id="save-btn">
-            <property name="label" translatable="yes">button</property>
+            <property name="label" translatable="no"></property>
             <property name="visible">True</property>
             <property name="can_focus">True</property>
             <property name="receives_default">True</property>

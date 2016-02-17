@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 
 # Bluemindo: Ergonomic and modern music player designed for audiophiles.
-# Copyright (C) 2007-2015  Erwan Briand
+# Copyright (C) 2007-2016  Erwan Briand
 
 # This program is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
@@ -38,6 +38,7 @@ class Filter:
 
         gladefile = join(self.functions.datadir, 'glade', 'filterbar.ui')
         self.fbox = gtk_builder()
+        self.fbox.set_translation_domain('bluemindo')
         self.fbox.add_from_file(gladefile)
         self.filter_box = self.fbox.get_object('infobar')
 

@@ -1,10 +1,10 @@
-Bluemindo 1.0 (XX November 2015)
+Bluemindo 1.0RC1 (XX February 2016)
            * Refactorized the whole source code
             * Switched from Python 2.x to Python 3.x
             * Switched from GSTreamer 0.10.x to GSTreamer 1.x
             * Switched from GTK 2.x to GTK 3.x
            * Only one view: Album discs, searchable and filterable
-           * Only one playback: Gapless with ReplayGain support (Album & Track)
+           * Only one playback: Gapless with ReplayGain support (automatic & wisely switching between Album & Track modes)
            * Full support for playlists/automatic playlists/saved playlists
            * Added full support for MPRIS/MediaPlayer2 (dbus protocol to control audioplayers)
            * Added a better support of Lyrics and Album covers downloading

@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 
 # Bluemindo: Ergonomic and modern music player designed for audiophiles.
-# Copyright (C) 2007-2015  Erwan Briand
+# Copyright (C) 2007-2016  Erwan Briand
 
 # This program is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
@@ -104,6 +104,7 @@ class MainWindow(object):
         # Create the main window
         glade_main = join(functions.datadir, 'glade', 'mainwindow.ui')
         win = gtk_builder()
+        win.set_translation_domain('bluemindo')
         win.add_from_file(glade_main)
 
         self.main_window.add(win.get_object('box1'))

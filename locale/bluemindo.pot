@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2016-02-17 10:30+0100\n"
+"POT-Creation-Date: 2016-02-17 10:54+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -117,7 +117,7 @@ msgstr ""
 
 #: src/bluemindo.py:55
 msgid ""
-"Bluemindo  Copyright (C) 2007-2015  Erwan Briand\n"
+"Bluemindo  Copyright (C) 2007-2016  Erwan Briand\n"
 "This program comes with ABSOLUTELY NO WARRANTY.\n"
 "This is free software, and you are welcome to\n"
 "redistribute it under certain conditions.\n"
@@ -135,4 +135,40 @@ msgid ""
 "--next\t\t\tJump to the next song in playlist\n"
 "\n"
 "--quit, --plunge\tQuit Bluemindo"
+msgstr ""
+
+#: data/glade/mainwindow.ui:40
+msgid "Playlist"
+msgstr ""
+
+#: data/glade/mainwindow.ui:57
+msgid "Repeat mode"
+msgstr ""
+
+#: data/glade/mainwindow.ui:71
+msgid "Shuffle mode"
+msgstr ""
+
+#: data/glade/mainwindow.ui:149
+msgid "Save playlist"
+msgstr ""
+
+#: data/glade/mainwindow.ui:162
+msgid "Clean playlist"
+msgstr ""
+
+#: data/glade/mainwindow.ui:186
+msgid "Show lyrics"
+msgstr ""
+
+#: data/glade/mainwindow.ui:248
+msgid "Add filters"
+msgstr ""
+
+#: data/glade/albumview.ui:93
+msgid "Play album"
+msgstr ""
+
+#: data/glade/albumview.ui:115
+msgid "Queue album"
 msgstr ""

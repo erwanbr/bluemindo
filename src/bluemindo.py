@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 
 # Bluemindo: Ergonomic and modern music player designed for audiophiles.
-# Copyright (C) 2007-2015  Erwan Briand
+# Copyright (C) 2007-2016  Erwan Briand
 
 # This program is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
@@ -22,6 +22,8 @@ gi_require_version('Gst', '1.0')
 
 from os.path import isfile, exists
 from os import getpid
+from locale import (setlocale as locale_setlocale, bindtextdomain as
+                    locale_bindtextdomain)
 from gettext import (bindtextdomain, textdomain, bind_textdomain_codeset,
                      gettext as _)
 
@@ -30,6 +32,7 @@ if isfile('../locale/bluemindo.pot'):
 else:
     localedir = '/usr/share/locale'
 
+locale_bindtextdomain('bluemindo', localedir)
 bindtextdomain('bluemindo', localedir)
 textdomain('bluemindo')
 bind_textdomain_codeset('bluemindo', 'UTF-8')
@@ -52,7 +55,7 @@ class Bluemindo(object):
 
         if len(argv) > 1 and argv[1] in ('-h', '--help'):
             # Show the help
-            print(_("Bluemindo  Copyright (C) 2007-2015  Erwan Briand\n"
+            print(_("Bluemindo  Copyright (C) 2007-2016  Erwan Briand\n"
                     "This program comes with ABSOLUTELY NO WARRANTY.\n"
                     "This is free software, and you are welcome to\n"
                     "redistribute it under certain conditions.\n\n"

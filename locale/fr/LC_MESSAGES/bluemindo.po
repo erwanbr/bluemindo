@@ -1,13 +1,13 @@
 # French translations for Bluemindo package.
-# Copyright (C) 2008 Erwan Briand <erwan@codingteam.net>
+# Copyright (C) 2008-2016 Erwan Briand <erwan@codingteam.net>
 # This file is distributed under the same license as the Bluemindo package.
-# xbright <erwan@codingteam.net>, 2008.
+# xbright <erwan@codingteam.net>, 2008-2016.
 #
 msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2016-02-17 10:30+0100\n"
+"POT-Creation-Date: 2016-02-17 10:54+0100\n"
 "PO-Revision-Date: 2008-05-27 02:22+0400\n"
 "Last-Translator: xbright <erwan@codingteam.net>\n"
 "Language-Team: French\n"
@@ -19,46 +19,47 @@ msgstr ""
 
 #: src/modules/explorer/__init__.py:79
 msgid "Open your music directory"
-msgstr ""
+msgstr "Ouvrir votre dossier de musique"
 
 #: src/modules/explorer/__init__.py:81 src/modules/explorer/albumsview.py:259
 msgid "Select"
-msgstr ""
+msgstr "Sélectionner"
 
 #: src/modules/explorer/__init__.py:117
 msgid "Reloading music database."
-msgstr ""
+msgstr "Raffraîchissement de la base de données musicale."
 
 #: src/modules/explorer/__init__.py:130
 msgid "Starting… Prepares to search for new files."
-msgstr ""
+msgstr "Démarrage… Préparation à la recherche de nouveaux fichiers."
 
 #: src/modules/explorer/musicdb.py:53
-#, fuzzy, python-format
+#, python-format
 msgid "Found %d songs."
-msgstr "%d chansons"
+msgstr "%d chansons trouvées."
 
 #: src/modules/explorer/musicdb.py:101
-#, fuzzy, python-format
+#, python-format
 msgid "Added %d songs."
-msgstr "%d chansons ajoutées"
+msgstr "%d chansons ajoutées."
 
 #: src/modules/explorer/musicdb.py:116
 #, python-format
 msgid "Metada retrieved for %d songs. Updating database…"
 msgstr ""
+"Métadonnées récupérées pour %d chansons. Mise à jour de la base de données…"
 
 #: src/modules/explorer/filter.py:47
 msgid "Filter the results:"
-msgstr ""
+msgstr "Filtrer les résultats :"
 
 #: src/modules/explorer/filter.py:119
 msgid "All genres"
-msgstr ""
+msgstr "Tous les genres"
 
 #: src/modules/explorer/filter.py:129
 msgid "All years"
-msgstr ""
+msgstr "Toutes les années"
 
 #: src/modules/explorer/search.py:147
 msgid "Artist"
@@ -67,31 +68,29 @@ msgstr "Artiste"
 #: src/modules/explorer/search.py:148
 #, python-format
 msgid "%s albums in collection."
-msgstr ""
+msgstr "%s albums dans la collection."
 
 #: src/modules/explorer/search.py:180
-#, fuzzy, python-format
+#, python-format
 msgid "%s songs"
-msgstr "%d chansons"
+msgstr "%s chansons"
 
 #: src/modules/explorer/search.py:181
 #, python-format
 msgid "Total playing time: %s."
-msgstr ""
+msgstr "Temps d'écoute total : %s."
 
 #: src/modules/explorer/search.py:207
-#, fuzzy
 msgid "Song"
-msgstr "Chanson :"
+msgstr "Chanson"
 
 #: src/modules/explorer/albumsview.py:258
 msgid "Change the cover picture for this album"
-msgstr ""
+msgstr "Changer l'image de couverture pour cet album"
 
 #: src/modules/playlist/__init__.py:134
-#, fuzzy
 msgid "Do you also want to remove the playlist?"
-msgstr "Voulez vous vraiment supprimer la liste de lecture %s ?"
+msgstr "Voulez vous aussi supprimer la liste de lecture ?"
 
 #: src/modules/playlist/__init__.py:136
 msgid "Delete"
@@ -99,7 +98,7 @@ msgstr "Supprimer"
 
 #: src/modules/playlist/__init__.py:154
 msgid "Current"
-msgstr ""
+msgstr "En cours"
 
 #: src/modules/playlist/__init__.py:155
 msgid "Top 50 songs"
@@ -111,16 +110,15 @@ msgstr "Top 10 albums"
 
 #: src/modules/playlist/__init__.py:212
 msgid "Save"
-msgstr ""
+msgstr "Enregistrer"
 
 #: src/gui/mainwindow.py:133
 msgid "Ergonomic and modern music player designed for audiophiles."
-msgstr ""
+msgstr "Lecteur de musique ergonomique et moderne conçu pour les audiophiles."
 
 #: src/bluemindo.py:55
-#, fuzzy
 msgid ""
-"Bluemindo  Copyright (C) 2007-2015  Erwan Briand\n"
+"Bluemindo  Copyright (C) 2007-2016  Erwan Briand\n"
 "This program comes with ABSOLUTELY NO WARRANTY.\n"
 "This is free software, and you are welcome to\n"
 "redistribute it under certain conditions.\n"
@@ -139,7 +137,7 @@ msgid ""
 "\n"
 "--quit, --plunge\tQuit Bluemindo"
 msgstr ""
-"Bluemindo  Copyright (C) 2007-2009  Erwan Briand\n"
+"Bluemindo  Copyright (C) 2007-2016  Erwan Briand\n"
 "This program comes with ABSOLUTELY NO WARRANTY.\n"
 "This is free software, and you are welcome to\n"
 "redistribute it under certain conditions.\n"
@@ -157,498 +155,40 @@ msgstr ""
 "--previous\t\tAller à la précédente chanson dans la liste de lecture\n"
 "--next\t\t\tAller à la suivante chanson dans la liste de lecture\n"
 "\n"
-"--volume-more [STEP]\tAugmenter le volume, vous pouvez spécifier un pas (0 > "
-"100)\n"
-"--volume-less [STEP]\tDiminuer le volume, vous pouvez spécifier un pas (0 > "
-"100)\n"
-"--volume=VOLUME\t\tRégler le volume : 0 > 100\n"
-"\n"
-"--reload\t\tRecharger les chansons de votre dossier musical\n"
 "--quit, --plunge\tQuitter Bluemindo"
 
-#~ msgid "Show desktop notification"
-#~ msgstr "Afficher les notifications de bureau"
-
-#~ msgid ""
-#~ "Available tags:\n"
-#~ "<b><tt>{title}</tt></b>\t\tInsert the title\n"
-#~ "<b><tt>{artist}</tt></b>\tInsert the artist\n"
-#~ "<b><tt>{album}</tt></b>\t\tInsert the album\n"
-#~ "<b><tt>{comment}</tt></b>\tInsert the comment\n"
-#~ "<b><tt>{genre}</tt></b>\t\tInsert the genre\n"
-#~ "<b><tt>{year}</tt></b>\t\tInsert the year\n"
-#~ "<b><tt>{track}</tt></b>\t\tInsert the track number\n"
-#~ "<b><tt>{length}</tt></b>\tInsert the length"
-#~ msgstr ""
-#~ "Balises disponibles :\n"
-#~ "<b><tt>{title}</tt></b>\t\tInsère le titre\n"
-#~ "<b><tt>{artist}</tt></b>\tInsère l'artiste\n"
-#~ "<b><tt>{album}</tt></b>\t\tInsère l'album\n"
-#~ "<b><tt>{comment}</tt></b>\tInsère le commentaire\n"
-#~ "<b><tt>{genre}</tt></b>\t\tInsère le genre\n"
-#~ "<b><tt>{year}</tt></b>\t\tInsère l'année\n"
-#~ "<b><tt>{track}</tt></b>\t\tInsère le numéro de la piste\n"
-#~ "<b><tt>{length}</tt></b>\tInsère la durée"
-
-#~ msgid "Send PEP notifications"
-#~ msgstr "Envoyer des notifications PEP"
-
-#~ msgid "Send song notifications"
-#~ msgstr "Envoyer les notifications d'écoute"
-
-#~ msgid "Preferences"
-#~ msgstr "Préférences"
-
-#~ msgid "This extension is not configurable."
-#~ msgstr "Cette extension n'est pas configurable."
-
-#~ msgid "You should start the plugin before trying to configure it."
-#~ msgstr "Vous devriez lancer le plugin avant de tenter de le configurer."
-
-#~ msgid "Opening folder…"
-#~ msgstr "Ouverture du dossier…"
-
-#~ msgid "Loading music…"
-#~ msgstr "Chargement de la musique…"
-
-#~ msgid "Loading artists…"
-#~ msgstr "Chargement des artistes…"
-
-#~ msgid "%(art)d artists (%(sng)d songs)"
-#~ msgstr "%(art)d artistes (%(sng)d chansons)"
-
-#~ msgid "%(alb)d albums (%(sng)d songs)"
-#~ msgstr "%(alb)d albums (%(sng)d chansons)"
-
-#~ msgid ""
-#~ "<b>Welcome in Bluemindo!</b>\n"
-#~ "\n"
-#~ "First of all, you need to configure the explorer module in order to "
-#~ "choose your root music directory. This is easy! Go in the File menu, "
-#~ "click on Preferences and you will be able to configure all Bluemindo's "
-#~ "modules."
-#~ msgstr ""
-#~ "<b>Bienvenue dans Bluemindo!</b>\n"
-#~ "\n"
-#~ "Premièrement, vous devez configurer le module d'exploration afin de "
-#~ "choisir votre dossier musical racine. C'est facile ! Allez dans le menu "
-#~ "Fichier, cliquez sur Préférences et vous serez prêt à configurer tous les "
-#~ "modules de Bluemindo."
-
-#~ msgid "%d albums"
-#~ msgstr "%d albums"
-
-#~ msgid "<b>%d</b> plays"
-#~ msgstr "<b>%d</b> écoutes"
-
-#~ msgid "Bookmarks"
-#~ msgstr "Favoris"
-
-#~ msgid "World Wide Web"
-#~ msgstr "World Wide Web"
-
-#~ msgid "Downloading…"
-#~ msgstr "Téléchargement…"
-
-#~ msgid "Name"
-#~ msgstr "Nom"
-
-#~ msgid "Listener count"
-#~ msgstr "Nombre d'auditeurs"
-
-#~ msgid "Top 100 songs"
-#~ msgstr "Top 100 chansons"
-
-#~ msgid "Random 50 songs"
-#~ msgstr "50 chansons aléatoires"
-
-#~ msgid "Random 100 songs"
-#~ msgstr "100 chansons aléatoires"
-
-#~ msgid "Delete the playlist?"
-#~ msgstr "Effacer la liste de lecture ?"
-
-#~ msgid "Winamp-like playlists"
-#~ msgstr "Listes de lecture de type Winamp"
-
-#~ msgid "Choose a playlist"
-#~ msgstr "Choisir une liste de lecture"
-
-#~ msgid "Export playlist as…"
-#~ msgstr "Exporter une liste de lecture comme…"
-
-#~ msgid "Title"
-#~ msgstr "Titre"
-
-#~ msgid "Album"
-#~ msgstr "Album"
-
-#~ msgid "#"
-#~ msgstr "#"
-
-#~ msgid "Genre"
-#~ msgstr "Genre"
-
-#~ msgid "Comment"
-#~ msgstr "Commentaire"
-
-#~ msgid "Year"
-#~ msgstr "Année"
-
-#~ msgid "Length"
-#~ msgstr "Durée"
-
-#~ msgid "Added %(nbsongs)u songs (%(totalength)s)."
-#~ msgstr "%(nbsongs)u chansons ajoutées (%(totalength)s)."
-
-#~ msgid "Update statistics…"
-#~ msgstr "Mise à jour des statistiques…"
-
-#~ msgid "Lightweight"
-#~ msgstr "Léger"
-
-#~ msgid "Basic"
-#~ msgstr "Basique"
-
-#~ msgid "Normal"
-#~ msgstr "Normal"
-
-#~ msgid "Full"
-#~ msgstr "Complet"
-
-#~ msgid "Albums"
-#~ msgstr "Albums"
-
-#~ msgid "Playlists"
-#~ msgstr "Listes de lecture"
-
-#~ msgid "Webradios"
-#~ msgstr "Webradios"
-
-#~ msgid "Change album artwork"
-#~ msgstr "Changer la pochette de l'album"
-
-#~ msgid "Downloading lyrics for %(title)s - %(artist)s…"
-#~ msgstr "Téléchargement des paroles pour %(title)s - %(artist)s…"
-
-#~ msgid "No lyrics found for %(title)s - %(artist)s!"
-#~ msgstr "Paroles non-trouvées pour %(title)s - %(artist)s !"
-
-#~ msgid "Lyrics fetching is currently disabled."
-#~ msgstr "Récupération de paroles désactivée pour le moment."
-
-#~ msgid "Bluemindo is already started!"
-#~ msgstr "Bluemindo est déjà démarré !"
-
-#~ msgid ""
-#~ "The socket file located at <i>/tmp/bluemindo</i> already exists, so "
-#~ "Bluemindo cannot start. If you still want to start Bluemindo, hit \"yes\" "
-#~ "but part of the software might be broken."
-#~ msgstr ""
-#~ "Le fichier de socket placé dans <i>/tmp/bluemindo</i> existe déjà, donc "
-#~ "Bluemindo ne peut pas démarrer. Si vous voulez toujours lancer Bluemindo, "
-#~ "cliquez \"oui\" mais des parties du logiciel pourraient être cassées."
-
-#~ msgid "Title:"
-#~ msgstr "Titre :"
-
-#~ msgid "Text:"
-#~ msgstr "Texte :"
-
-#~ msgid "<i>ms</i>"
-#~ msgstr "<i>ms</i>"
-
-#~ msgid "Timeout:"
-#~ msgstr "Minuteur :"
-
-#~ msgid "Jabber identifiant:"
-#~ msgstr "Identifiant Jabber :"
-
-#~ msgid "Password:"
-#~ msgstr "Mot de passe :"
-
-#~ msgid "Server:"
-#~ msgstr "Serveur :"
-
-#~ msgid "Username:"
-#~ msgstr "Nom d'utilisateur :"
-
-#~ msgid "Yes"
-#~ msgstr "Oui"
-
-#~ msgid "Fetch artworks:"
-#~ msgstr "Récupérer les images :"
-
-#~ msgid "View mode:"
-#~ msgstr "Mode de vue :"
-
-#~ msgid "Track"
-#~ msgstr "Piste"
-
-#~ msgid "Show columns:"
-#~ msgstr "Colonnes affichées :"
-
-#~ msgid "Folder:"
-#~ msgstr "Dossier :"
-
-#~ msgid "Scan at startup:"
-#~ msgstr "Scanner au démarrage :"
-
-#~ msgid "Year:"
-#~ msgstr "Année :"
-
-#~ msgid "Track:"
-#~ msgstr "Piste :"
-
-#~ msgid "Genre:"
-#~ msgstr "Genre :"
-
-#~ msgid "Artist:"
-#~ msgstr "Artiste :"
-
-#~ msgid "Album:"
-#~ msgstr "Album :"
-
-#~ msgid "Comment:"
-#~ msgstr "Commentaire :"
-
-#~ msgid "<b>Edit a song</b>"
-#~ msgstr "<b>Éditer une chanson</b>"
-
-#~ msgid "Change window title:"
-#~ msgstr "Changer le titre de la fenêtre :"
-
-#~ msgid "Show a popup with cover:"
-#~ msgstr "Popup avec la couverture :"
-
-#~ msgid "GStreamer playback:"
-#~ msgstr "Lecture GStreamer :"
-
-#~ msgid "Default"
-#~ msgstr "Défaut"
-
-#~ msgid "Gapless"
-#~ msgstr "Sans pause"
-
-#~ msgid "Start minimized:"
-#~ msgstr "Démarrer minimisé :"
-
-#~ msgid "Bluemindo"
-#~ msgstr "Bluemindo"
-
-#~ msgid "Active lyrics retrieval:"
-#~ msgstr "Téléchargement des paroles :"
-
-#~ msgid "Play now"
-#~ msgstr "Lire maintenant"
-
-#~ msgid "Add to playlist"
-#~ msgstr "Ajouter à la liste de lecture"
-
-#~ msgid "Remove from this playlist"
-#~ msgstr "Supprimer de la liste de lecture"
-
-#~ msgid "Show lyrics"
-#~ msgstr "Afficher les paroles"
-
-#~ msgid "Edit song's datas"
-#~ msgstr "Editer les informations de la chanson"
-
-#~ msgid "Playlist"
-#~ msgstr "Liste de lecture"
-
-#~ msgid "Name:"
-#~ msgstr "Nom :"
-
-#~ msgid "<b>Create a new playlist</b>"
-#~ msgstr "<b>Créer une nouvelle liste de lecture</b>"
-
-#~ msgid "Modules"
-#~ msgstr "Modules"
-
-#~ msgid "Plugins"
-#~ msgstr "Plugins"
-
-#~ msgid "About Bluemindo"
-#~ msgstr "À propos de Bluemindo"
-
-#~ msgid "A really simple but powerful audio player in Python/PyGTK."
-#~ msgstr "Un lecteur audio simple mais puissant en Python/PyGTK."
-
-#~ msgid "_File"
-#~ msgstr "_Fichier"
-
-#~ msgid "_Show"
-#~ msgstr "Aff_ichage"
-
-#~ msgid "_Lightweight"
-#~ msgstr "_Léger"
-
-#~ msgid "_Basic"
-#~ msgstr "_Basique"
-
-#~ msgid "_Normal"
-#~ msgstr "_Normal"
-
-#~ msgid "_Full"
-#~ msgstr "_Complet"
-
-#~ msgid "Alb_ums"
-#~ msgstr "Alb_ums"
-
-#~ msgid "_Playlists"
-#~ msgstr "_Listes de lecture"
-
-#~ msgid "_Webradios"
-#~ msgstr "_Webradios"
-
-#~ msgid "Fullscreen"
-#~ msgstr "Plein écran"
-
-#~ msgid "Small display (only player)"
-#~ msgstr "Affichage discret (lecteur uniquement)"
-
-#~ msgid "Display all"
-#~ msgstr "Tout afficher"
-
-#~ msgid "_Help"
-#~ msgstr "_Aide"
-
-#~ msgid "Add a new playlist"
-#~ msgstr "Ajouter une nouvelle liste de lecture"
-
-#~ msgid "Import"
-#~ msgstr "Importer"
-
-#~ msgid "Export"
-#~ msgstr "Exporter"
-
-#~ msgid "Group artists"
-#~ msgstr "Grouper les artistes"
-
-#~ msgid "Delete filter"
-#~ msgstr "Supprimer le filtre"
-
-#~ msgid "Show song lyrics"
-#~ msgstr "Afficher les paroles de la chanson"
-
-#~ msgid "Clean the playlist"
-#~ msgstr "Effacer la liste de lecture"
-
-#~ msgid "Shuffle the playlist"
-#~ msgstr "Mélanger la liste de lecture"
-
-#~ msgid "Repeat mode"
-#~ msgstr "Mode de répétition"
-
-#~ msgid "Cancel filter"
-#~ msgstr "Annuler le filtrage"
-
-#~ msgid "Reload lyrics for this song"
-#~ msgstr "Recharger les paroles pour cette chanson"
-
-#~ msgid ""
-#~ "Save lyrics for this song (this feature allows you to edit lyrics or add "
-#~ "lyrics for a song)"
-#~ msgstr ""
-#~ "Enregistrer les paroles pour cette chanson (cette fonctionnalité vous "
-#~ "permet d'éditer les paroles ou d'ajouter des paroles pour une chanson)"
-
-#~ msgid "Add"
-#~ msgstr "Ajouter"
-
-#~ msgid "Refresh"
-#~ msgstr "Raffraîchir"
-
-#~ msgid "Webradio"
-#~ msgstr "Webradio"
-
-#~ msgid "URL:"
-#~ msgstr "URL :"
-
-#~ msgid "<b>Add a new radio</b>"
-#~ msgstr "<b>Ajouter une nouvelle radio</b>"
-
-#~ msgid "Edit a song - Bluemindo"
-#~ msgstr "Éditer une chanson - Bluemindo"
-
-#~ msgid "Audio tags written and database uploaded!"
-#~ msgstr "Informations audio écrites et base de données mise à jour !"
-
-#~ msgid "Information."
-#~ msgstr "Information."
-
-#~ msgid "Loading"
-#~ msgstr "Chargement"
-
-#~ msgid "Song #%s"
-#~ msgstr "Chanson #%s"
-
-#~ msgid "No songs found."
-#~ msgstr "Pas de chanson trouvée."
-
-#~ msgid "All your %u songs have been imported!"
-#~ msgstr "Toutes vos %u chansons ont été importées !"
-
-#~ msgid "Fetching artist %(id)u/%(n)u"
-#~ msgstr "Récupération de l'artiste %(id)u/%(n)u"
-
-#~ msgid "<b>Playlists</b>"
-#~ msgstr "<b>Listes de lecture</b>"
-
-#~ msgid "<b>Artists</b>"
-#~ msgstr "<b>Artistes</b>"
-
-#~ msgid "Change Gajim status with the current playing song."
-#~ msgstr "Changer le status de gajim avec la chanson en cours d'écoute."
-
-#~ msgid "Send current song to Last.fm profile"
-#~ msgstr "Envoyer la chanson en cours vers votre profil Last.fm"
-
-#~ msgid "Active artwork retrieval:"
-#~ msgstr "Téléchargement des pochettes :"
-
-#~ msgid ""
-#~ "<i>You need to restart Bluemindo to see the changes for this module.</i>"
-#~ msgstr ""
-#~ "<i>Vous devez relancer Bluemindo pour voir les changements de ce module.</"
-#~ "i>"
-
-#~ msgid "Activated:"
-#~ msgstr "Activé"
-
-#~ msgid "Status:"
-#~ msgstr "Statuts :"
-
-#~ msgid "Status message:"
-#~ msgstr "Message de statut :"
-
-#~ msgid ""
-#~ "Current\n"
-#~ "Online\n"
-#~ "Free for chat\n"
-#~ "Away\n"
-#~ "Extended away\n"
-#~ "Do not disturb"
-#~ msgstr ""
-#~ "En cours\n"
-#~ "En ligne\n"
-#~ "Disponible pour discuter\n"
-#~ "Absent\n"
-#~ "Non disponible\n"
-#~ "Occupé"
-
-#~ msgid "More"
-#~ msgstr "Plus"
-
-#~ msgid "Load a playlist"
-#~ msgstr "Charger une liste de lecture"
-
-#~ msgid "Import a playlist"
-#~ msgstr "Importer une liste de lecture"
-
-#~ msgid "Play"
-#~ msgstr "Lire"
-
-#~ msgid "New playlist"
-#~ msgstr "Nouvelle liste de lecture"
+#: data/glade/mainwindow.ui:40
+msgid "Playlist"
+msgstr "Liste de lecture"
+
+#: data/glade/mainwindow.ui:57
+msgid "Repeat mode"
+msgstr "Mode de répétition"
+
+#: data/glade/mainwindow.ui:71
+msgid "Shuffle mode"
+msgstr "Lecture aléatoire"
+
+#: data/glade/mainwindow.ui:149
+msgid "Save playlist"
+msgstr "Enregistrer la liste de lecture"
+
+#: data/glade/mainwindow.ui:162
+msgid "Clean playlist"
+msgstr "Vider la liste de lecture"
+
+#: data/glade/mainwindow.ui:186
+msgid "Show lyrics"
+msgstr "Afficher les paroles"
+
+#: data/glade/mainwindow.ui:248
+msgid "Add filters"
+msgstr "Ajouter des filtres"
+
+#: data/glade/albumview.ui:93
+msgid "Play album"
+msgstr "Jouer l'album"
+
+#: data/glade/albumview.ui:115
+msgid "Queue album"
+msgstr "Mettre l'album en attente"

@@ -55,7 +55,7 @@
                         <property name="visible">True</property>
                         <property name="can_focus">False</property>
                         <property name="tooltip_text" translatable="yes">Repeat mode</property>
-                        <property name="label" translatable="yes">toolbutton1</property>
+                        <property name="label" translatable="no"></property>
                         <property name="use_underline">True</property>
                         <property name="icon_name">media-playlist-repeat-symbolic</property>
                       </object>
@@ -69,7 +69,7 @@
                         <property name="visible">True</property>
                         <property name="can_focus">False</property>
                         <property name="tooltip_text" translatable="yes">Shuffle mode</property>
-                        <property name="label" translatable="yes">toolbutton1</property>
+                        <property name="label" translatable="no"></property>
                         <property name="use_underline">True</property>
                         <property name="icon_name">media-playlist-shuffle-symbolic</property>
                       </object>
@@ -160,7 +160,7 @@
                     <property name="visible">True</property>
                     <property name="can_focus">False</property>
                     <property name="tooltip_text" translatable="yes">Clean playlist</property>
-                    <property name="label" translatable="yes">toolbutton1</property>
+                    <property name="label" translatable="no"></property>
                     <property name="use_underline">True</property>
                     <property name="icon_name">edit-delete-symbolic</property>
                   </object>
@@ -184,7 +184,7 @@
                     <property name="visible">True</property>
                     <property name="can_focus">False</property>
                     <property name="tooltip_text" translatable="yes">Show lyrics</property>
-                    <property name="label" translatable="yes">toolbutton7</property>
+                    <property name="label" translatable="no"></property>
                     <property name="use_underline">True</property>
                     <property name="icon_name">text-x-generic-symbolic</property>
                   </object>

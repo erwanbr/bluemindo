@@ -22,7 +22,8 @@ from gi.repository.Gtk import (Image, IconSize, Builder as gtk_builder,
                                Popover, ScrolledWindow, TextView, TextBuffer,
                                Spinner, Box)
 from gi.repository.GdkPixbuf import Pixbuf
-from os.path import join, isfile
+from os.path import join, isfile, exists
+from os import remove as os_remove
 from threading import Thread
 
 from common.functions import Functions
@@ -186,6 +187,11 @@ class Player:
         self.current_song = False
         self.current_album = False
 
+        # Update file
+        current_playing = join(self.userconf.datadir, 'current-playing')
+        if exists(current_playing):
+            os_remove(current_playing)
+
         # Update user interface
         self.btn_playpause.set_image(Image.new_from_gicon(ThemedIcon(
              name='media-playback-start-symbolic'), IconSize.BUTTON))
@@ -285,6 +291,12 @@ class Player:
         self.player_button_img.set_from_pixbuf(cover_px)
         self.player_event.set_sensitive(True)
         self.lyrics_button.set_sensitive(True)
+
+        # Update file
+        current_playing = join(self.userconf.datadir, 'current-playing')
+        file_ = open(current_playing, 'w')
+        file_.write(title + ' - ' + artist + ' (from: ' + album + ')')
+        file_.close()
 
         # Update player informations
         if isfile(cover):

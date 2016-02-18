@@ -47,7 +47,9 @@ from os import remove
 from os.path import join
 
 from common.config import ConfigLoader
+from common.functions import Functions
 config = ConfigLoader()
+functions = Functions()
 
 class Bluemindo(object):
     def __init__(self):

@@ -4,6 +4,7 @@ Name=Bluemindo
 GenericName=Bluemindo Audio Player
 Comment=Ergonomic and modern music player designed for audiophiles.
 Keywords=Music;Audio;Player;Song;Album;Playlist;FLAC;OGG;MP3;ReplayGain
+StartupWMClass=bluemindo.py
 Exec=bluemindo
 Terminal=false
 Type=Application

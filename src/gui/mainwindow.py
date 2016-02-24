@@ -138,7 +138,7 @@ class MainWindow(object):
             dialog.set_license_type(10)
 
             dialog.set_program_name('Bluemindo')
-            dialog.set_version('trunk')
+            dialog.set_version('1.0RC1')
             dialog.set_website('http://bluemindo.codingteam.net')
 
             pxbf = Pixbuf.new_from_file_at_scale(join(functions.datadir,

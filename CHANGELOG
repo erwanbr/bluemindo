@@ -1,4 +1,5 @@
-Bluemindo 1.0RC1 (XX February 2016)
+Bluemindo 1.0RC1 (25 February 2016)
+
            * Refactorized the whole source code
             * Switched from Python 2.x to Python 3.x
             * Switched from GSTreamer 0.10.x to GSTreamer 1.x
@@ -8,6 +9,7 @@ Bluemindo 1.0RC1 (XX February 2016)
            * Full support for playlists/automatic playlists/saved playlists
            * Added full support for MPRIS/MediaPlayer2 (dbus protocol to control audioplayers)
            * Added a better support of Lyrics and Album covers downloading
+
 
 Bluemindo 0.3 (16 August 2009)
 

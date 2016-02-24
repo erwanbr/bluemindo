@@ -128,7 +128,7 @@ class MainWindow(object):
                             'Shang Yuanchun <05281253@bjtu.edu.cn>'
                         )
 
-            dialog.set_copyright('Copyright © 2007-2015 Erwan Briand ' +
+            dialog.set_copyright('Copyright © 2007-2016 Erwan Briand ' +
                                  '<erwan@codingteam.net>')
 
             dialog.set_comments(_('Ergonomic and modern music player ' +

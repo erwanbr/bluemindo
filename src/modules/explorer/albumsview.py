@@ -72,7 +72,7 @@ class AlbumsView:
                     if usrf_a.lower() == search_b.lower():
                         # Matched an artist
                         pre_result = True
-                else:   
+                else:
                     if (usrf_a.lower() == search_a.lower() and
                         usrf_b.lower() == search_b.lower()):
                         # Matched an album
@@ -92,12 +92,14 @@ class AlbumsView:
             fdy = self.filter_data['year']
 
             # Filter results by genres
-            if fdg is not None and fdg != model.get_value(iter, 5):
+            if len(fdg) > 0 and not model.get_value(iter, 5) in fdg:
                 pre_result = False
 
+
             # Filter results by years
-            if fdy is not None and fdy != model.get_value(iter, 6):
+            if len(fdy) > 0 and not model.get_value(iter, 6) in fdy:
                 pre_result = False
+
 
             # Return the final result
             return pre_result
@@ -192,7 +194,7 @@ class AlbumsView:
 
     def on_selection_changed(self, icon_view, album=None):
         popup = Popover.new(self.albumview)
-        popup.set_size_request(810, 240)
+        popup.set_size_request(840, 240)
 
         if album is None:
             selection = icon_view.get_selected_items()
@@ -386,12 +388,12 @@ class AlbumsView:
             element[6] = datalb_year
 
     def add_filter_data(self, value, field):
-        self.filter_data[field] = value
+        self.filter_data[field].append(value)
         self.albumfilter.refilter()
 
-    def remove_filter_data(self, cmb=None):
+    def remove_filter_data(self, cmb=None, value=None):
         if cmb is None:
-            self.filter_data = {'genre': None, 'year': None}
+            self.filter_data = {'genre': [], 'year': []}
         else:
-            self.filter_data[cmb] = None
+            self.filter_data[cmb].remove(value)
         self.albumfilter.refilter()

@@ -225,7 +225,7 @@ class Player:
                  name='media-playback-start-symbolic'), IconSize.BUTTON))
         else:
             self.btn_playpause.set_image(Image.new_from_gicon(ThemedIcon(
-                 name='media-playback-pause-symbolic'), IconSize.BUTTON))        
+                 name='media-playback-pause-symbolic'), IconSize.BUTTON))
 
     def next_pressed(self, wdg=None):
         if self.current_album:

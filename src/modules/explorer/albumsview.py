@@ -388,12 +388,23 @@ class AlbumsView:
             element[6] = datalb_year
 
     def add_filter_data(self, value, field):
-        self.filter_data[field].append(value)
+        if field == 'genre-onlyone':
+            self.filter_data['genre'] = [value]
+        elif field == 'year':
+            self.filter_data[field] = value
+        else:
+            self.filter_data[field].append(value)
+
         self.albumfilter.refilter()
 
     def remove_filter_data(self, cmb=None, value=None):
         if cmb is None:
             self.filter_data = {'genre': [], 'year': []}
+        elif cmb == 'year':
+            self.filter_data[cmb] = []
         else:
-            self.filter_data[cmb].remove(value)
+            try:
+                self.filter_data[cmb].remove(value)
+            except ValueError:
+                pass # change filter name
         self.albumfilter.refilter()

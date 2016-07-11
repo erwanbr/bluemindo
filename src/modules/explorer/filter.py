@@ -17,7 +17,9 @@
 
 from gettext import gettext as _
 from gi.repository.Gtk import (ToggleButton, Notebook, VButtonBox, Image,
-                               IconSize, ScrolledWindow, VBox, Label)
+                               IconSize, ScrolledWindow, VBox, Label, HBox,
+                               STYLE_CLASS_SUGGESTED_ACTION, ButtonBoxStyle,
+                               Box, Orientation, ReliefStyle)
 from gi.repository.Gio import ThemedIcon
 from gi.repository.Pango import EllipsizeMode
 from os.path import join
@@ -26,6 +28,8 @@ from common.functions import Functions
 from common.config import ConfigLoader
 
 from models.album import Album
+
+from modules.explorer.configuration import Configuration
 
 class Filter:
     def __init__(self, widgets, aview):
@@ -42,27 +46,42 @@ class Filter:
 
         self.filter_page_genre = VButtonBox(spacing=5)
         self.filter_page_genre.set_border_width(10)
+        self.filter_page_genre.set_layout(ButtonBoxStyle.START)
         icon = ThemedIcon(name='edit-find-replace-symbolic')
         image = Image.new_from_gicon(icon, IconSize.SMALL_TOOLBAR)
         image.set_margin_top(12)
         image.set_margin_bottom(9)
         filter_genre_wdw = ScrolledWindow(expand=False)
         filter_genre_wdw.add(self.filter_page_genre)
-        filter_genre_wdw.set_size_request(150, -1)
+        filter_genre_wdw.set_size_request(170, -1)
         filter_genre_wdw.set_hexpand(False)
         filter_genre_wdw.set_vexpand(True)
         self.filter_nbook.append_page(filter_genre_wdw, image)
 
         self.filter_page_year = VButtonBox(spacing=5)
         self.filter_page_year.set_border_width(10)
+        self.filter_page_year.set_layout(ButtonBoxStyle.START)
         icon = ThemedIcon(name='x-office-calendar-symbolic')
         image = Image.new_from_gicon(icon, IconSize.SMALL_TOOLBAR)
         filter_year_wdw = ScrolledWindow(expand=False)
         filter_year_wdw.add(self.filter_page_year)
-        filter_year_wdw.set_size_request(150, -1)
+        filter_year_wdw.set_size_request(170, -1)
         filter_year_wdw.set_hexpand(False)
         filter_year_wdw.set_vexpand(True)
         self.filter_nbook.append_page(filter_year_wdw, image)
+
+        notepad_config = Box(orientation=Orientation.VERTICAL, spacing=5)
+        notepad_config.set_border_width(10)
+        icon = ThemedIcon(name='preferences-system-symbolic')
+        image = Image.new_from_gicon(icon, IconSize.SMALL_TOOLBAR)
+        config_wdw = ScrolledWindow(expand=False)
+        config_wdw.add(notepad_config)
+        config_wdw.set_size_request(170, -1)
+        config_wdw.set_hexpand(False)
+        config_wdw.set_vexpand(True)
+        self.filter_nbook.append_page(config_wdw, image)
+
+        Configuration(widgets, config_wdw, notepad_config)
 
         self.filter_box.show_all()
 
@@ -71,6 +90,18 @@ class Filter:
         self.albums_tree = albums_tree
         self.songs_tree = songs_tree
         self.aview = aview
+
+        self.widgets_periods = []
+        self.widgets_genre = []
+        self.widgets_genre_todisable = None
+
+        childg = self.filter_page_genre.get_children()
+        for wdg in childg:
+            self.filter_page_genre.remove(wdg)
+
+        childy = self.filter_page_year.get_children()
+        for wdg in childy:
+            self.filter_page_year.remove(wdg)
 
         album_data = {}
         stats_genre = {}
@@ -121,48 +152,93 @@ class Filter:
         data_genre.sort()
         i = 0
         for genre in data_genre:
+            hb = HBox()
+
+            add_button = ToggleButton(expand=False)
+            add_button.set_size_request(20, -1)
+            add_button.set_relief(ReliefStyle.NONE)
+            icon = ThemedIcon(name='list-add-symbolic')
+            image = Image.new_from_gicon(icon, IconSize.SMALL_TOOLBAR)
+            image.set_margin_top(0)
+            image.set_margin_bottom(0)
+            image.set_margin_left(0)
+            image.set_margin_right(0)
+            add_button.set_image(image)
+            add_button.get_style_context().add_class(STYLE_CLASS_SUGGESTED_ACTION)
+
+            self.widgets_genre.append(add_button)
+            add_button.connect('clicked', self.on_filter_clicked, 'g+', genre)
+
             button = ToggleButton(expand=False)
             button.set_size_request(120, -1)
+            button.set_margin_right(2)
+            button.set_relief(ReliefStyle.NONE)
             button_box = VBox()
             label = Label()
+            label.set_max_width_chars(13)
             label.set_ellipsize(EllipsizeMode.END)
-            label.set_markup('<b>' + genre + '</b>')
+            egenre = self.functions.view_encode(genre)
+            label.set_markup('<span size="medium"><b>' + egenre + '</b></span>')
             label.set_xalign(0)
             button_box.add(label)
 
             label = Label()
             stat = _('%d discs' % stats_genre[genre])
-            label.set_markup('<small><i>' + stat + '</i></small>')
+            label.set_markup('<span size="small"><i>' + stat + '</i></span>')
             label.set_xalign(0)
             button_box.add(label)
 
-            button.connect('clicked', self.on_filter_clicked, 'g', genre)
+            self.widgets_genre.append(button)
+            button.connect('clicked', self.on_filter_clicked, 'g-', genre)
 
             button.add(button_box)
-            button.show_all()
-            self.filter_page_genre.add(button)
+
+            hb.add(add_button)
+            hb.add(button)
+            hb.show_all()
+            self.filter_page_genre.add(hb)
 
             i += 1
 
-        # Populate year notepad page
+        # Process years
         data_year.sort()
-        i = 0
+        sorted_data_time = []
+        sorted_data_stats = {}
+
         for year in data_year:
+            try:
+                dec = int(year[:3])
+            except ValueError:
+                continue
+
+            txt = str(dec) + '0\'s'
+            sta = stats_year[year]
+
+            if txt in sorted_data_stats:
+                sorted_data_stats[txt] += sta
+            else:
+                sorted_data_time.append(txt)
+                sorted_data_stats[txt] = sta
+
+        # Populate year notepad page
+        i = 0
+        for year in sorted_data_time:
             button = ToggleButton(expand=False)
-            button.set_size_request(120, -1)
+            button.set_size_request(156, -1)
             button_box = VBox()
             label = Label()
             label.set_ellipsize(EllipsizeMode.END)
-            label.set_markup('<b>' + str(year) + '</b>')
+            label.set_markup('<span size="medium"><b>' + str(year) + '</b></span>')
             label.set_xalign(0)
             button_box.add(label)
 
             label = Label()
-            stat = _('%d discs' % stats_year[year])
-            label.set_markup('<small><i>' + stat + '</i></small>')
+            stat = _('%d discs' % sorted_data_stats[year])
+            label.set_markup('<span size="small"><i>' + stat + '</i></span>')
             label.set_xalign(0)
             button_box.add(label)
 
+            self.widgets_periods.append(button)
             button.connect('clicked', self.on_filter_clicked, 'y', year)
 
             button.add(button_box)
@@ -171,19 +247,43 @@ class Filter:
 
             i += 1
 
-
-
-
         self.aview.generate_filter_data(album_data)
 
     def on_filter_clicked(self, widget, filter_type, filter_value):
-        if filter_type == 'g':
+        if filter_type == 'g+':
+            # Filter type: multiple genres
             if widget.get_active():
                 self.aview.add_filter_data(filter_value, 'genre')
+
+                if self.widgets_genre_todisable is not None:
+                    self.widgets_genre_todisable.set_active(False)
+            else:
+                self.aview.remove_filter_data('genre', filter_value)
+        elif filter_type == 'g-':
+            # Filter type: only one genre
+            if widget.get_active():
+                self.aview.add_filter_data(filter_value, 'genre-onlyone')
+
+                self.widgets_genre_todisable = widget
+                for wdg in self.widgets_genre:
+                    if wdg != widget and wdg.get_active():
+                        wdg.set_active(False)
             else:
                 self.aview.remove_filter_data('genre', filter_value)
         elif filter_type == 'y':
+            # Filter type: years
             if widget.get_active():
-                self.aview.add_filter_data(filter_value, 'year')
+                years = []
+                period = filter_value[:3]
+                i = 0
+                while i < 10:
+                    years.append(str(period) + str(i))
+                    i += 1
+
+                for wdg in self.widgets_periods:
+                    if wdg != widget and wdg.get_active():
+                        wdg.set_active(False)
+
+                self.aview.add_filter_data(years, 'year')
             else:
                 self.aview.remove_filter_data('year', filter_value)

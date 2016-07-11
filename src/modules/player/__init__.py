@@ -95,16 +95,9 @@ class Player:
             win.add_from_file(gtkpla)
             hbox = win.get_object('box-player')
 
-            self.player_img = win.get_object('image')
-            self.player_pop = Popover.new(self.player_event)
-            self.player_pop.set_size_request(200, 200)
-            self.player_pop.add(hbox)
-
-            self.lyrics_button = wdg[1].get_object('tool-lyrics')
-            self.lyrics_pop = Popover.new(self.lyrics_button)
-            self.lyrics_pop.set_size_request(400, 600)
-            box = Box(1, 0)
+            box = win.get_object('box-lyrics')
             self.lyrics_swin = ScrolledWindow()
+            self.lyrics_swin.set_vexpand(True)
             lyrics_tview = TextView()
             lyrics_tview.set_editable(False)
             self.lyrics_buffer = TextBuffer()
@@ -112,37 +105,21 @@ class Player:
             self.lyrics_swin.add(lyrics_tview)
             box.add(self.lyrics_swin)
             self.lyrics_wait = Spinner()
+            self.lyrics_wait.set_vexpand(True)
             self.lyrics_wait.props.active = True
             box.add(self.lyrics_wait)
-            self.lyrics_pop.add(box)
 
-            def show_lyrics(widget):
-                if self.current_song:
-                    title = self.current_song.title
-                    artist = self.current_song.artist
-                    album = self.current_song.album
-                    filename = self.current_song.filename
+            self.player_popup_title = win.get_object('label1')
+            self.player_popup_title.set_xalign(0)
+            self.player_popup_album = win.get_object('label2')
+            self.player_popup_album.set_xalign(0)
+            self.player_popup_artist = win.get_object('label3')
+            self.player_popup_artist.set_xalign(0)
 
-                    sn = self.functions.get_hash(title, artist)
-                    lyrics_file = join(self.userconf.datadir, '%s.lyrics' % sn)
-
-                    lyrics = self.lyrics_downloader.get_lyrics(title,
-                                                               artist,
-                                                               True)
-
-                    self.lyrics_pop.show_all()
-
-                    if lyrics is not None:
-                        self.lyrics_wait.hide()
-                        self.lyrics_swin.show()
-                        self.lyrics_buffer.set_text(lyrics)
-                    else:
-                        self.lyrics_swin.hide()
-                        self.lyrics_wait.show()
-                        self.lyrics_buffer.set_text('')
-
-            self.lyrics_button.connect('clicked', show_lyrics)
-            self.lyrics_button.set_sensitive(False)
+            self.player_img = win.get_object('image')
+            self.player_pop = Popover.new(self.player_event)
+            self.player_pop.set_size_request(400, 600)
+            self.player_pop.add(hbox)
 
         # Acquire the songs tree
         def acquire_tree(st):
@@ -202,7 +179,6 @@ class Player:
         cover_px = Pixbuf.new_from_file_at_scale(default, 20, 20, True)
         self.player_button_img.set_from_pixbuf(cover_px)
         self.player_event.set_sensitive(False)
-        self.lyrics_button.set_sensitive(False)
         self.player_sca.set_sensitive(False)
 
         # Do we have to send the signal?
@@ -290,7 +266,6 @@ class Player:
 
         self.player_button_img.set_from_pixbuf(cover_px)
         self.player_event.set_sensitive(True)
-        self.lyrics_button.set_sensitive(True)
 
         # Update file
         current_playing = join(self.userconf.datadir, 'current-playing')
@@ -326,7 +301,39 @@ class Player:
         idle_add(self.next_pressed, True)
 
     def show_player(self, widget, ka):
+        # Show the lyrics
+        title = self.current_song.title
+        artist = self.current_song.artist
+        album = self.current_song.album
+        filename = self.current_song.filename
+
+        self.player_popup_title.set_markup('<b>' +
+                                           self.functions.view_encode(title) +
+                                           '</b>')
+
+        self.player_popup_album.set_markup('<i>' +
+                                           self.functions.view_encode(album) +
+                                           '</i>')
+
+        self.player_popup_artist.set_text(artist)
+
+        sn = self.functions.get_hash(title, artist)
+        lyrics_file = join(self.userconf.datadir, '%s.lyrics' % sn)
+
+        lyrics = self.lyrics_downloader.get_lyrics(title, artist, True)
+
+        # Show the player popup
         self.player_pop.show_all()
+
+        # Show only the widgets needed
+        if lyrics is not None:
+            self.lyrics_wait.hide()
+            self.lyrics_swin.show()
+            self.lyrics_buffer.set_text(lyrics)
+        else:
+            self.lyrics_swin.hide()
+            self.lyrics_wait.show()
+            self.lyrics_buffer.set_text('')
 
     def scale_timer(self):
         pos = self.gst.getposition()

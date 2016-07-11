@@ -78,6 +78,8 @@ class Playlist:
             self.playlist_save = self.widgets.get_object('tool-saveplaylist')
             self.playlist_lyrics = self.widgets.get_object('tool-lyrics')
 
+            self.widgets.get_object('toolbar1').set_size_request(230, 42)
+
             self.playlist_tree = self.widgets.get_object('treeview_playlist')
             self.playlist_tree.set_headers_visible(False)
             self.playlist_tree.props.reorderable = True
@@ -93,13 +95,14 @@ class Playlist:
             self.playlist_tree.append_column(column_pixbuf)
 
             renderer_text = CellRendererText()
+            renderer_text.props.ellipsize = EllipsizeMode.END
             column_text = TreeViewColumn('2', renderer_text, markup=1)
             column_text.props.expand = True
-            column_text.props.max_width = 192
+            column_text.props.max_width = 175
             self.playlist_tree.append_column(column_text)
 
             column_text = TreeViewColumn('3', renderer_text, markup=2)
-            column_text.set_fixed_width(40)
+            column_text.set_fixed_width(36)
             self.playlist_tree.append_column(column_text)
 
             self.repeat_btn = self.widgets.get_object('tool-repeat')
@@ -194,7 +197,7 @@ class Playlist:
 
             self.combobox.set_active(0)
             self.combobox.connect('changed', on_combo_changed)
-            
+
             self.tool_save = self.widgets.get_object('tool-saveplaylist')
             self.tool_save.connect('clicked', self.save_playlist)
             self.save_pop = Popover.new(self.tool_save)
@@ -416,8 +419,8 @@ class Playlist:
         self.liststore.append(('audio-x-generic-symbolic', '<b>' +
                                self.functions.view_encode(title, 99) +
                                '</b>\n' + self.functions.view_encode(artist),
-                               '<span foreground="grey">' +
-                               length + '</span>',
+                               '<span size="x-small"><i>' +
+                               length + '</i></span>',
                                filename, self.playlist_identifier))
 
         self.playlist_content[self.playlist_identifier] = song_info
@@ -435,8 +438,8 @@ class Playlist:
         self.liststore.append(('media-optical-symbolic', '<b>' +
                                self.functions.view_encode(album, 99) +
                                '</b>\n' + self.functions.view_encode(artist),
-                               '<span foreground="grey">' +
-                               songs_count + '</span>', '[album]',
+                               '<span size="x-small"><i>' +
+                               songs_count + '</i></span>', '[album]',
                                self.playlist_identifier))
 
         self.playlist_content[self.playlist_identifier] = album_info

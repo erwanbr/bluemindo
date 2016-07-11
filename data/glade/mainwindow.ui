@@ -21,8 +21,6 @@
                 <property name="can_focus">False</property>
                 <child>
                   <object class="GtkToolbar" id="toolbar1">
-                    <property name="width_request">250</property>
-                    <property name="height_request">42</property>
                     <property name="visible">True</property>
                     <property name="can_focus">False</property>
                     <property name="toolbar_style">icons</property>
@@ -51,12 +49,12 @@
                       </packing>
                     </child>
                     <child>
-                      <object class="GtkToggleToolButton" id="tool-repeat">
+                      <object class="GtkToggleToolButton" id="tool-shuffle">
                         <property name="visible">True</property>
                         <property name="can_focus">False</property>
-                        <property name="tooltip_text" translatable="yes">Repeat mode</property>
+                        <property name="tooltip_text" translatable="yes">Shuffle mode</property>
                         <property name="use_underline">True</property>
-                        <property name="icon_name">media-playlist-repeat-symbolic</property>
+                        <property name="icon_name">media-playlist-shuffle-symbolic</property>
                       </object>
                       <packing>
                         <property name="expand">False</property>
@@ -64,12 +62,12 @@
                       </packing>
                     </child>
                     <child>
-                      <object class="GtkToggleToolButton" id="tool-shuffle">
+                      <object class="GtkToggleToolButton" id="tool-repeat">
                         <property name="visible">True</property>
                         <property name="can_focus">False</property>
-                        <property name="tooltip_text" translatable="yes">Shuffle mode</property>
+                        <property name="tooltip_text" translatable="yes">Repeat mode</property>
                         <property name="use_underline">True</property>
-                        <property name="icon_name">media-playlist-shuffle-symbolic</property>
+                        <property name="icon_name">media-playlist-repeat-symbolic</property>
                       </object>
                       <packing>
                         <property name="expand">False</property>
@@ -93,14 +91,12 @@
             </child>
             <child>
               <object class="GtkScrolledWindow" id="scrolledwindow2">
-                <property name="width_request">250</property>
                 <property name="visible">True</property>
                 <property name="can_focus">True</property>
                 <property name="hscrollbar_policy">never</property>
                 <property name="shadow_type">in</property>
                 <child>
                   <object class="GtkTreeView" id="treeview_playlist">
-                    <property name="width_request">250</property>
                     <property name="visible">True</property>
                     <property name="can_focus">True</property>
                     <property name="hexpand">False</property>
@@ -160,29 +156,6 @@
                     <property name="tooltip_text" translatable="yes">Clean playlist</property>
                     <property name="use_underline">True</property>
                     <property name="icon_name">edit-delete-symbolic</property>
-                  </object>
-                  <packing>
-                    <property name="expand">False</property>
-                    <property name="homogeneous">True</property>
-                  </packing>
-                </child>
-                <child>
-                  <object class="GtkSeparatorToolItem" id="toolbutton4">
-                    <property name="visible">True</property>
-                    <property name="can_focus">False</property>
-                  </object>
-                  <packing>
-                    <property name="expand">False</property>
-                    <property name="homogeneous">True</property>
-                  </packing>
-                </child>
-                <child>
-                  <object class="GtkToolButton" id="tool-lyrics">
-                    <property name="visible">True</property>
-                    <property name="can_focus">False</property>
-                    <property name="tooltip_text" translatable="yes">Show lyrics</property>
-                    <property name="use_underline">True</property>
-                    <property name="icon_name">text-x-generic-symbolic</property>
                   </object>
                   <packing>
                     <property name="expand">False</property>

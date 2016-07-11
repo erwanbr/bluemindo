@@ -85,10 +85,10 @@ class ConfigLoader(object):
                          'shuffle_mode':    'random'
                          # Available shuffle modes are: random and similar.
                         },
-            'Window':   {'y':               0,
-                         'x':               0,
-                         'height':          900,
-                         'width':           1150
+            'Window':   {'y':               10,
+                         'x':               10,
+                         'height':          740,
+                         'width':           1100
                          # Last saved position and size of the window.
                         }
         }

@@ -22,6 +22,7 @@ from gi.repository.GdkPixbuf import Pixbuf
 from gi.repository.GLib import Error as GLIBError
 from threading import Thread
 from os.path import join, isfile, exists
+from pickle import dump as pickle_dump, load as pickle_load
 
 from common.functions import Functions
 from common.config import ConfigLoader
@@ -109,7 +110,7 @@ class Search:
         searchentry.grab_focus()
 
         def do_filter(widget):
-            self.albumfilter.refilter() 
+            self.albumfilter.refilter()
             self.aview.matched = False
 
         searchentry.connect('changed', do_filter)
@@ -122,8 +123,20 @@ class Search:
         albums_without_cover = []
         artists_without_picture = []
 
+
+        if exists(join(self.userconf.datadir, 'completion_model')):
+            f = open(join(self.userconf.datadir, 'completion_model'), 'rb')
+            serialization_model = pickle_load(f)
+            for item in serialization_model:
+                self.completion_model.append(item)
+            f.close()
+            return
+        else:
+            serialization_model = []
+
+
         # Launch autocompletion now that the songs tree is generated
-        def append_autocompletion(name, kind):
+        def append_autocompletion(name, kind):#, serialization_model):
             fnf = join(self.functions.datadir, 'image', 'logo_head_big.png')
 
             if kind == 1:
@@ -208,19 +221,29 @@ class Search:
 
                 pxbf = self.cur_pxbf
 
+            serialization_model.append([pxbf, dname, infos, icon, name, add,
+                                        add_a, add_b])
+
             self.completion_model.append([pxbf, dname, infos, icon, name, add,
                                           add_a, add_b])
 
         self.completion_model.clear()
 
         for a in artists:
-            append_autocompletion(a, 1)
+            append_autocompletion(a, 1, serialization_model)
 
         for a in albums:
-            append_autocompletion(a, 2)
+            append_autocompletion(a, 2, serialization_model)
 
             for sng in self.songs_tree[a[0]][a[1]]:
-                append_autocompletion(sng, 3)
+                append_autocompletion(sng, 3, serialization_model)
+
+
+        # Completion model export
+        f = open(join(self.userconf.datadir, 'completion_model'), 'wb')
+        pickle_dump(serialization_model, f)
+        f.close()
+
 
         # Retrieve album covers
         lastfm = LastFm()

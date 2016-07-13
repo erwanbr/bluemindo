@@ -22,6 +22,7 @@ from gi.repository.Gtk import (ListStore, FileChooserDialog, ResponseType,
 from gi.repository.Gdk import Display
 from gi.repository.GdkPixbuf import Pixbuf
 from gi.repository.GObject import timeout_add
+from threading import Thread
 from os.path import join, isfile
 from shutil import copyfile
 from hashlib import md5
@@ -129,10 +130,12 @@ class AlbumsView:
 
         # Clear the tree model first
         self.albummodel.clear()
+        self.album_nf = []
+
+        self.albumview.freeze_child_notify()
+        album_id = 0
 
         # Show albums in the main explorer view
-        self.album_nf = []
-        album_id = 0
         for alb in self.albums_tree:
             bdir = join(self.userconf.datadir, 'modules', 'player', 'covers')
             album = alb['album']
@@ -153,10 +156,13 @@ class AlbumsView:
                                         self.functions.view_encode(artist) +
                                         '</span>',
                                         artist, album, album_id, '', ''])
+
             album_id += 1
 
             if not isfile(cover):
                 self.album_nf.append([cover, ap, None])
+
+        self.albumview.thaw_child_notify()
 
         # Check if we have to regenerate thumbnail (cover not found at startup)
         if len(self.album_nf) > 0:

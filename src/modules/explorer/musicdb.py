@@ -20,7 +20,7 @@ from gi.repository.GObject import idle_add
 from re import compile as re_compile
 from os.path import join
 from os import walk
-from taglib import File as TagLibFile
+from mutagen import File as mutagen_file
 
 from common.sqlite import SQLite
 
@@ -30,12 +30,66 @@ class MusicDatabase:
 
         self.stored_result = []
 
+
+    def update_db(self, wdg=None):
+        """This function scan the music directory to update an existing db."""
+        nb_song = 0
+        fileregxp = re_compile('.+\.(flac|ogg|oga|mp3)$')
+
+        songs_to_add = []
+        songs_to_del = []
+
+        # Walk in the music folder
+        folder = self.folder
+
+        song_files = list()
+        for (dir_, rep, files) in walk(folder):
+            for file_ in files:
+                if fileregxp.match(file_):
+                    nb_song += 1
+                    song_files.append(join(dir_, file_))
+
+        songs_fs = song_files
+        songs_db = []
+        sqlite = SQLite()
+        songs_db_exec = sqlite.execute('select filename from songs')
+        for sng in songs_db_exec.fetchall():
+            songs_db.append(sng[0])
+
+        # Search for added files
+        for filename in songs_fs:
+            if filename not in songs_db:
+                songs_to_add.append(filename)
+
+        # Search for deleted files
+        for filename in songs_db:
+            if filename not in songs_fs:
+                songs_to_del.append(filename)
+
+        # Process
+        songs_data = self.process_songs_tags(songs_to_add)
+        if songs_data[1][4] > 0:
+            idle_add(print, '[UPDATE] Added %d new songs.' % songs_data[1][4])
+            sqlite.executemany('insert into songs (title, artist, album, '
+                               'comment, genre, year, track, length, filename) '
+                               'values (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                                songs_data[0])
+
+        for sng in songs_to_del:
+            idle_add(print, '[UPDATE] Added %d new songs.' % len(songs_to_add))
+            sqlite.execute('delete from songs where filename=:val',
+                           {'val': sng})
+
+        # The job is ended o/
+        sqlite.close()
+
+        if songs_data[1][3] > songs_data[1][4]:
+            return (songs_data[1][3] - songs_data[1][4])
+
+
     def do_scan(self, wdg=None):
-        """This function scan the music directory."""
+        """This function scan the music directory to construct a new db."""
         songs = list()
-        songs_filename = list()
-        songs_artists = list()
-        songs_albums = list()
         nb_song = 0
         fileregxp = re_compile('.+\.(flac|ogg|oga|mp3)$')
 
@@ -53,63 +107,13 @@ class MusicDatabase:
             idle_add(wdg[0].set_text, _('Found %d songs.' % len(song_files)))
             idle_add(wdg[1].set_fraction, 0)
 
-        id_song = 0
-        ok_song = 0
-        for song in song_files:
-            id_song += 1
-
-            try:
-                exif = TagLibFile(song)
-                if all(k in exif.tags.keys() for k in ('TITLE', 'ARTIST',
-                                                       'ALBUM', 'TRACKNUMBER')):
-                    ok_song += 1
-                    filename = song
-
-                    title = exif.tags['TITLE'][0]
-                    artist = exif.tags['ARTIST'][0]
-                    album = exif.tags['ALBUM'][0]
-                    track = exif.tags['TRACKNUMBER'][0]
-
-                    length = exif.length
-
-                    if 'COMMENT' in exif.tags:
-                        try:
-                            comment = exif.tags['COMMENT'][0]
-                        except IndexError:
-                            comment = ''
-                    else:
-                        comment = ''
-
-                    if 'GENRE' in exif.tags:
-                        try:
-                            genre = exif.tags['GENRE'][0]
-                        except IndexError:
-                            genre = ''
-                    else:
-                        genre = ''
-
-                    if 'DATE' in exif.tags:
-                        try:
-                            year = exif.tags['DATE'][0]
-                        except IndexError:
-                            year = ''
-                    else:
-                        year = ''
-
-                    if wdg is not None and id_song % 5:
-                        idle_add(wdg[1].set_fraction, float(id_song) / float(nb_song))
-                        idle_add(wdg[0].set_text, _('Added %d songs.' % id_song))
-
-                    songs_filename.append(filename)
-                    songs_artists.append(artist)
-                    songs_albums.append(album)
-
-                    songs.append((title, artist, album, comment, genre,
-                                  year, track, length, filename))
-                else:
-                    raise OSError
-            except OSError:
-                idle_add(print, '[ERROR] Unable to import %s' % song)
+        process_output = process_songs_tags(self, song_files)
+        songs = process_output[0]
+        songs_filename = process_output[1][0]
+        songs_artists = process_output[1][1]
+        songs_albums = process_output[1][2]
+        id_song = process_output[1][3]
+        ok_song = process_output[1][4]
 
         if wdg is not None:
             idle_add(wdg[0].set_text,
@@ -158,6 +162,57 @@ class MusicDatabase:
 
         # The job is ended o/
         sqlite.close()
+
+
+    def process_songs_tags(self, song_files):
+        songs = []
+        songs_filename = []
+        songs_artists = []
+        songs_albums = []
+        id_song = 0
+        ok_song = 0
+        for song in song_files:
+            id_song += 1
+
+            mutagen_info = mutagen_file(song)
+            if mutagen_info is not None:
+                try:
+                    title = mutagen_info['title'][0]
+                    artist = mutagen_info['artist'][0]
+                    album = mutagen_info['album'][0]
+                    track = mutagen_info['tracknumber'][0]
+                    length = mutagen_info.info.length
+                except:
+                    continue
+
+                try:    comment = mutagen_info['comment'][0]
+                except KeyError:  comment = ''
+
+                try:    genre = mutagen_info['genre'][0]
+                except KeyError:  genre = ''
+
+                try:    year = mutagen_info['date'][0]
+                except KeyError:  year = ''
+
+                songs_filename.append(song)
+                songs_artists.append(artist)
+                songs_albums.append(album)
+
+                songs.append((title, artist, album, comment, genre,
+                              year, track, length, song))
+
+                ok_song += 1
+            else:
+                idle_add(print, '[ERROR] mutagen was unable to read %s' % song)
+
+        if (id_song > ok_song):
+            idle_add(print, 'You should check the tags of the above tracks! ' +
+                     'Mandatory tags: title, artist, album, tracknumber. ' +
+                     'Optional tags: date, genre.')
+
+        return ([songs, [songs_filename, songs_artists,
+                         songs_albums, id_song, ok_song]])
+
 
     def scan(self, lbl, pbar):
         self.do_scan([lbl, pbar])

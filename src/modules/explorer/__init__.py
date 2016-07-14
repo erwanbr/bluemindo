@@ -17,10 +17,11 @@
 
 from gettext import gettext as _
 from gi.repository.Gtk import (FileChooserDialog, FileChooserAction,
-                               ResponseType, Builder as gtk_builder)
+                               ResponseType, Builder as gtk_builder, InfoBar,
+                               MessageType, Label)
 from gi.repository.Gdk import threads_enter, threads_leave
 from gi.repository.GdkPixbuf import Pixbuf
-from gi.repository.GObject import markup_escape_text, idle_add
+from gi.repository.GObject import markup_escape_text, idle_add, timeout_add
 from threading import Thread
 from os.path import join
 from random import randrange
@@ -62,7 +63,7 @@ class Explorer:
             # Connect to signals
             def repopulate(wdg):
                 self.extensions.load_event('OnAbortPlayback')
-                self.populate(True)
+                self.populate()
 
             self.widgets[0][3].connect('clicked', repopulate)
 
@@ -96,60 +97,78 @@ class Explorer:
         # Call database
         musicdb = MusicDatabase(self.userconf.config['Explorer']['folder'])
 
-        # Do we scan for new files?
-        if (bool(int(self.userconf.config['Explorer']['scan_at_startup'])) or
-            force_scan):
-            def do_scan():
-                # Freeze user interface
-                gldfile = join(self.functions.datadir, 'glade', 'loading.ui')
-                win = gtk_builder()
-                win.set_translation_domain('bluemindo')
-                win.add_from_file(gldfile)
-                box_content = win.get_object('box1')
+        # Check if there are new files or deleted ones in the music directory.
+        def do_scan():
+            # Freeze user interface
+            gldfile = join(self.functions.datadir, 'glade', 'loading.ui')
+            win = gtk_builder()
+            win.set_translation_domain('bluemindo')
+            win.add_from_file(gldfile)
+            box_content = win.get_object('box1')
 
-                # Create an interface to help the user waiting for the job
-                bluemindo = join(self.functions.datadir, 'image', 'bluemindo.png')
-                img = win.get_object('image')
-                cover_px = Pixbuf.new_from_file(bluemindo)
-                idle_add(img.set_from_pixbuf, cover_px)
+            # Create an interface to help the user waiting for the job
+            bluemindo = join(self.functions.datadir, 'image', 'bluemindo.png')
+            img = win.get_object('image')
+            cover_px = Pixbuf.new_from_file(bluemindo)
+            idle_add(img.set_from_pixbuf, cover_px)
 
-                idle_add(win.get_object('label').set_markup,
-                         '<span size="x-large"><b>' +
-                         _('Reloading music database.') + '</b></span>')
+            idle_add(win.get_object('label').set_markup,
+                     '<span size="x-large"><b>' +
+                     _('Checking for new albums.') + '</b></span>')
 
-                idle_add(self.widgets[0][2].set_sensitive, False)
-                idle_add(self.widgets[0][3].set_sensitive, False)
-                idle_add(self.widgets[0][5].set_sensitive, False)
-                idle_add(self.widgets[0][6].set_sensitive, False)
-                idle_add(self.widgets[0][7].set_sensitive, False)
-                idle_add(self.widgets[0][8].set_sensitive, False)
+            idle_add(self.widgets[0][2].set_sensitive, False)
+            idle_add(self.widgets[0][3].set_sensitive, False)
+            idle_add(self.widgets[0][5].set_sensitive, False)
+            idle_add(self.widgets[0][6].set_sensitive, False)
+            idle_add(self.widgets[0][7].set_sensitive, False)
+            idle_add(self.widgets[0][8].set_sensitive, False)
 
-                idle_add(self.widgets[1].get_object('box1').add, box_content)
+            idle_add(self.widgets[1].get_object('box1').add, box_content)
 
-                lbl = win.get_object('label_info')
-                idle_add(lbl.set_text,
-                         _('Starting… Prepares to search for new files.'))
+            lbl = win.get_object('label_info')
+            idle_add(lbl.set_text,
+                     _('Starting… Thanks for your patience as the dolphin ' +
+                       'is searching for new albums to put in order.'))
 
-                # Update GUI
-                box_content.show_all()
-                self.widgets[1].get_object('box2').hide()
+            # Update GUI
+            box_content.show_all()
+            self.widgets[1].get_object('box2').hide()
 
-                # Do the scanning
-                pb = win.get_object('progressbar')
-                musicdb.scan(lbl, pb)
+            pb = win.get_object('progressbar')
+            def pb_pulse():
+                pb.pulse()
+                return True
+            timeout_add(50, pb_pulse)
 
-                # Show original GUI
-                idle_add(self.widgets[0][2].set_sensitive, True)
-                idle_add(self.widgets[0][3].set_sensitive, True)
-                idle_add(box_content.hide)
-                idle_add(self.widgets[1].get_object('box2').show_all)
-                idle_add(self.create_view)
+            # Do the scanning
+            output = musicdb.update_db([lbl, pb])
+            if output:
+                gtkbar = InfoBar()
+                gtkbar.set_message_type(MessageType.ERROR)
+                gtkbar.set_show_close_button(False)
+                gtkbar_content = gtkbar.get_content_area()
+                gtkbar_label = Label()
+                gtkbar_label.set_markup(_('Bluemindo was unable to import ' +
+                            '{0} of your songs… You should check for their ' +
+                            'tags.').format('<b>' + str(output) + '</b>'))
+                gtkbar_content.add(gtkbar_label)
+                self.widgets[1].get_object('filter-emplacement').add(gtkbar)
+                gtkbar.show_all()
 
-            thread = Thread(group=None, target=do_scan,
-                            name='scanning', args=())
-            thread.start()
-        else:
-            self.create_view()
+                def close_bar(wdg):
+                    wdg.hide()
+                timeout_add(60000, close_bar, gtkbar)
+
+            # Show original GUI
+            idle_add(self.widgets[0][2].set_sensitive, True)
+            idle_add(self.widgets[0][3].set_sensitive, True)
+            idle_add(box_content.hide)
+            idle_add(self.widgets[1].get_object('box2').show_all)
+            idle_add(self.create_view)
+
+        thread = Thread(group=None, target=do_scan,
+                        name='scanning', args=())
+        thread.start()
 
         threads_leave()
 

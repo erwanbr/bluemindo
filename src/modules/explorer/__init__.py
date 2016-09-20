@@ -18,7 +18,9 @@
 from gettext import gettext as _
 from gi.repository.Gtk import (FileChooserDialog, FileChooserAction,
                                ResponseType, Builder as gtk_builder, InfoBar,
-                               MessageType, Label)
+                               MessageType, Label,
+                               events_pending as gtk_events_pending,
+                               main_iteration as gtk_main_iteration)
 from gi.repository.Gdk import threads_enter, threads_leave
 from gi.repository.GdkPixbuf import Pixbuf
 from gi.repository.GObject import markup_escape_text, idle_add, timeout_add
@@ -26,6 +28,7 @@ from threading import Thread
 from os.path import join
 from random import randrange
 from sys import exit
+from time import sleep
 
 from modules.explorer.musicdb import MusicDatabase
 from modules.explorer.albumsview import AlbumsView
@@ -54,8 +57,8 @@ class Explorer:
             self.widgets = wdg
 
             self.aview = AlbumsView(self.widgets, self.extensions)
-            self.search = Search(self.widgets, self.aview)
-            self.filter = Filter(self.widgets, self.aview)
+            self.search = Search(self.widgets, self.aview, self.extensions)
+            self.filter = Filter(self.widgets, self.aview, self.extensions)
 
             # Populate the view
             self.populate()
@@ -158,6 +161,20 @@ class Explorer:
                 def close_bar(wdg):
                     wdg.hide()
                 timeout_add(60000, close_bar, gtkbar)
+
+            idle_add(win.get_object('label').set_markup,
+                     '<span size="x-large"><b>' +
+                     _('Constructing user interface.') + '</b></span>')
+            idle_add(lbl.set_text,
+                     _('Please wait just a few seconds to ' +
+                       'create the user interface…'))
+
+            def wait():
+                for i in range(5):
+                    sleep(0.2)
+                    while gtk_events_pending():
+                        gtk_main_iteration(False)
+            wait()
 
             # Show original GUI
             idle_add(self.widgets[0][2].set_sensitive, True)

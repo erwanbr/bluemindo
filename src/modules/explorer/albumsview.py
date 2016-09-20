@@ -55,6 +55,9 @@ class AlbumsView:
         self.albumview.set_item_width(100)
         self.albumview.set_property('activate-on-single-click', False)
 
+        self.albumview.set_hexpand(True)
+        self.albumview.set_size_request(-1, -1)
+
         # Add a filter to the ListStore model
         self.albumfilter = self.albummodel.filter_new(None)
         self.remove_filter_data()
@@ -135,89 +138,70 @@ class AlbumsView:
         self.albummodel.clear()
         self.album_nf = []
 
-        def do_job():
-            idle_add(self.albumview.freeze_child_notify)
-            idle_add(self.albumview.hide)
+        self.albumview.freeze_child_notify()
+        self.albumview.set_model(None)
+        self.albumview.hide()
 
-            gtkbar = InfoBar()
-            idle_add(gtkbar.set_message_type, MessageType.INFO)
-            idle_add(gtkbar.set_show_close_button, False)
-            gtkbar_content = gtkbar.get_content_area()
-            gtkbar_spin = Spinner()
-            idle_add(gtkbar_content.add, gtkbar_spin)
-            idle_add(gtkbar_spin.start)
-            gtkbar_label = Label()
-            idle_add(gtkbar_label.set_text,_('Please wait a moment…'))
-            idle_add(gtkbar_content.add, gtkbar_label)
-            self.widgets[1].get_object('filter-emplacement').add(gtkbar)
-            idle_add(gtkbar.show_all)
+        album_id = 0
+        albums = []
 
-            album_id = 0
+        # Show albums in the main explorer view
+        for alb in self.albums_tree:
+            bdir = join(self.userconf.datadir, 'modules', 'player', 'covers')
+            album = alb['album']
+            artist = alb['artist']
 
-            # Show albums in the main explorer view
-            for alb in self.albums_tree:
-                bdir = join(self.userconf.datadir, 'modules', 'player', 'covers')
-                album = alb['album']
-                artist = alb['artist']
+            cover = join(bdir, self.functions.get_hash(album, artist))
+            if isfile(cover):
+                cover_px = Pixbuf.new_from_file_at_scale(cover, 150, 150, True)
+            else:
+                cover_px = Pixbuf.new_from_file(join(self.functions.datadir,
+                                                'image', 'logo_head_big.png'))
 
-                cover = join(bdir, self.functions.get_hash(album, artist))
-                if isfile(cover):
-                    cover_px = Pixbuf.new_from_file_at_scale(cover, 150, 150, True)
-                else:
-                    cover_px = Pixbuf.new_from_file(join(self.functions.datadir,
-                                                    'image', 'logo_head_big.png'))
+            self.albums[album_id] = Album(artist, album, self.songs_tree)
 
-                self.albums[album_id] = Album(artist, album, self.songs_tree)
+            ap = self.albummodel.append([cover_px, '<b>' +
+                                        self.functions.view_encode(album) +
+                                        '</b>\n<span foreground="grey">' +
+                                        self.functions.view_encode(artist) +
+                                        '</span>',
+                                        artist, album, album_id, '', ''])
 
-                ap = self.albummodel.append([cover_px, '<b>' +
-                                            self.functions.view_encode(album) +
-                                            '</b>\n<span foreground="grey">' +
-                                            self.functions.view_encode(artist) +
-                                            '</span>',
-                                            artist, album, album_id, '', ''])
+            album_id += 1
 
-                album_id += 1
+            if not isfile(cover):
+                self.album_nf.append([cover, ap, None])
 
-                if not isfile(cover):
-                    self.album_nf.append([cover, ap, None])
+        self.albumview.show()
+        self.albumview.set_model(self.albumfilter)
+        self.albumview.thaw_child_notify()
 
-            idle_add(gtkbar.hide)
-            idle_add(self.albumview.show)
-            idle_add(self.albumview.thaw_child_notify)
+        # Check if we have to regenerate thumbnail (cover not found at startup)
+        if len(self.album_nf) > 0:
+            def regenerate_thumb():
+                new_album = []
 
-            # Check if we have to regenerate thumbnail (cover not found at startup)
-            if len(self.album_nf) > 0:
-                def regenerate_thumb():
-                    new_album = []
+                for alb in self.album_nf:
+                    if isfile(alb[0]):
+                        item_iter = alb[1]
 
-                    for alb in self.album_nf:
-                        if isfile(alb[0]):
-                            item_iter = alb[1]
+                        cover_md5 = md5(open(alb[0], 'rb').read()).hexdigest()
 
-                            cover_md5 = md5(open(alb[0], 'rb').read()).hexdigest()
-
-                            if alb[2] == None or alb[2] != cover_md5:
-                                cover_px = Pixbuf.new_from_file_at_scale(alb[0],
-                                                                         150, 150,
-                                                                         True)
-                                idle_add(self.albummodel.set_value, item_iter,
-                                                                    0, cover_px)
-                                alb[2] = cover_md5
-                                new_album.append(alb)
-                        else:
+                        if alb[2] == None or alb[2] != cover_md5:
+                            cover_px = Pixbuf.new_from_file_at_scale(alb[0],
+                                                                     150, 150,
+                                                                     True)
+                            self.albummodel.set_value(item_iter, 0, cover_px)
+                            alb[2] = cover_md5
                             new_album.append(alb)
+                    else:
+                        new_album.append(alb)
 
-                    if len(new_album) > 0:
-                        self.album_nf = new_album
-                        return True
+                if len(new_album) > 0:
+                    self.album_nf = new_album
+                    return True
 
-                timeout_add(15000, regenerate_thumb)
-
-        thread = Thread(group=None, target=do_job,
-                        name='scanning', args=())
-        thread.start()
-
-        threads_leave()
+            timeout_add(15000, regenerate_thumb)
 
     def on_album_matched(self, album):
         for item in self.albummodel:

@@ -17,15 +17,46 @@
 
 from gettext import gettext as _
 from gi.repository.Gtk import (Label, Switch, ListBoxRow, Box, Orientation,
-                               ComboBox, CellRendererText, Frame, ListStore)
+                               ComboBox, CellRendererText, Frame, ListStore,
+                               Settings)
 from gi.repository.Pango import WrapMode
+
+from common.config import ConfigLoader
+config = ConfigLoader()
 
 class Configuration:
     def __init__(self, widgets, scrolledwindow, contentbox):
+        # Widgets for user interface
+        frame = Frame(label=_('User interface'))
+        contentbox.add(frame)
 
+        framebox = Box(orientation=Orientation.VERTICAL, spacing=5)
+        framebox.set_margin_top(2)
+        framebox.set_margin_left(5)
+        framebox.set_margin_right(5)
+        framebox.set_margin_bottom(5)
+        frame.add(framebox)
+
+        hbox = Box(orientation=Orientation.HORIZONTAL, spacing=5)
+        framebox.add(hbox)
+        lbl = Label(xalign=0)
+        lbl.set_markup('<small>' + _('Dark mode:') + '</small>')
+        lbl.set_line_wrap_mode(WrapMode.WORD)
+        lbl.set_line_wrap(True)
+        hbox.pack_start(lbl, True, True, 0)
+
+        switch = Switch()
+        switch.set_vexpand(False)
+        switch.connect('notify::active', self.on_darkmode_activate)
+
+        useroption = bool(int(config.config['Window']['dark_theme']))
+        switch.set_active(useroption)
+
+        hbox.pack_start(switch, False, False, 0)
 
         # Widgets for random mode
         frame = Frame(label=_('Drunk mode'))
+        frame.set_margin_top(10)
         contentbox.add(frame)
 
         framebox = Box(orientation=Orientation.VERTICAL, spacing=5)
@@ -36,7 +67,7 @@ class Configuration:
         frame.add(framebox)
 
         lbl = Label(xalign=0)
-        lbl.set_markup('<small><b>' + _('Automatic playback when playlist is empty and nothing queued. We choose music for you.') + '</b></small>')
+        #lbl.set_markup('<small><b>' + _('Automatic playback when playlist is empty and nothing queued. We choose music for you.') + '</b></small>')
         lbl.set_line_wrap_mode(WrapMode.WORD)
         lbl.set_line_wrap(True)
         framebox.add(lbl)
@@ -76,7 +107,7 @@ class Configuration:
         frame.add(framebox)
 
         lbl = Label(xalign=0)
-        lbl.set_markup('<small><b>' + _('Normalize loudness (avoids the common problem of having to manually adjust volume levels between tracks).') + '</b></small>')
+        #lbl.set_markup('<small><b>' + _('Normalize loudness (avoids the common problem of having to manually adjust volume levels between tracks).') + '</b></small>')
         lbl.set_line_wrap_mode(WrapMode.WORD)
         lbl.set_line_wrap(True)
         framebox.add(lbl)
@@ -106,8 +137,13 @@ class Configuration:
 
 
 
+    def on_darkmode_activate(self, widget, event):
+        state = widget.get_active()
 
+        # Choose a dark or light theme
+        settings = Settings.get_default()
+        settings.set_property('gtk-application-prefer-dark-theme', state)
 
-
-
+        # Save option
+        config.update_key('Window', 'dark_theme', str(int(state)))
 

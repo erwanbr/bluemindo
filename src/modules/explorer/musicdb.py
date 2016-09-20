@@ -183,6 +183,8 @@ class MusicDatabase:
                     track = mutagen_info['tracknumber'][0]
                     length = mutagen_info.info.length
                 except:
+                    idle_add(print, '[ERROR] mutagen was unable to read %s' %
+                                    song)
                     continue
 
                 try:    comment = mutagen_info['comment'][0]

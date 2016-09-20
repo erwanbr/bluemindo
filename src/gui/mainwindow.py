@@ -21,7 +21,7 @@ from gi.repository.GObject import threads_init
 from gi.repository.GdkPixbuf import Pixbuf
 from gi.repository.Gtk import (main as gtk_main, Window, IconSize, Image,
                                Button, Builder as gtk_builder, HeaderBar, Box,
-                               Orientation, StyleContext, AboutDialog)
+                               Orientation, StyleContext, AboutDialog, Settings)
 from gi.repository.Gio import ThemedIcon
 from os.path import join
 from os import getcwd
@@ -37,6 +37,11 @@ class MainWindow(object):
         threads_init()
 
         self.extensions = extensions
+
+        # Choose a dark or light theme
+        settings = Settings.get_default()
+        useroption = bool(int(config.config['Window']['dark_theme']))
+        settings.set_property('gtk-application-prefer-dark-theme', useroption)
 
         # Create the main Bluemindo window
         self.main_window = Window()

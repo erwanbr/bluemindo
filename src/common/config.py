@@ -88,8 +88,10 @@ class ConfigLoader(object):
             'Window':   {'y':               10,
                          'x':               10,
                          'height':          740,
-                         'width':           1100
+                         'width':           1100,
                          # Last saved position and size of the window.
+                         'dark_theme':      int(False)
+                         # True to enable GTK dark theme
                         }
         }
 

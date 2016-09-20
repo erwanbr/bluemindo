@@ -25,8 +25,8 @@ from common.functions import Functions
 
 functions = Functions()
 
-class ExtensionsLoader(object):	     
-    def __init__(self): 
+class ExtensionsLoader(object):
+    def __init__(self):
         # All available signals
         # If you think that we need another signal, please report a bug.
         # http://codingteam.net/project/bluemindo/bugs/add
@@ -45,6 +45,9 @@ class ExtensionsLoader(object):
 
             'OnBluemindoQuitted': list(),
             # When Bluemindo is exiting.
+
+            'OnFilterAlbumView': list(),
+            # When a filter is set on the album view.
 
             ##########
             # PLAYER #

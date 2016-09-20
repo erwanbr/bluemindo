@@ -19,7 +19,8 @@ from gettext import gettext as _
 from gi.repository.Gtk import (ToggleButton, Notebook, VButtonBox, Image,
                                IconSize, ScrolledWindow, VBox, Label, HBox,
                                STYLE_CLASS_SUGGESTED_ACTION, ButtonBoxStyle,
-                               Box, Orientation, ReliefStyle)
+                               Box, Orientation, ReliefStyle, Toolbar, ToolItem,
+                               Button)
 from gi.repository.Gio import ThemedIcon
 from gi.repository.Pango import EllipsizeMode
 from os.path import join
@@ -32,16 +33,19 @@ from models.album import Album
 from modules.explorer.configuration import Configuration
 
 class Filter:
-    def __init__(self, widgets, aview):
+    def __init__(self, widgets, aview, extensions):
         self.widgets = widgets
+        self.aview = aview
+        self.extensions = extensions
 
         self.functions = Functions()
         self.userconf = ConfigLoader()
 
+        self.max_album_session = None
+
         # GUI
         self.filter_box = self.widgets[1].get_object('box8')
         self.filter_nbook = Notebook()
-        self.filter_nbook.set_margin_bottom(2)
         self.filter_box.add(self.filter_nbook)
 
         self.filter_page_genre = VButtonBox(spacing=5)
@@ -83,7 +87,37 @@ class Filter:
 
         Configuration(widgets, config_wdw, notepad_config)
 
+        toolbar = Toolbar(expand=False)
+        titem = ToolItem()
+        ina = 'edit-delete-symbolic'
+        self.filter_btn = Button.new_from_icon_name(ina, IconSize.SMALL_TOOLBAR)
+        self.filter_btn.set_relief(ReliefStyle.NONE)
+        self.filter_btn.set_sensitive(False)
+        titem.add(self.filter_btn)
+        toolbar.insert(titem, 0)
+        titema = ToolItem()
+        self.filter_lbl = Label()
+        self.filter_lbl.set_xalign(0)
+        self.filter_lbl.set_margin_left(10)
+        titema.add(self.filter_lbl)
+        toolbar.insert(titema, 1)
+        self.filter_box.add(toolbar)
+
         self.filter_box.show_all()
+
+        self.extensions.connect('OnFilterAlbumView', self.filter_infos)
+
+    def filter_infos(self):
+        number = '<b>' + str(len(self.aview.albumview.get_model())) + '</b>'
+        self.filter_lbl.set_markup(_('{0} discs').format(number))
+
+        self.filter_btn.set_sensitive(False)
+
+        if self.max_album_session is None:
+            self.max_album_session = number
+        else:
+            if number < self.max_album_session:
+                self.filter_btn.set_sensitive(True)
 
 
     def launch(self, albums_tree, songs_tree, aview):
@@ -248,21 +282,25 @@ class Filter:
             i += 1
 
         self.aview.generate_filter_data(album_data)
+        self.extensions.load_event('OnFilterAlbumView')
 
     def on_filter_clicked(self, widget, filter_type, filter_value):
         if filter_type == 'g+':
             # Filter type: multiple genres
             if widget.get_active():
                 self.aview.add_filter_data(filter_value, 'genre')
+                self.extensions.load_event('OnFilterAlbumView')
 
                 if self.widgets_genre_todisable is not None:
                     self.widgets_genre_todisable.set_active(False)
             else:
                 self.aview.remove_filter_data('genre', filter_value)
+                self.extensions.load_event('OnFilterAlbumView')
         elif filter_type == 'g-':
             # Filter type: only one genre
             if widget.get_active():
                 self.aview.add_filter_data(filter_value, 'genre-onlyone')
+                self.extensions.load_event('OnFilterAlbumView')
 
                 self.widgets_genre_todisable = widget
                 for wdg in self.widgets_genre:
@@ -270,6 +308,7 @@ class Filter:
                         wdg.set_active(False)
             else:
                 self.aview.remove_filter_data('genre', filter_value)
+                self.extensions.load_event('OnFilterAlbumView')
         elif filter_type == 'y':
             # Filter type: years
             if widget.get_active():
@@ -285,5 +324,7 @@ class Filter:
                         wdg.set_active(False)
 
                 self.aview.add_filter_data(years, 'year')
+                self.extensions.load_event('OnFilterAlbumView')
             else:
                 self.aview.remove_filter_data('year', filter_value)
+                self.extensions.load_event('OnFilterAlbumView')

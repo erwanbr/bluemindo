@@ -71,17 +71,18 @@ class LastFm(WebServices):
         artists = xml.findall('artist')
 
         for artist in artists:
-            name = artist.find('name') 
+            name = artist.find('name')
             artists_list.append(name.text)
 
         return artists_list
 
     def get_artists_pictures(self, artists):
         """Get a picture for all artists."""
-        print ('[ARTIST_PICTURES] downloading %d artists' % len(artists))
-        for artist in artists:
-            self.get_artist_picture(artist)
-            sleep(2)
+        if len(artists) > 0:
+            print ('[ARTIST_PICTURES] downloading %d artists' % len(artists))
+            for artist in artists:
+                self.get_artist_picture(artist)
+                sleep(2)
 
     def get_artist_picture(self, artist_name):
         """Get a picture for an artist."""
@@ -121,10 +122,11 @@ class LastFm(WebServices):
 
     def get_albums_pictures(self, albums):
         """Get a picture for all albums."""
-        print ('[ALBUM_PICTURES] downloading %d albums' % len(albums))
-        for album in albums:
-            self.get_album_picture(album[0], album[1])
-            sleep(2)
+        if len(albums) > 0:
+            print ('[ALBUM_PICTURES] downloading %d albums' % len(albums))
+            for album in albums:
+                self.get_album_picture(album[0], album[1])
+                sleep(2)
 
     def get_album_picture(self, artist_name, album_name):
         """Get a picture for an album."""

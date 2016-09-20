@@ -66,7 +66,7 @@ class Explorer:
             # Connect to signals
             def repopulate(wdg):
                 self.extensions.load_event('OnAbortPlayback')
-                self.populate()
+                self.populate(True)
 
             self.widgets[0][3].connect('clicked', repopulate)
 
@@ -115,9 +115,13 @@ class Explorer:
             cover_px = Pixbuf.new_from_file(bluemindo)
             idle_add(img.set_from_pixbuf, cover_px)
 
+            if force_scan:
+                msg = _('Searching for albums.')
+            else:
+                msg = _('Checking for new albums.')
+
             idle_add(win.get_object('label').set_markup,
-                     '<span size="x-large"><b>' +
-                     _('Checking for new albums.') + '</b></span>')
+                     '<span size="x-large"><b>' + msg + '</b></span>')
 
             idle_add(self.widgets[0][2].set_sensitive, False)
             idle_add(self.widgets[0][3].set_sensitive, False)
@@ -129,9 +133,16 @@ class Explorer:
             idle_add(self.widgets[1].get_object('box1').add, box_content)
 
             lbl = win.get_object('label_info')
-            idle_add(lbl.set_text,
-                     _('Starting… Thanks for your patience as the dolphin ' +
-                       'is searching for new albums to put in order.'))
+
+            if force_scan:
+                idle_add(lbl.set_text,
+                         _('Starting… Thanks for your patience as the ' +
+                           'dolphin is searching for your albums.'))
+            else:
+                idle_add(lbl.set_text,
+                         _('Starting… Thanks for your patience as the ' +
+                           'dolphin is searching for new albums to put in ' +
+                           'order.'))
 
             # Update GUI
             box_content.show_all()
@@ -143,8 +154,14 @@ class Explorer:
                 return True
             timeout_add(50, pb_pulse)
 
-            # Do the scanning
-            output = musicdb.update_db([lbl, pb])
+            if force_scan:
+                # Do a complete scanning and create a new database
+                output = musicdb.scan(lbl, pb)
+            else:
+                # Do an update on an existing database (faster, at each startup)
+                #output = musicdb.update_db([lbl, pb])
+                output = False
+
             if output:
                 gtkbar = InfoBar()
                 gtkbar.set_message_type(MessageType.ERROR)
@@ -166,7 +183,7 @@ class Explorer:
                      '<span size="x-large"><b>' +
                      _('Constructing user interface.') + '</b></span>')
             idle_add(lbl.set_text,
-                     _('Please wait just a few seconds to ' +
+                     _('Please wait just a few seconds while we ' +
                        'create the user interface…'))
 
             def wait():

@@ -75,8 +75,6 @@ class ConfigLoader(object):
         default_configuration = {
             'Explorer': {'folder':          '',
                          # Set folder to your music directory.
-                         'scan_at_startup': int(False)
-                         # True if you want to check for new songs at launch.
                         },
             'Playlist': {'repeat':          int(True),
                          # True to enable repeat mode.

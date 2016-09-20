@@ -107,7 +107,8 @@ class MusicDatabase:
             idle_add(wdg[0].set_text, _('Found %d songs.' % len(song_files)))
             idle_add(wdg[1].set_fraction, 0)
 
-        process_output = process_songs_tags(self, song_files)
+        process_output = self.process_songs_tags(song_files, [wdg[0], wdg[1],
+                                                              len(song_files)])
         songs = process_output[0]
         songs_filename = process_output[1][0]
         songs_artists = process_output[1][1]
@@ -164,7 +165,7 @@ class MusicDatabase:
         sqlite.close()
 
 
-    def process_songs_tags(self, song_files):
+    def process_songs_tags(self, song_files, wdgdata=None):
         songs = []
         songs_filename = []
         songs_artists = []
@@ -174,7 +175,7 @@ class MusicDatabase:
         for song in song_files:
             id_song += 1
 
-            mutagen_info = mutagen_file(song)
+            mutagen_info = mutagen_file(song, None, True)
             if mutagen_info is not None:
                 try:
                     title = mutagen_info['title'][0]
@@ -202,6 +203,12 @@ class MusicDatabase:
 
                 songs.append((title, artist, album, comment, genre,
                               year, track, length, song))
+
+                if wdgdata is not None and id_song % 5:
+                    idle_add(wdgdata[1].set_fraction,
+                                        float(id_song) / float(wdgdata[2]))
+                    idle_add(wdgdata[0].set_text,
+                                        _('Added %d songs.' % id_song))
 
                 ok_song += 1
             else:

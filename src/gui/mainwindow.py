@@ -120,26 +120,15 @@ class MainWindow(object):
             dialog.set_transient_for(self.main_window)
 
             dialog.set_artists(['Thomas Julien <terr1enrun@gmail.com>'])
-            dialog.set_authors(['Erwan Briand <erwan@codingteam.net>',
-                                'Vincent Berset <msieurhappy@gmail.com>',
-                                'Thibaut Girka <thibaut.girka@gmail.com>',
-                                'Ľubomír Remák <lubomirr88@gmail.com>',
-                                'Anaël Verrier <elghinn@free.fr>'])
-            dialog.set_translator_credits(
-                            'Bruno Conde <blconde@gmail.com>\n' +
-                            'Niklas Grahn <terra.unknown@yahoo.com>\n' +
-                            'Ľubomír Remák <lubomirr88@gmail.com>\n' +
-                            'Salvatore Tomarchio <tommyx_x@yahoo.it>\n' +
-                            'Shang Yuanchun <05281253@bjtu.edu.cn>'
-                        )
+            dialog.set_authors(['Erwan Briand <erwan@codingteam.net>'])
+            dialog.set_translator_credits()
 
-            dialog.set_copyright('Copyright © 2007-2016 Erwan Briand ' +
+            dialog.set_copyright('Copyright © 2007-2017 Erwan Briand ' +
                                  '<erwan@codingteam.net>')
 
             dialog.set_comments(_('Ergonomic and modern music player ' +
                                   'designed for audiophiles.'))
 
-            dialog.set_license('GNU General Public License (v3)')
             dialog.set_license_type(10)
 
             dialog.set_program_name('Bluemindo')
@@ -150,7 +139,11 @@ class MainWindow(object):
                           'image', 'logo_head_big.png'), 60, 60, True)
             dialog.set_logo(pxbf)
 
-            dialog.show_all()
+            def on_response(self, response, dialog):
+                dialog.destroy()
+            dialog.connect('response', on_response, dialog)
+
+            dialog.run()
 
         about_button.connect('clicked', show_dialog)
 

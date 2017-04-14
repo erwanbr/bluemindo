@@ -67,7 +67,7 @@ class Configuration:
         frame.add(framebox)
 
         lbl = Label(xalign=0)
-        #lbl.set_markup('<small><b>' + _('Automatic playback when playlist is empty and nothing queued. We choose music for you.') + '</b></small>')
+        lbl.set_markup('<small><b>' + _('Automatic playback when playlist is empty and nothing queued. We choose music for you.') + '</b></small>')
         lbl.set_line_wrap_mode(WrapMode.WORD)
         lbl.set_line_wrap(True)
         framebox.add(lbl)
@@ -82,6 +82,10 @@ class Configuration:
 
         switch = Switch()
         switch.set_vexpand(False)
+
+        useroption = bool(int(config.config['Player']['drunk_mode']))
+        switch.set_active(useroption)
+
         hbox.pack_start(switch, False, False, 0)
 
         mode_store = ListStore(str, str)
@@ -93,6 +97,9 @@ class Configuration:
         mode_combo.pack_start(renderer_text, True)
         mode_combo.add_attribute(renderer_text, 'text', 1)
         framebox.add(mode_combo)
+
+        useroption = config.config['Player']['drunk_mode_type']
+        #mode_combo.set_active(mode_store[useroption].get_path()[0])
 
         # Widgets for replaygain
         frame = Frame(label=_('ReplayGain'))
@@ -107,7 +114,7 @@ class Configuration:
         frame.add(framebox)
 
         lbl = Label(xalign=0)
-        #lbl.set_markup('<small><b>' + _('Normalize loudness (avoids the common problem of having to manually adjust volume levels between tracks).') + '</b></small>')
+        lbl.set_markup('<small><b>' + _('Normalize loudness (avoids the common problem of having to manually adjust volume levels between tracks).') + '</b></small>')
         lbl.set_line_wrap_mode(WrapMode.WORD)
         lbl.set_line_wrap(True)
         framebox.add(lbl)

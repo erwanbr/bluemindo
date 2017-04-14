@@ -78,10 +78,17 @@ class ConfigLoader(object):
                         },
             'Playlist': {'repeat':          int(True),
                          # True to enable repeat mode.
-                         'shuffle':         int(True),
+                         'shuffle':         int(True)
                          # True to enable shuffle mode when playlist is empty.
-                         'shuffle_mode':    'random'
-                         # Available shuffle modes are: random and similar.
+                        },
+            'Player':   {'drunk_mode':      int(True),
+                         # True to enable the drunk mode.
+                         'drunk_mode_type': 'random',
+                         # Available drunk modes are: random and similar.
+                         'replaygain':      int(True),
+                         # True to enable ReplayGain.
+                         'replaygain_mode': 'auto'
+                         # Available ReplayGain modes are: auto, album, track.
                         },
             'Window':   {'y':               10,
                          'x':               10,

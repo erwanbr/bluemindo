@@ -48,10 +48,10 @@ class Playlist:
         self.config = {}
         rpt = self.userconf.config['Playlist']['repeat']
         self.config['repeat'] = bool(int(rpt))
-        shf = self.userconf.config['Playlist']['shuffle']
-        self.config['shuffle'] = bool(int(shf))
-        shm = self.userconf.config['Playlist']['shuffle_mode']
-        self.config['shuffle_mode'] = shm
+        shf = self.userconf.config['Player']['drunk_mode']
+        self.config['drunk'] = bool(int(shf))
+        shm = self.userconf.config['Player']['drunk_mode_type']
+        self.config['drunk_mode'] = shm
 
         self.lastfm = LastFm()
         self.playlists_mgmnt = Playlists()
@@ -111,8 +111,9 @@ class Playlist:
             self.repeat_btn.connect('clicked', self.toggle, 'repeat')
 
             self.shuffle_btn = self.widgets.get_object('tool-shuffle')
-            if self.config['shuffle']:
-                self.shuffle_btn.set_active(True)
+            # TODO: not a push button anymore
+            #if self.config['shuffle']:
+            #    self.shuffle_btn.set_active(True)
             self.shuffle_btn.connect('clicked', self.toggle, 'shuffle')
 
             def clean_wdg(widget):
@@ -241,14 +242,6 @@ class Playlist:
             self.config['repeat'] = True
             self.repeat_btn.set_active(True)
             self.userconf.update_key('Playlist', 'repeat', str(int(True)))
-        elif action == 'shuffle' and self.config['shuffle']:
-            self.config['shuffle'] = False
-            self.shuffle_btn.set_active(False)
-            self.userconf.update_key('Playlist', 'shuffle', str(int(False)))
-        elif action == 'shuffle' and not self.config['shuffle']:
-            self.config['shuffle'] = True
-            self.shuffle_btn.set_active(True)
-            self.userconf.update_key('Playlist', 'shuffle', str(int(True)))
 
     def row_activated(self, widget, path, column):
         item_iter = self.liststore.get_iter(path)
@@ -537,15 +530,15 @@ class Playlist:
 
         if len(self.playlist_content) == 0:
             # Playlist is empty.
-            if not self.config['shuffle']:
-                # Shuffle disabled: abort playback.
+            if not self.config['drunk']:
+                # Drunk mode disabled: abort playback.
                 self.extensions.load_event('OnAbortPlayback')
             else:
-                # Shuffle enabled.
-                if self.config['shuffle_mode'] == 'random':
-                    # Random mode: seek for shuffle song.
+                # Drunk mode enabled.
+                if self.config['drunk_mode'] == 'random':
+                    # Random mode: seek for a random song.
                     self.extensions.load_event('AskShuffleSong')
-                elif self.config['shuffle_mode'] == 'similar':
+                elif self.config['drunk_mode'] == 'similar':
                     # Similar mode: seek for a similar song.
                     if len(self.similar_artists) == 0:
                         # No similar song founded: seek for any one.
@@ -582,7 +575,7 @@ class Playlist:
 
     def song_started(self, song):
         # First, try to download a few similar artists names
-        if self.config['shuffle_mode'] == 'similar':
+        if self.config['drunk_mode'] == 'similar':
             def download_similars():
                 threads_enter()
                 art = self.lastfm.get_similar_artists(song.artist)

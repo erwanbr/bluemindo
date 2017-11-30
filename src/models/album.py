@@ -59,6 +59,8 @@ class Album:
                                     filename=sng[8]
                               ))
 
+        self.year = sng[5]
+
     def __get_statistics(self):
         if self.__is_loaded:
             sql = SQLite()

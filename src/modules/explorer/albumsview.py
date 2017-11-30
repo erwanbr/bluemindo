@@ -45,7 +45,7 @@ class AlbumsView:
 
         # Create the IconView
         self.albumview = self.widgets[1].get_object('albumview')
-        self.albummodel = ListStore(Pixbuf, str, str, str, int, str, str)
+        self.albummodel = ListStore(Pixbuf, str, str, str, int, str, str, str)
 
         self.albumview.set_pixbuf_column(0)
         self.albumview.set_markup_column(1)
@@ -166,7 +166,8 @@ class AlbumsView:
                                         '</b>\n<span foreground="grey">' +
                                         self.functions.view_encode(artist) +
                                         '</span>',
-                                        artist, album, album_id, '', ''])
+                                        artist, album, album_id, '', '',
+                                        self.albums[album_id].year])
 
             album_id += 1
 

@@ -17,9 +17,11 @@
 
 from gettext import gettext as _
 from gi.repository.Gtk import (ListStore, EntryCompletion, CellRendererPixbuf,
-                               CellRendererText, Builder as gtk_builder)
+                               CellRendererText, Builder as gtk_builder,
+                               Popover, SortType)
 from gi.repository.GdkPixbuf import Pixbuf
 from gi.repository.GLib import Error as GLIBError
+from gi.repository.Pango import EllipsizeMode
 from threading import Thread
 from os.path import join, isfile, exists
 
@@ -108,6 +110,59 @@ class Search:
         searchentry = self.widgets[1].get_object('searchentry')
         searchentry.set_completion(ecomplet)
         searchentry.grab_focus()
+
+        # Sort button/popover window
+        sortbutton = self.widgets[1].get_object('sortbutton')
+
+        gtkpla = join(self.functions.datadir, 'glade', 'sortingpopover.ui')
+        sortwin = gtk_builder()
+        sortwin.add_from_file(gtkpla)
+        hbox = sortwin.get_object('box-sorting')
+
+        sortwin.get_object('label1').set_text(_('Order by:'))
+        sortwin.get_object('label1').set_xalign(0)
+
+        items = ListStore(int, str)
+        items.append([0, _('Artists')])
+        items.append([1, _('Albums')])
+        items.append([2, _('Year')])
+
+        combobox = sortwin.get_object('combo1')
+        combobox.set_model(items)
+        renderer_text = CellRendererText()
+        renderer_text.props.ellipsize = EllipsizeMode.END
+        combobox.pack_start(renderer_text, True)
+        combobox.set_entry_text_column(1)
+        combobox.add_attribute(renderer_text, 'text', 1)
+
+        def on_combo_changed(widget):
+            item_id = widget.get_model()[widget.get_active_iter()][0]
+
+            albummodel = self.albumview.get_model().get_model()
+
+            if item_id == 0:
+                # Order by artists (by default)
+                albummodel.set_sort_column_id(2, SortType.ASCENDING)
+            elif item_id == 1:
+                # Order by albums
+                albummodel.set_sort_column_id(3, SortType.ASCENDING)
+            else:
+                # Order by years
+                albummodel.set_sort_column_id(7, SortType.ASCENDING)
+
+            sorting_pop.hide()
+
+        combobox.set_active(0)
+        combobox.connect('changed', on_combo_changed)
+
+        sorting_pop = Popover.new(sortbutton)
+        sorting_pop.set_size_request(200, 50)
+        sorting_pop.add(hbox)
+
+        def show_sortwindow(widget):
+            sorting_pop.show_all()
+
+        sortbutton.connect('clicked', show_sortwindow)
 
         def do_filter(widget):
             self.albumfilter.refilter()

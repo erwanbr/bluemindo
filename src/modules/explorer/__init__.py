@@ -150,8 +150,9 @@ class Explorer:
 
             pb = win.get_object('progressbar')
             def pb_pulse():
-                pb.pulse()
-                return True
+                if not force_scan:
+                    pb.pulse()
+                    return True
             timeout_add(50, pb_pulse)
 
             if force_scan:
@@ -159,7 +160,7 @@ class Explorer:
                 output = musicdb.scan(lbl, pb)
             else:
                 # Do an update on an existing database (faster, at each startup)
-                #output = musicdb.update_db([lbl, pb])
+                output = musicdb.update_db([lbl, pb])
                 output = False
 
             if output:
@@ -190,7 +191,7 @@ class Explorer:
                 for i in range(5):
                     sleep(0.2)
                     while gtk_events_pending():
-                        gtk_main_iteration(False)
+                        gtk_main_iteration()
             wait()
 
             # Show original GUI

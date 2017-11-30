@@ -52,7 +52,8 @@ class AlbumsView:
 
         self.albumview.set_column_spacing(0)
         self.albumview.set_spacing(0)
-        self.albumview.set_item_width(100)
+        self.albumview.set_item_width(120)
+        self.albumview.set_item_padding(10)
         self.albumview.set_property('activate-on-single-click', False)
 
         self.albumview.set_hexpand(True)

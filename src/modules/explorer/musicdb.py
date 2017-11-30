@@ -16,7 +16,7 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 from gettext import gettext as _
-from gi.repository.GObject import idle_add
+from gi.repository.GObject import idle_add, timeout_add
 from re import compile as re_compile
 from os.path import join
 from os import walk
@@ -76,9 +76,11 @@ class MusicDatabase:
                                 songs_data[0])
 
         for sng in songs_to_del:
-            idle_add(print, '[UPDATE] Added %d new songs.' % len(songs_to_add))
             sqlite.execute('delete from songs where filename=:val',
                            {'val': sng})
+
+        if len(songs_to_del) > 0:
+            idle_add(print, '[UPDATE] Deleted %d songs.' % len(songs_to_del))
 
         # The job is ended o/
         sqlite.close()
@@ -117,6 +119,11 @@ class MusicDatabase:
         ok_song = process_output[1][4]
 
         if wdg is not None:
+            def pb_pulse():
+                idle_add(wdg[1].pulse)
+                return True
+            timeout_add(50, pb_pulse)
+
             idle_add(wdg[0].set_text,
                      _('Metadata retrieved for %d songs. Updating database…' %
                      len(songs)))

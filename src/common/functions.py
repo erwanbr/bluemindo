@@ -21,6 +21,7 @@ from hashlib import md5 as md5_new
 from os.path import join, isfile, isdir, exists
 from os import remove
 from gi.repository.GLib import markup_escape_text
+from gettext import gettext as _
 
 from common.config import ConfigLoader
 
@@ -53,7 +54,7 @@ class Functions(object):
         md5 = md5_new()
         md5.update(str1.encode('utf-8'))
         md5.update(str2.encode('utf-8'))
-        
+
         return str(md5.hexdigest())
 
     def view_encode(self, string, limit=25):
@@ -69,19 +70,37 @@ class Functions(object):
 
         return _str
 
-    def human_length(self, length):
+    def human_length(self, length, modern=False):
         """Return the length in a human-readable way"""
-        lg0 = int(length / 60)
-        lg1 = int(length % 60)
+        if modern:
+            days = length // 86400
+            hours = length // 3600 % 24
+            minutes = length // 60 % 60
+            seconds = length % 60
 
-        if lg0 >= 0 and lg0 < 10:
-            lg0 = '0' + str(lg0)
+            txt = ''
+            if days > 0:
+                txt += _('%dj ' % int(days))
+            if hours > 0:
+                txt += _('%dh ' % int(hours))
+            if minutes > 0:
+                txt += _('%dm ' % int(minutes))
+            if seconds > 0:
+                txt += _('%ds ' % int(seconds))
 
-        if lg1 >= 0 and lg1 < 10:
-            lg1 = '0' + str(lg1)
+            return txt
+        else:
+            lg0 = int(length / 60)
+            lg1 = int(length % 60)
 
-        lg = str(lg0) + ':' + str(lg1)
-        return lg
+            if lg0 >= 0 and lg0 < 10:
+                lg0 = '0' + str(lg0)
+
+            if lg1 >= 0 and lg1 < 10:
+                lg1 = '0' + str(lg1)
+
+            lg = str(lg0) + ':' + str(lg1)
+            return lg
 
     def clear_html(self, text, only_bold=False):
         """Return the text without html"""

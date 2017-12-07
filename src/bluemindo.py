@@ -46,6 +46,9 @@ from sys import argv
 from os import remove
 from os.path import join
 
+from gi.repository.GLib import set_prgname
+set_prgname('Bluemindo')
+
 from common.config import ConfigLoader
 from common.functions import Functions
 config = ConfigLoader()
@@ -155,7 +158,7 @@ class Bluemindo(object):
 
             pid_filename = join(config.datadir, 'pid')
             if isfile(pid_filename):
-                # Get PID connected with the existing socket 
+                # Get PID connected with the existing socket
                 pid_filename = join(config.datadir, 'pid')
                 pid_file = open(pid_filename, 'r')
                 pid_stored = pid_file.read()

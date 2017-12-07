@@ -63,6 +63,7 @@ class MainWindow(object):
         icon_file = join(functions.datadir, 'image', 'logo_head_small.png')
         pixbuf = Pixbuf.new_from_file(icon_file)
         self.main_window.set_icon(pixbuf)
+        self.main_window.set_default_icon_list([pixbuf])
 
         # Add the about button
         about_button = Button(relief=2)

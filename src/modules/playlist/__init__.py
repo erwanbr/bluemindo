@@ -63,6 +63,9 @@ class Playlist:
         self.user_playlists = {}
         self.last_user_playlist = None
 
+        self.playlist_length = 0
+        self.playlist_info = ''
+
         self.similar_artists = []
         self.is_in_similar_thread = False
 
@@ -104,6 +107,27 @@ class Playlist:
             column_text = TreeViewColumn('3', renderer_text, markup=2)
             column_text.set_fixed_width(36)
             self.playlist_tree.append_column(column_text)
+
+            def row_modified(model, path, _iter=None):
+                total = len(model)
+
+                length = 0
+                for item in model:
+                    element = self.playlist_content[item[4]]
+
+                    try:
+                        length += element.length
+                    except AttributeError:
+                        for sng in element.tracks:
+                            length += sng.length
+
+                self.playlist_length = length
+                time = self.functions.human_length(length, True)
+
+                self.playlist_info = _('%d items (%s)' % (total, time))
+                self.update_combobox_text()
+
+            self.liststore.connect('row-deleted', row_modified)
 
             self.repeat_btn = self.widgets.get_object('tool-repeat')
             if self.config['repeat']:
@@ -154,7 +178,7 @@ class Playlist:
             renderer_text.props.ellipsize = EllipsizeMode.END
             self.combobox.pack_start(renderer_text, True)
             self.combobox.set_entry_text_column(1)
-            self.combobox.add_attribute(renderer_text, 'text', 1)
+            self.combobox.add_attribute(renderer_text, 'markup', 1)
 
             self.combolist.append([0, _('Current')])
             self.combolist.append([1, _('Top 50 songs')])
@@ -402,6 +426,34 @@ class Playlist:
 
         self.playlists_mgmnt.write_playlist(user_plist, plist_content)
 
+    def update_combobox_text(self):
+        item = self.combolist[self.combobox.get_active_iter()]
+        plist_infos = item[1].split('\n')
+        plist_name = plist_infos[0]
+
+        if self.playlist_length > 0:
+            item[1] = (plist_name + '\n<small><i>' +
+                       self.playlist_info + '</i></small>')
+        else:
+            item[1] = plist_name
+
+    def on_new_item_in_playlist(self, data, kind='song'):
+        total = len(self.liststore)
+        length = 0
+
+        if kind == 'song':
+            length += data.length
+        else:
+            length = 0
+            for item in data.tracks:
+                length += item.length
+
+        self.playlist_length += length
+        time = self.functions.human_length(self.playlist_length, True)
+
+        self.playlist_info = _('%d items (%s)' % (total, time))
+        self.update_combobox_text()
+
     def on_new_song_queued(self, song_info):
         title = song_info.title
         artist = song_info.artist
@@ -420,6 +472,7 @@ class Playlist:
         self.playlist_identifier += 1
 
         # Update GUI
+        self.on_new_item_in_playlist(song_info, 'song')
         self.clean_btn.set_sensitive(True)
         self.tool_save.set_sensitive(True)
 
@@ -439,6 +492,7 @@ class Playlist:
         self.playlist_identifier += 1
 
         # Update GUI
+        self.on_new_item_in_playlist(album_info, 'album')
         self.clean_btn.set_sensitive(True)
         self.tool_save.set_sensitive(True)
 

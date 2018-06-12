@@ -258,6 +258,30 @@ class MusicDatabase:
         if answer > 0:
             return True
 
+    def song_exists(self, song_artist, song_title):
+        sqlite = SQLite()
+        cursor = sqlite.execute('select count(*) from songs where ' +
+                                'artist=:artist and title=:title',
+                                {'artist': song_artist,
+                                 'title':  song_title})
+        songs = cursor.fetchall()
+        sqlite.close()
+
+        answer = songs[0][0]
+        if answer > 0:
+            return True
+
+    def load_from_artist_and_title(self, artist_name, song_title):
+        sqlite = SQLite()
+        cursor = sqlite.execute('select filename from songs where ' +
+                                'artist=:val1 and title=:val2 ' +
+                                'order by album, title',
+                               {'val1': artist_name, 'val2': song_title})
+        songs = cursor.fetchall()
+        sqlite.close()
+
+        return songs
+
     def load_from_artist(self, artist_name):
         sqlite = SQLite()
         cursor = sqlite.execute('select * from songs where artist=:val ' +

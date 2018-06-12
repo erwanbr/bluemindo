@@ -59,6 +59,27 @@ class LastFm(WebServices):
         self.api_key = b64decode(self.config.lastfm_key)
         self.api_url = 'http://ws.audioscrobbler.com/2.0/'
 
+    def get_similar_songs(self, song_artist, song_title):
+        """Get a lit of similar songs."""
+        url = (self.api_url +
+               '?method=track.getsimilar&artist={0}&track={1}&api_key={2}'.format(
+                   quote(str(song_artist)),
+                   quote(str(song_title)),
+                   quote(self.api_key)))
+
+        songs_list = []
+
+        tree = self.get_xml(url)
+        xml = tree.find('similartracks')
+        songs = xml.findall('track')
+
+        for song in songs:
+            name = song.find('name')
+            artist = song.find('artist').find('name')
+            songs_list.append([artist.text, name.text])
+
+        return songs_list
+
     def get_similar_artists(self, artist_name):
         """Get a list of similar artists."""
         url = (self.api_url + '?method=artist.getsimilar&artist=%s&api_key=%s' %

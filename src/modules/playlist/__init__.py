@@ -56,6 +56,7 @@ class Playlist:
         self.lastfm = LastFm()
         self.playlists_mgmnt = Playlists()
 
+        self.recent_songs = []
         self.playlist_content = {}
         self.playlist_identifier = 0
         self.playlist_current = None
@@ -594,6 +595,24 @@ class Playlist:
                     self.extensions.load_event('AskShuffleSong')
                 elif self.config['drunk_mode'] == 'similar':
                     # Similar mode: seek for a similar song.
+                    if len(self.similar_songs) > 0:
+                        index = randrange(len(self.similar_songs))
+                        song = self.similar_songs[index]
+
+                        mdb = MusicDatabase(None)
+                        songs_list = mdb.load_from_artist_and_title(song[0],
+                                                                    song[1])
+
+                        if len(songs_list) > 0:
+                            index = randrange(len(songs_list))
+                            song = songs_list[index]
+
+                            sng = Song(filename=song[0])
+                            print ('[SIMILAR] Playing the song ' + sng.title)
+                            self.extensions.load_event('OnPlayNewSong', sng)
+                            return
+
+                    # No similar song, seek for a song from a similar artist
                     if len(self.similar_artists) == 0:
                         # No similar song founded: seek for any one.
                         self.extensions.load_event('AskShuffleSong')
@@ -628,18 +647,34 @@ class Playlist:
 
 
     def song_started(self, song):
-        # First, try to download a few similar artists names
+        self.recent_songs.append((song.artist, song.title))
+        if len(self.recent_songs) > 50:
+            self.recent_songs.pop(0)
+
+        # First, try to download a few similar songs or artists
         if self.config['drunk_mode'] == 'similar':
             def download_similars():
                 threads_enter()
-                art = self.lastfm.get_similar_artists(song.artist)
-
-                self.similar_artists = []
                 mdb = MusicDatabase(None)
 
-                for artist in art:
-                    if mdb.artist_exists(artist):
-                        self.similar_artists.append(artist)
+                # First, check if there is a similar song
+                sng = self.lastfm.get_similar_songs(song.artist, song.title)
+
+                self.similar_songs = []
+                for track in sng:
+                    if (mdb.song_exists(track[0], track[1]) and
+                        (track[0], track[1]) not in self.recent_songs):
+                        self.similar_songs.append((track[0], track[1]))
+
+                if len(self.similar_songs) == 0:
+                    # If we haven't found anything, we search for an artist
+                    art = self.lastfm.get_similar_artists(song.artist)
+
+                    self.similar_artists = []
+
+                    for artist in art:
+                        if mdb.artist_exists(artist):
+                            self.similar_artists.append(artist)
 
                 self.is_in_similar_thread = False
                 threads_leave()

@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 
 # Bluemindo: Ergonomic and modern music player designed for audiophiles.
-# Copyright (C) 2007-2016  Erwan Briand
+# Copyright (C) 2007-2019  Erwan Briand
 
 # This program is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by

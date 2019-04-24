@@ -213,6 +213,8 @@ class Player:
                 if sng.track == self.current_song.track:
                    item_in_album = a
 
+            print (item_in_album, album_items)
+
             if item_in_album < album_items:
                 self.on_play_new_song(self.current_album.tracks[item_in_album + 1])
             else:

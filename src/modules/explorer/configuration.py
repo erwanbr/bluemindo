@@ -18,7 +18,7 @@
 from gettext import gettext as _
 from gi.repository.Gtk import (Label, Switch, ListBoxRow, Box, Orientation,
                                ComboBox, CellRendererText, Frame, ListStore,
-                               Settings)
+                               Settings, Popover, ScrolledWindow, ShadowType)
 from gi.repository.Pango import WrapMode
 
 from common.config import ConfigLoader
@@ -26,8 +26,27 @@ config = ConfigLoader()
 
 class Configuration:
     def __init__(self, widgets, scrolledwindow, contentbox):
+        self.config_button = widgets[0][12]
+        self.config_button.connect('clicked', self.on_open_config)
+
+    def on_open_config(self, widget):
+        popup = Popover.new(self.config_button)
+        popup.set_size_request(400, 350)
+        contentbox = Box.new(Orientation.VERTICAL, 5)
+        config_wdw = ScrolledWindow(expand=False)
+        config_wdw.add(contentbox)
+        config_wdw.set_size_request(380, -1)
+        config_wdw.set_hexpand(False)
+        config_wdw.set_vexpand(True)
+        config_wdw.set_property('margin_start', 10)
+        config_wdw.set_property('margin_end', 10)
+
+        popup.add(config_wdw)
+
         # Widgets for user interface
-        frame = Frame(label=_('User interface'))
+        frame = Frame(label='')
+        frame.get_label_widget().set_markup('<b>' + _('User interface') + '</b>')
+        frame.set_shadow_type(ShadowType.NONE)
         contentbox.add(frame)
 
         framebox = Box(orientation=Orientation.VERTICAL, spacing=5)
@@ -55,7 +74,9 @@ class Configuration:
         hbox.pack_start(switch, False, False, 0)
 
         # Widgets for random mode
-        frame = Frame(label=_('Drunk mode'))
+        frame = Frame(label='')
+        frame.get_label_widget().set_markup('<b>' + _('Drunk mode') + '</b>')
+        frame.set_shadow_type(ShadowType.NONE)
         frame.set_margin_top(10)
         contentbox.add(frame)
 
@@ -67,7 +88,7 @@ class Configuration:
         frame.add(framebox)
 
         lbl = Label(xalign=0)
-        lbl.set_markup('<small><b>' + _('Automatic playback when playlist is empty and nothing queued. We choose music for you.') + '</b></small>')
+        lbl.set_markup('<small>' + _('Automatic playback when playlist is empty and nothing queued. We choose music for you.') + '</small>')
         lbl.set_line_wrap_mode(WrapMode.WORD)
         lbl.set_line_wrap(True)
         framebox.add(lbl)
@@ -75,13 +96,14 @@ class Configuration:
         hbox = Box(orientation=Orientation.HORIZONTAL, spacing=5)
         framebox.add(hbox)
         lbl = Label(xalign=0)
-        lbl.set_markup('<small>' + _('Mode:') + '</small>')
+        lbl.set_markup('<small>' + _('Activate:') + '</small>')
         lbl.set_line_wrap_mode(WrapMode.WORD)
         lbl.set_line_wrap(True)
         hbox.pack_start(lbl, True, True, 0)
 
         switch = Switch()
         switch.set_vexpand(False)
+        switch.connect('notify::active', self.on_switch, 'Player', 'drunk_mode')
 
         useroption = bool(int(config.config['Player']['drunk_mode']))
         switch.set_active(useroption)
@@ -99,10 +121,17 @@ class Configuration:
         framebox.add(mode_combo)
 
         useroption = config.config['Player']['drunk_mode_type']
-        #mode_combo.set_active(mode_store[useroption].get_path()[0])
+        if useroption == 'similar':
+            mode_combo.set_active(0)
+        else:
+            mode_combo.set_active(1)
+
+        mode_combo.connect('changed', self.on_combo, 'Player', 'drunk_mode_type')
 
         # Widgets for replaygain
-        frame = Frame(label=_('ReplayGain'))
+        frame = Frame(label='')
+        frame.get_label_widget().set_markup('<b>' + _('ReplayGain') + '</b>')
+        frame.set_shadow_type(ShadowType.NONE)
         frame.set_margin_top(10)
         contentbox.add(frame)
 
@@ -114,7 +143,7 @@ class Configuration:
         frame.add(framebox)
 
         lbl = Label(xalign=0)
-        lbl.set_markup('<small><b>' + _('Normalize loudness (avoids the common problem of having to manually adjust volume levels between tracks).') + '</b></small>')
+        lbl.set_markup('<small>' + _('Normalize loudness (avoids the common problem of having to manually adjust volume levels between tracks).') + '</small>')
         lbl.set_line_wrap_mode(WrapMode.WORD)
         lbl.set_line_wrap(True)
         framebox.add(lbl)
@@ -122,13 +151,18 @@ class Configuration:
         hbox = Box(orientation=Orientation.HORIZONTAL, spacing=5)
         framebox.add(hbox)
         lbl = Label(xalign=0)
-        lbl.set_markup('<small>' + _('Mode:') + '</small>')
+        lbl.set_markup('<small>' + _('Activate:') + '</small>')
         lbl.set_line_wrap_mode(WrapMode.WORD)
         lbl.set_line_wrap(True)
         hbox.pack_start(lbl, True, True, 0)
 
         switch = Switch()
         switch.set_vexpand(False)
+        switch.connect('notify::active', self.on_switch, 'Player', 'replaygain')
+
+        useroption = bool(int(config.config['Player']['replaygain']))
+        switch.set_active(useroption)
+
         hbox.pack_start(switch, False, False, 0)
 
         mode_store = ListStore(str, str)
@@ -142,6 +176,17 @@ class Configuration:
         mode_combo.add_attribute(renderer_text, 'text', 1)
         framebox.add(mode_combo)
 
+        useroption = config.config['Player']['replaygain_mode']
+        if useroption == 'auto':
+            mode_combo.set_active(0)
+        elif useroption == 'album':
+            mode_combo.set_active(1)
+        else:
+            mode_combo.set_active(2)
+
+        mode_combo.connect('changed', self.on_combo, 'Player', 'replaygain_mode')
+
+        popup.show_all()
 
 
     def on_darkmode_activate(self, widget, event):
@@ -154,3 +199,39 @@ class Configuration:
         # Save option
         config.update_key('Window', 'dark_theme', str(int(state)))
 
+
+    def on_switch(self, widget, event, group, key):
+        state = widget.get_active()
+
+        # Change key value
+        config.update_key(group, key, str(int(state)))
+
+
+    def on_combo(self, widget, group, key):
+        id_item = widget.get_active()
+        value = None
+
+        if group == 'Player' and key == 'drunk_mode_type':
+            if id_item == 0:
+                value = 'similar'
+            else:
+                value = 'random'
+        elif group == 'Player' and key == 'replaygain_mode':
+            if id_item == 0:
+                value = 'auto'
+            elif id_item == 1:
+                value = 'album'
+            else:
+                value = 'track'
+
+        if value is None:
+            try:
+                raise ValueError('['+group+'] '+key+': '+str(id_item))
+            except:
+                print ('Unknown configuration key. Aborting.')
+                raise
+
+            return
+
+        # Change key value
+        config.update_key(group, key, value)

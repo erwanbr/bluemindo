@@ -127,6 +127,9 @@ class LastFm(WebServices):
                 tree = self.get_xml(url)
 
                 artist = tree.find('artist')
+                if artist is None:
+                    return
+
                 images = artist.getiterator('image')
                 for img in images:
                     if img.attrib['size'] == 'large':

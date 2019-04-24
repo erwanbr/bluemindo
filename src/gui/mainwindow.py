@@ -68,14 +68,20 @@ class MainWindow(object):
         # Add the about button
         about_button = Button(relief=2)
         about_button.add(Image.new_from_gicon(ThemedIcon(
-                              name='help-about-symbolic'), IconSize.BUTTON))
+                         name='help-about-symbolic'), IconSize.BUTTON))
         box.pack_end(about_button)
 
         # Add the reload button
         refresh_button = Button(relief=2)
         refresh_button.add(Image.new_from_gicon(ThemedIcon(
-                              name='view-refresh-symbolic'), IconSize.BUTTON))
+                           name='view-refresh-symbolic'), IconSize.BUTTON))
         box.pack_end(refresh_button)
+
+        # Add the configuration button
+        config_button = Button(relief=2)
+        config_button.add(Image.new_from_gicon(ThemedIcon(
+                          name='preferences-system-symbolic'), IconSize.BUTTON))
+        box.pack_end(config_button)
 
         # Add PREVIOUS/STOP/PLAYPAUSE/NEXT buttons
         player_box = Box(orientation=Orientation.HORIZONTAL)
@@ -124,7 +130,7 @@ class MainWindow(object):
             dialog.set_authors(['Erwan Briand <erwan@codingteam.net>'])
             dialog.set_translator_credits()
 
-            dialog.set_copyright('Copyright © 2007-2017 Erwan Briand ' +
+            dialog.set_copyright('Copyright © 2007-2019 Erwan Briand ' +
                                  '<erwan@codingteam.net>')
 
             dialog.set_comments(_('Ergonomic and modern music player ' +
@@ -151,7 +157,8 @@ class MainWindow(object):
         # Start main handler
         headerbar_wdg = [box, None, about_button, refresh_button,
                          player_box, previous_b, stop_b, playpause_b, next_b,
-                         None, win.get_object('box1'), self.main_window]
+                         None, win.get_object('box1'), self.main_window,
+                         config_button]
         self.wdg = [headerbar_wdg, win]
 
     def start_thread(self):

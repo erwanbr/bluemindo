@@ -129,6 +129,7 @@ class Explorer:
             idle_add(self.widgets[0][6].set_sensitive, False)
             idle_add(self.widgets[0][7].set_sensitive, False)
             idle_add(self.widgets[0][8].set_sensitive, False)
+            idle_add(self.widgets[0][12].set_sensitive, False)
 
             idle_add(self.widgets[1].get_object('box1').add, box_content)
 
@@ -197,6 +198,7 @@ class Explorer:
             # Show original GUI
             idle_add(self.widgets[0][2].set_sensitive, True)
             idle_add(self.widgets[0][3].set_sensitive, True)
+            idle_add(self.widgets[0][12].set_sensitive, True)
             idle_add(box_content.hide)
             idle_add(self.widgets[1].get_object('box2').show_all)
             idle_add(self.create_view)

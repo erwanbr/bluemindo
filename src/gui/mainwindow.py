@@ -66,22 +66,27 @@ class MainWindow(object):
         self.main_window.set_default_icon_list([pixbuf])
 
         # Add the about button
-        about_button = Button(relief=2)
+        about_button = Button()
         about_button.add(Image.new_from_gicon(ThemedIcon(
                          name='help-about-symbolic'), IconSize.BUTTON))
         box.pack_end(about_button)
 
+        options_box = Box(orientation=Orientation.HORIZONTAL)
+        StyleContext.add_class(options_box.get_style_context(), 'linked')
+
         # Add the reload button
-        refresh_button = Button(relief=2)
+        refresh_button = Button()
         refresh_button.add(Image.new_from_gicon(ThemedIcon(
                            name='view-refresh-symbolic'), IconSize.BUTTON))
-        box.pack_end(refresh_button)
+        options_box.add(refresh_button)
 
         # Add the configuration button
-        config_button = Button(relief=2)
+        config_button = Button()
         config_button.add(Image.new_from_gicon(ThemedIcon(
                           name='preferences-system-symbolic'), IconSize.BUTTON))
-        box.pack_end(config_button)
+        options_box.add(config_button)
+
+        box.pack_end(options_box)
 
         # Add PREVIOUS/STOP/PLAYPAUSE/NEXT buttons
         player_box = Box(orientation=Orientation.HORIZONTAL)
@@ -130,7 +135,7 @@ class MainWindow(object):
             dialog.set_authors(['Erwan Briand <erwan@codingteam.net>'])
             dialog.set_translator_credits()
 
-            dialog.set_copyright('Copyright © 2007-2019 Erwan Briand ' +
+            dialog.set_copyright('Copyright © 2007-2020 Erwan Briand ' +
                                  '<erwan@codingteam.net>')
 
             dialog.set_comments(_('Ergonomic and modern music player ' +

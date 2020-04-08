@@ -35,7 +35,6 @@ else:
 locale_bindtextdomain('bluemindo', localedir)
 bindtextdomain('bluemindo', localedir)
 textdomain('bluemindo')
-bind_textdomain_codeset('bluemindo', 'UTF-8')
 
 from gi.repository.Gtk import (Dialog, Label, STOCK_CANCEL, STOCK_OK,
                                ResponseType)
@@ -60,7 +59,7 @@ class Bluemindo(object):
 
         if len(argv) > 1 and argv[1] in ('-h', '--help'):
             # Show the help
-            print(_("Bluemindo  Copyright (C) 2007-2016  Erwan Briand\n"
+            print(_("Bluemindo  Copyright (C) 2007-2020  Erwan Briand\n"
                     "This program comes with ABSOLUTELY NO WARRANTY.\n"
                     "This is free software, and you are welcome to\n"
                     "redistribute it under certain conditions.\n\n"

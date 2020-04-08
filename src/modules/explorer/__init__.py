@@ -34,6 +34,7 @@ from modules.explorer.musicdb import MusicDatabase
 from modules.explorer.albumsview import AlbumsView
 from modules.explorer.search import Search
 from modules.explorer.filter import Filter
+from modules.explorer.configuration import Configuration
 
 from common.functions import Functions
 from common.config import ConfigLoader
@@ -70,6 +71,12 @@ class Explorer:
 
             self.widgets[0][3].connect('clicked', repopulate)
 
+            #def open_config(wdg):
+            #    config = Configuration(self.widgets)
+            #    config.on_open_config()
+
+            #self.widgets[0][12].connect('clicked', open_config)
+            config = Configuration(self.widgets)
 
         self.extensions.connect('OnBluemindoStarted', launch_explorer)
         self.extensions.connect('AskShuffleSong', self.shuffle_song_asked)

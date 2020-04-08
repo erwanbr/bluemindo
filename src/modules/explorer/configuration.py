@@ -25,13 +25,13 @@ from common.config import ConfigLoader
 config = ConfigLoader()
 
 class Configuration:
-    def __init__(self, widgets, scrolledwindow, contentbox):
+    def __init__(self, widgets):
         self.config_button = widgets[0][12]
         self.config_button.connect('clicked', self.on_open_config)
 
-    def on_open_config(self, widget):
+    def on_open_config(self, wdg):
         popup = Popover.new(self.config_button)
-        popup.set_size_request(400, 350)
+        popup.set_size_request(400, 380)
         contentbox = Box.new(Orientation.VERTICAL, 5)
         config_wdw = ScrolledWindow(expand=False)
         config_wdw.add(contentbox)
@@ -45,6 +45,7 @@ class Configuration:
 
         # Widgets for user interface
         frame = Frame(label='')
+        frame.set_margin_top(10)
         frame.get_label_widget().set_markup('<b>' + _('User interface') + '</b>')
         frame.set_shadow_type(ShadowType.NONE)
         contentbox.add(frame)
@@ -103,7 +104,6 @@ class Configuration:
 
         switch = Switch()
         switch.set_vexpand(False)
-        switch.connect('notify::active', self.on_switch, 'Player', 'drunk_mode')
 
         useroption = bool(int(config.config['Player']['drunk_mode']))
         switch.set_active(useroption)
@@ -118,6 +118,7 @@ class Configuration:
         renderer_text = CellRendererText()
         mode_combo.pack_start(renderer_text, True)
         mode_combo.add_attribute(renderer_text, 'text', 1)
+        mode_combo.set_sensitive(useroption)
         framebox.add(mode_combo)
 
         useroption = config.config['Player']['drunk_mode_type']
@@ -127,6 +128,8 @@ class Configuration:
             mode_combo.set_active(1)
 
         mode_combo.connect('changed', self.on_combo, 'Player', 'drunk_mode_type')
+        switch.connect('notify::active', self.on_switch, 'Player', 'drunk_mode',
+                       mode_combo)
 
         # Widgets for replaygain
         frame = Frame(label='')
@@ -158,7 +161,6 @@ class Configuration:
 
         switch = Switch()
         switch.set_vexpand(False)
-        switch.connect('notify::active', self.on_switch, 'Player', 'replaygain')
 
         useroption = bool(int(config.config['Player']['replaygain']))
         switch.set_active(useroption)
@@ -174,6 +176,7 @@ class Configuration:
         renderer_text = CellRendererText()
         mode_combo.pack_start(renderer_text, True)
         mode_combo.add_attribute(renderer_text, 'text', 1)
+        mode_combo.set_sensitive(useroption)
         framebox.add(mode_combo)
 
         useroption = config.config['Player']['replaygain_mode']
@@ -185,6 +188,8 @@ class Configuration:
             mode_combo.set_active(2)
 
         mode_combo.connect('changed', self.on_combo, 'Player', 'replaygain_mode')
+        switch.connect('notify::active', self.on_switch, 'Player', 'replaygain',
+                       mode_combo)
 
         popup.show_all()
 
@@ -200,8 +205,13 @@ class Configuration:
         config.update_key('Window', 'dark_theme', str(int(state)))
 
 
-    def on_switch(self, widget, event, group, key):
+    def on_switch(self, widget, event, group, key, combo):
         state = widget.get_active()
+
+        if state:
+            combo.set_sensitive(True)
+        else:
+            combo.set_sensitive(False)
 
         # Change key value
         config.update_key(group, key, str(int(state)))

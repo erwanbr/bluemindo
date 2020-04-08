@@ -111,8 +111,8 @@ class Search:
         searchentry.set_completion(ecomplet)
         searchentry.grab_focus()
 
-        # Sort button/popover window
-        sortbutton = self.widgets[1].get_object('sortbutton')
+        # Sorting button
+        sortwidget = self.widgets[1].get_object('box7')
 
         gtkpla = join(self.functions.datadir, 'glade', 'sortingpopover.ui')
         sortwin = gtk_builder()
@@ -123,8 +123,8 @@ class Search:
         sortwin.get_object('label1').set_xalign(0)
 
         items = ListStore(int, str)
-        items.append([0, _('Artists')])
-        items.append([1, _('Albums')])
+        items.append([0, _('Artist')])
+        items.append([1, _('Album')])
         items.append([2, _('Year')])
 
         combobox = sortwin.get_object('combo1')
@@ -150,19 +150,13 @@ class Search:
                 # Order by years
                 albummodel.set_sort_column_id(7, SortType.ASCENDING)
 
-            sorting_pop.hide()
+            #sorting_pop.hide()
 
         combobox.set_active(0)
         combobox.connect('changed', on_combo_changed)
 
-        sorting_pop = Popover.new(sortbutton)
-        sorting_pop.set_size_request(200, 50)
-        sorting_pop.add(hbox)
-
-        def show_sortwindow(widget):
-            sorting_pop.show_all()
-
-        sortbutton.connect('clicked', show_sortwindow)
+        #hbox.set_size_request(500, -1) #220
+        sortwidget.add(hbox)
 
         def do_filter(widget):
             self.albumfilter.refilter()

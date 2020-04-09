@@ -67,7 +67,7 @@ class Filter:
             self.opened_popup[filterkind] = popup
 
             if filterkind == 'artist':
-                popup.set_size_request(300, 500)
+                popup.set_size_request(350, 500)
             else:
                 popup.set_size_request(250, 500)
 

@@ -96,16 +96,19 @@ class AlbumsView:
             # Apply filters
             fdg = self.filter_data['genre']
             fdy = self.filter_data['year']
+            fda = self.filter_data['artist']
 
             # Filter results by genres
             if len(fdg) > 0 and not model.get_value(iter, 5) in fdg:
                 pre_result = False
 
-
             # Filter results by years
             if len(fdy) > 0 and not model.get_value(iter, 6) in fdy:
                 pre_result = False
 
+            # Filter results by artists
+            if len(fda) > 0 and not model.get_value(iter, 2) in fda:
+                pre_result = False
 
             # Return the final result
             return pre_result
@@ -407,9 +410,7 @@ class AlbumsView:
             element[6] = datalb_year
 
     def add_filter_data(self, value, field):
-        if field == 'genre-onlyone':
-            self.filter_data['genre'] = [value]
-        elif field == 'year':
+        if field == 'year':
             self.filter_data[field] = value
         else:
             self.filter_data[field].append(value)
@@ -418,12 +419,12 @@ class AlbumsView:
 
     def remove_filter_data(self, cmb=None, value=None):
         if cmb is None:
-            self.filter_data = {'genre': [], 'year': []}
+            self.filter_data = {'genre': [], 'year': [], 'artist': []}
         elif cmb == 'year':
             self.filter_data[cmb] = []
         else:
             try:
                 self.filter_data[cmb].remove(value)
             except ValueError:
-                pass # change filter name
+                self.filter_data[cmb] = []
         self.albumfilter.refilter()

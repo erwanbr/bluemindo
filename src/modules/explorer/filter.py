@@ -22,10 +22,13 @@ from gi.repository.Gtk import (ToggleButton, Notebook, VButtonBox, Image,
                                Box, Orientation, ReliefStyle, Toolbar, ToolItem,
                                Button, Builder as gtk_builder, Popover,
                                STYLE_CLASS_SUGGESTED_ACTION, ListStore,
-                               CellRendererText, TreeViewColumn, SelectionMode)
+                               CellRendererText, TreeViewColumn, SelectionMode,
+                               CellRendererPixbuf)
 from gi.repository.Gio import ThemedIcon
 from gi.repository.Pango import EllipsizeMode
-from os.path import join
+from gi.repository.GdkPixbuf import Pixbuf
+from gi.repository.GLib import Error as GLIBError
+from os.path import join, isfile
 
 from common.functions import Functions
 from common.config import ConfigLoader
@@ -63,7 +66,11 @@ class Filter:
             popup = Popover.new(widget)
             self.opened_popup[filterkind] = popup
 
-            popup.set_size_request(250, 500)
+            if filterkind == 'artist':
+                popup.set_size_request(300, 500)
+            else:
+                popup.set_size_request(250, 500)
+
             gtkpla = join(self.functions.datadir, 'glade', 'popupfilter.ui')
             wdwobj = gtk_builder()
             wdwobj.add_from_file(gtkpla)
@@ -78,7 +85,7 @@ class Filter:
 
                 if len(selected_rows) > 0:
                     for row in selected_rows:
-                        element = tree_model[row][2]
+                        element = tree_model[row][3]
 
                         if filterkind == 'year':
                             years = []
@@ -88,7 +95,10 @@ class Filter:
                                 years.append(str(period) + str(i))
                                 i += 1
 
-                            for year in years:
+                            if len(rows) > 0:
+                                for year in years:
+                                    rows[0].append(year)
+                            else:
                                 rows.append(years)
                         else:
                             rows.append(element)
@@ -118,10 +128,11 @@ class Filter:
                     self.aview.remove_filter_data(filterkind, itemtodelete)
                     self.extensions.load_event('OnFilterAlbumView')
                     self.selected_elements[filterkind].remove(itemtodelete)
+                    self.last_years_list = []
 
                 popup.popdown()
 
-            tree_model = ListStore(str, int, str)
+            tree_model = ListStore(Pixbuf, str, int, str)
             tree_store = wdwobj.get_object('treeview')
             tree_store.set_model(tree_model)
             tree_store.set_headers_visible(False)
@@ -130,17 +141,32 @@ class Filter:
             tree_selection.connect('changed',
                                     on_tree_selection_changed,
                                     filterkind)
+            markupcell1 = CellRendererText()
             markupcell = CellRendererText()
+            pixbufcell = CellRendererPixbuf()
 
-            column = TreeViewColumn(_('Genre'))
-            column.pack_start(markupcell, True)
-            column.add_attribute(markupcell, 'markup', 0)
+            column = TreeViewColumn()
+            pixbufcell.set_padding(0, 5)
+            column.pack_start(pixbufcell, True)
+            column.add_attribute(pixbufcell, 'pixbuf', 0)
+            tree_store.append_column(column)
+
+            if filterkind != 'artist':
+                column.set_visible(False)
+
+            column = TreeViewColumn()
+            markupcell1.set_padding(0, 5)
+            column.pack_start(markupcell1, True)
+            column.add_attribute(markupcell1, 'markup', 1)
+
             column.set_expand(True)
             tree_store.append_column(column)
 
-            column = TreeViewColumn(_('Discs'))
+            column = TreeViewColumn()
+            markupcell.set_alignment(0.5, 0.5)
+            markupcell.set_padding(0, 5)
             column.pack_start(markupcell, False)
-            column.add_attribute(markupcell, 'markup', 1)
+            column.add_attribute(markupcell, 'markup', 2)
             column.set_expand(False)
             tree_store.append_column(column)
 
@@ -150,9 +176,21 @@ class Filter:
                                 self.list_genre if filterkind == 'genre' else
                                (self.list_year if filterkind == 'year' else
                                 self.list_artist))(filterkind):
-                eiter = tree_model.append([element[0], element[1], element[2]])
+                eiter = tree_model.append([element[0],
+                                           '<b>' + element[1] + '</b>',
+                                           element[2], element[3]])
 
-                if element[0] in self.selected_elements[filterkind]:
+                filt_elem = self.selected_elements[filterkind]
+
+                if filterkind == 'year' and len(filt_elem) > 0:
+                    y = []
+                    for ry in self.selected_elements[filterkind][0]:
+                        ryn = str(ry[0:3]) + '0\'s'
+                        if ryn not in y:
+                            y.append(ryn)
+                    filt_elem = y
+
+                if element[3] in filt_elem:
                     tree_selection.select_iter(eiter)
             self.pause_update = False
 
@@ -234,10 +272,18 @@ class Filter:
         self.widgets_genre_todisable = None
 
         album_data = {}
+
         stats_genre = {}
         data_genre = []
+
         stats_year = {}
         data_year = []
+
+        stats_artists = {}
+        data_artists = []
+
+        fnf = join(self.functions.datadir, 'image', 'logo_head_big.png')
+        pxbf_nopicture = Pixbuf.new_from_file_at_scale(fnf, 48, 48, True)
 
         # Gather data
         for item in self.albums_tree:
@@ -246,6 +292,12 @@ class Filter:
 
             if item_artist not in album_data.keys():
                 album_data[item_artist] = {}
+                data_artists.append(item_artist)
+
+            if item_artist not in stats_artists:
+                stats_artists[item_artist] = 1
+            else:
+                stats_artists[item_artist] += 1
 
             album_data[item_artist][item_album] = {}
 
@@ -282,6 +334,7 @@ class Filter:
         data_genre.sort()
         for genre in data_genre :
             self.list_genre.append([
+                pxbf_nopicture,
                 self.functions.view_encode(genre),
                 stats_genre[genre],
                 genre
@@ -311,9 +364,31 @@ class Filter:
         i = 0
         for year in sorted_data_time:
             self.list_year.append([
+                pxbf_nopicture,
                 str(year),
                 sorted_data_stats[year],
                 year
+            ])
+
+        # Populate artists page
+        data_artists.sort()
+        for artist in data_artists :
+            pic = join(self.userconf.datadir, 'modules', 'explorer',
+                       'artists', self.functions.get_hash(artist, 'picture'))
+
+            try:
+                if isfile(pic):
+                    pxbf = Pixbuf.new_from_file_at_scale(pic, 48, 48, True)
+                else:
+                    pxbf = pxbf_nopicture
+            except GLIBError:
+                pxbf = pxbf_nopicture
+
+            self.list_artist.append([
+                pxbf,
+                self.functions.view_encode(artist),
+                stats_artists[artist],
+                artist
             ])
 
         self.aview.generate_filter_data(album_data)

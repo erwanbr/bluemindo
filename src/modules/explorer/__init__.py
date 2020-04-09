@@ -71,11 +71,6 @@ class Explorer:
 
             self.widgets[0][3].connect('clicked', repopulate)
 
-            #def open_config(wdg):
-            #    config = Configuration(self.widgets)
-            #    config.on_open_config()
-
-            #self.widgets[0][12].connect('clicked', open_config)
             config = Configuration(self.widgets)
 
         self.extensions.connect('OnBluemindoStarted', launch_explorer)
@@ -163,30 +158,31 @@ class Explorer:
                     return True
             timeout_add(50, pb_pulse)
 
+            infobar = InfoBar()
+            infobar.set_message_type(MessageType.INFO)
+            infobar.set_show_close_button(False)
+            gtkbar_label = Label()
+            infobar.get_content_area().add(gtkbar_label)
+            infobar_wdg = [infobar, gtkbar_label,
+                           self.widgets[1].get_object('filter-emplacement')]
+
+            errorbar = InfoBar()
+            errorbar.set_message_type(MessageType.ERROR)
+            errorbar.set_show_close_button(False)
+            gtkbar_label = Label()
+            errorbar.get_content_area().add(gtkbar_label)
+            errorbar_wdg = [errorbar, gtkbar_label,
+                            self.widgets[1].get_object('filter-emplacement')]
+
+            bars = [infobar_wdg, errorbar_wdg]
+
             if force_scan:
                 # Do a complete scanning and create a new database
-                output = musicdb.scan(lbl, pb)
+                output = musicdb.scan(lbl, pb, bars)
             else:
                 # Do an update on an existing database (faster, at each startup)
-                output = musicdb.update_db([lbl, pb])
+                output = musicdb.update_db([lbl, pb, bars])
                 output = False
-
-            if output:
-                gtkbar = InfoBar()
-                gtkbar.set_message_type(MessageType.ERROR)
-                gtkbar.set_show_close_button(False)
-                gtkbar_content = gtkbar.get_content_area()
-                gtkbar_label = Label()
-                gtkbar_label.set_markup(_('Bluemindo was unable to import ' +
-                            '{0} of your songs… You should check for their ' +
-                            'tags.').format('<b>' + str(output) + '</b>'))
-                gtkbar_content.add(gtkbar_label)
-                self.widgets[1].get_object('filter-emplacement').add(gtkbar)
-                gtkbar.show_all()
-
-                def close_bar(wdg):
-                    wdg.hide()
-                timeout_add(60000, close_bar, gtkbar)
 
             idle_add(win.get_object('label').set_markup,
                      '<span size="x-large"><b>' +

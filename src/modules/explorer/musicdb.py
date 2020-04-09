@@ -33,6 +33,7 @@ class MusicDatabase:
 
     def update_db(self, wdg=None):
         """This function scan the music directory to update an existing db."""
+        end_user = {'added_songs': 0, 'deleted_songs': 0}
         nb_song = 0
         fileregxp = re_compile('.+\.(flac|ogg|oga|mp3)$')
 
@@ -67,8 +68,12 @@ class MusicDatabase:
                 songs_to_del.append(filename)
 
         # Process
-        songs_data = self.process_songs_tags(songs_to_add)
+        songs_data = self.process_songs_tags(songs_to_add, [wdg[0],
+                                                            wdg[1],
+                                                            None,
+                                                            wdg[2]])
         if songs_data[1][4] > 0:
+            end_user['added_songs'] = songs_data[1][4]
             idle_add(print, '[UPDATE] Added %d new songs.' % songs_data[1][4])
             sqlite.executemany('insert into songs (title, artist, album, '
                                'comment, genre, year, track, length, filename) '
@@ -80,7 +85,24 @@ class MusicDatabase:
                            {'val': sng})
 
         if len(songs_to_del) > 0:
+            end_user['deleted_songs'] = len(songs_to_del)
             idle_add(print, '[UPDATE] Deleted %d songs.' % len(songs_to_del))
+
+        # Information for end-user
+        if end_user['added_songs'] != 0 or end_user['deleted_songs'] != 0:
+            idle_add(wdg[2][0][1].set_markup,
+                     _('Update complete! Bluemindo added {0} new songs and ' +
+                       'deleted {1}.').format(
+                       '<b>' + str(end_user['added_songs']) + '</b>',
+                       '<b>' + str(end_user['deleted_songs']) + '</b>'))
+            idle_add(wdg[2][0][2].add, wdg[2][0][0])
+            idle_add(wdg[2][0][0].show_all)
+
+            def close_bar(wdg):
+                idle_add(wdg.hide)
+                idle_add(wdg.destroy)
+
+            timeout_add(60000, close_bar, wdg[2][0][0])
 
         # The job is ended o/
         sqlite.close()
@@ -110,7 +132,8 @@ class MusicDatabase:
             idle_add(wdg[1].set_fraction, 0)
 
         process_output = self.process_songs_tags(song_files, [wdg[0], wdg[1],
-                                                              len(song_files)])
+                                                              len(song_files),
+                                                              wdg[2]])
         songs = process_output[0]
         songs_filename = process_output[1][0]
         songs_artists = process_output[1][1]
@@ -173,6 +196,7 @@ class MusicDatabase:
 
 
     def process_songs_tags(self, song_files, wdgdata=None):
+        songs_error = []
         songs = []
         songs_filename = []
         songs_artists = []
@@ -191,6 +215,7 @@ class MusicDatabase:
                     track = mutagen_info['tracknumber'][0]
                     length = mutagen_info.info.length
                 except:
+                    songs_error.append(song)
                     idle_add(print, '[ERROR] mutagen was unable to read %s' %
                                     song)
                     continue
@@ -211,7 +236,7 @@ class MusicDatabase:
                 songs.append((title, artist, album, comment, genre,
                               year, track, length, song))
 
-                if wdgdata is not None and id_song % 5:
+                if wdgdata[2] is not None and id_song % 5:
                     idle_add(wdgdata[1].set_fraction,
                                         float(id_song) / float(wdgdata[2]))
                     idle_add(wdgdata[0].set_text,
@@ -219,6 +244,7 @@ class MusicDatabase:
 
                 ok_song += 1
             else:
+                songs_error.append(song)
                 idle_add(print, '[ERROR] mutagen was unable to read %s' % song)
 
         if (id_song > ok_song):
@@ -226,12 +252,30 @@ class MusicDatabase:
                      'Mandatory tags: title, artist, album, tracknumber. ' +
                      'Optional tags: date, genre.')
 
+            sngerr_list = ''
+            for sngerr in songs_error:
+                sngerr_list += "\n" + sngerr
+
+            idle_add(wdgdata[3][1][1].set_markup,
+                     _('Bluemindo was unable to import ' +
+                       '{0} of your songs… You should check for their tags.' +
+                       '<small>' + sngerr_list + '</small>').format(
+                       '<b>' + str(id_song - ok_song) + '</b>'))
+            idle_add(wdgdata[3][1][2].add, wdgdata[3][1][0])
+            idle_add(wdgdata[3][1][0].show_all)
+
+            def close_bar(wdg):
+                idle_add(wdg.hide)
+                idle_add(wdg.destroy)
+
+            timeout_add(60000, close_bar, wdgdata[3][1][0])
+
         return ([songs, [songs_filename, songs_artists,
                          songs_albums, id_song, ok_song]])
 
 
-    def scan(self, lbl, pbar):
-        self.do_scan([lbl, pbar])
+    def scan(self, lbl, pbar, bars):
+        self.do_scan([lbl, pbar, bars])
 
     def load(self, force_reload=False):
         if not force_reload and len(self.stored_result) > 0:

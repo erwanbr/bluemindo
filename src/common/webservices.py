@@ -186,7 +186,7 @@ class LastFm(WebServices):
                                    artist_name, album_name)
                             urlretrieve(album_image, album_file)
                             return album_file
-            except HTTPError:
-                print ('[HTTPError] cover_downloading ' + artist_name, album_name)
+            except (HTTPError, AttributeError):
+                print ('[NOT FOUND] cover_downloading ' + artist_name, album_name)
         else:
             return album_file

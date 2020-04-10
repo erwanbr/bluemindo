@@ -18,12 +18,13 @@
 from gettext import gettext as _
 from gi.repository.Gtk import (ListStore, EntryCompletion, CellRendererPixbuf,
                                CellRendererText, Builder as gtk_builder,
-                               Popover, SortType)
+                               Popover, SortType, ButtonBox, ButtonBoxStyle)
 from gi.repository.GdkPixbuf import Pixbuf
 from gi.repository.GLib import Error as GLIBError
 from gi.repository.Pango import EllipsizeMode
 from threading import Thread
 from os.path import join, isfile, exists
+from typing import List
 
 from common.functions import Functions
 from common.config import ConfigLoader
@@ -44,6 +45,9 @@ class Search:
 
         self.functions = Functions()
         self.userconf = ConfigLoader()
+
+        self.filter_class = None
+        self.filter_buttons = []
 
         # Create the autocompletion columns
         self.completion_model = ListStore(Pixbuf, str, str, str, str, str,
@@ -111,9 +115,138 @@ class Search:
         searchentry.set_completion(ecomplet)
         searchentry.grab_focus()
 
-        # Sorting button
-        sortwidget = self.widgets[1].get_object('box7')
+        # Bottom widgets box
+        bottomwidget = self.widgets[1].get_object('boxdown')
 
+        # Cleaning button
+        gtkpla = join(self.functions.datadir, 'glade', 'cleaningpopover.ui')
+        sortwin = gtk_builder()
+        sortwin.add_from_file(gtkpla)
+        hbox = sortwin.get_object('box-cleaning')
+
+        def on_remove_everything(wdg):
+            # First delete all filters
+            self.filter_class.selected_elements = {'genre': [],
+                                                   'year': [],
+                                                   'artist': []}
+            self.aview.remove_filter_data()
+            self.extensions.load_event('OnFilterAlbumView')
+
+            total_item = len(self.aview.albumview.get_model())
+            if self.basic_alb != total_item:
+                # It seems there's something in the searchbar, DELETE IT!!!!
+                searchentry.set_text('')
+
+            # Job done, updating widgets
+            self.update_cleaningbar()
+
+        self.ftr_button = sortwin.get_object('button')
+        self.ftr_button.set_tooltip_text(_('Delete all filters'))
+        self.ftr_button.connect('clicked', on_remove_everything)
+
+        hbox.set_hexpand(True)
+
+        self.ftr_label = sortwin.get_object('label')
+        self.ftr_scroll = sortwin.get_object('scroll')
+        self.ftr_scroll.set_hexpand(True)
+        self.ftr_flowbox = ButtonBox()
+        self.ftr_flowbox.set_layout(ButtonBoxStyle.START)
+        self.ftr_scroll.add(self.ftr_flowbox)
+        self.basic_alb = False
+
+        def remove_filter(wdg, fk, fv):
+            # Remove a filter
+            if fk == 'year':
+                years = []
+                period = fv[:3]
+                i = 0
+                while i < 10:
+                    years.append(str(period) + str(i))
+                    i += 1
+                fv = years
+
+                for y in fv:
+                    self.filter_class.selected_elements[fk][0].remove(y)
+                    self.aview.remove_filter_data(fk, y)
+                    self.extensions.load_event('OnFilterAlbumView')
+
+                for y in self.filter_class.selected_elements[fk]:
+                    if y not in fv:
+                        self.aview.add_filter_data(y, fk)
+                        self.extensions.load_event('OnFilterAlbumView')
+
+            else:
+                self.filter_class.selected_elements[fk].remove(fv)
+                self.aview.remove_filter_data(fk, fv)
+                self.extensions.load_event('OnFilterAlbumView')
+
+        def update_filter_infos():
+            # Update filters
+            self.update_cleaningbar()
+
+            # Show every filters selected
+            if self.filter_class:
+                for wdg in self.filter_buttons:
+                    wdg.hide()
+                    wdg.destroy()
+
+                lst_genre = self.filter_class.selected_elements['genre']
+                lst_year = self.filter_class.selected_elements['year']
+                lst_artist = self.filter_class.selected_elements['artist']
+
+                try:
+                    y = []
+                    for ry in lst_year[0]:
+                        ryn = str(ry[0:3]) + '0\'s'
+                        if ryn not in y:
+                            y.append(ryn)
+                    lst_year = y
+                except IndexError:
+                    pass
+
+                fe = [lst_genre, lst_year, lst_artist]
+                filters_enabled = []
+                i = 0
+                for kd in fe:
+                    fk = (lambda i:
+                            'genre' if i == 0 else
+                           ('year' if i == 1 else
+                            'artist'))(i)
+
+                    for fr in kd:
+                        # Show buttons
+                        gtkflw = join(self.functions.datadir, 'glade', 'flowbutton.ui')
+                        flowbutton = gtk_builder()
+                        flowbutton.add_from_file(gtkflw)
+
+                        button = flowbutton.get_object('button-element')
+                        img = flowbutton.get_object('image-element')
+                        label = flowbutton.get_object('label-element')
+                        button.set_tooltip_text(_('Remove this filter'))
+
+                        if fk == 'genre':
+                            img.set_from_icon_name('folder-symbolic', 1)
+                        elif fk == 'year':
+                            img.set_from_icon_name('x-office-calendar-symbolic', 1)
+                        else:
+                            img.set_from_icon_name('face-smile-symbolic', 1)
+
+                        label.set_markup('<small>' + str(fr) + '</small>')
+                        self.ftr_flowbox.add(button)
+                        self.ftr_flowbox.set_child_non_homogeneous(button, True)
+                        button.show_all()
+                        button.connect('clicked', remove_filter, fk, str(fr))
+                        self.filter_buttons.append(button)
+
+                    i += 1
+
+        # Draw widgets
+        update_filter_infos()
+        self.extensions.connect('OnFilterAlbumView', update_filter_infos)
+
+        bottomwidget.pack_start(hbox, True, True, 0)
+
+        # Sorting button
         gtkpla = join(self.functions.datadir, 'glade', 'sortingpopover.ui')
         sortwin = gtk_builder()
         sortwin.add_from_file(gtkpla)
@@ -129,6 +262,7 @@ class Search:
 
         combobox = sortwin.get_object('combo1')
         combobox.set_model(items)
+        combobox.set_size_request(100, -1)
         renderer_text = CellRendererText()
         renderer_text.props.ellipsize = EllipsizeMode.END
         combobox.pack_start(renderer_text, True)
@@ -150,23 +284,38 @@ class Search:
                 # Order by years
                 albummodel.set_sort_column_id(7, SortType.ASCENDING)
 
-            #sorting_pop.hide()
-
         combobox.set_active(0)
         combobox.connect('changed', on_combo_changed)
 
-        #hbox.set_size_request(500, -1) #220
-        sortwidget.add(hbox)
+        bottomwidget.pack_start(hbox, False, False, 0)
 
         def do_filter(widget):
+            self.update_cleaningbar()
             self.albumfilter.refilter()
             self.aview.matched = False
 
         searchentry.connect('changed', do_filter)
         self.searchentry = searchentry
 
+    def update_cleaningbar(self):
+        total_item = len(self.aview.albumview.get_model())
 
-    def generate_autocompletion(self, artists, albums, songs_tree):
+        # Update discs number
+        self.ftr_label.set_markup(_('{0} discs').format('<b>' +
+                       str(total_item) + '</b>'))
+
+        # Activate or deactivate the button that deletes all filters
+        if not self.basic_alb:
+            self.basic_alb = total_item
+            self.ftr_button.set_sensitive(False)
+        else:
+            if self.basic_alb == total_item:
+                self.ftr_button.set_sensitive(False)
+            else:
+                self.ftr_button.set_sensitive(True)
+
+    def generate_autocompletion(self, artists, albums, songs_tree, ftr):
+        self.filter_class = ftr
         self.songs_tree = songs_tree
 
         albums_without_cover = []

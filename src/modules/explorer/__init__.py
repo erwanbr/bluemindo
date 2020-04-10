@@ -281,7 +281,7 @@ class Explorer:
         self.extensions.load_event('OnSongsTreeCreated', self.songs_tree)
 
         # Launch explorer GUI
-        self.search.generate_autocompletion(artists, albums, self.songs_tree)
+        self.search.generate_autocompletion(artists, albums, self.songs_tree, self.filter)
         self.aview.populate_albums(self.albums_tree, self.albums, self.songs_tree, self.search)
         self.filter.launch(self.albums_tree, self.songs_tree, self.aview)
 

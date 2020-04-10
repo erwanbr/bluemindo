@@ -27,6 +27,7 @@ from threading import Thread
 from os.path import join, isfile
 from shutil import copyfile
 from hashlib import md5
+from typing import List
 
 from common.functions import Functions
 from common.config import ConfigLoader
@@ -216,7 +217,7 @@ class AlbumsView:
 
     def on_selection_changed(self, icon_view, album=None):
         popup = Popover.new(self.albumview)
-        popup.set_size_request(840, 240)
+        popup.set_size_request(860, 240)
 
         if album is None:
             selection = icon_view.get_selected_items()
@@ -427,4 +428,5 @@ class AlbumsView:
                 self.filter_data[cmb].remove(value)
             except ValueError:
                 self.filter_data[cmb] = []
+
         self.albumfilter.refilter()

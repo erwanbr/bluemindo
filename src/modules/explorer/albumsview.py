@@ -45,6 +45,7 @@ class AlbumsView:
         self.dblclick = None
 
         # Create the IconView
+        self.wdw_albumview = self.widgets[1].get_object('scrolledwindow1')
         self.albumview = self.widgets[1].get_object('albumview')
         self.albummodel = ListStore(Pixbuf, str, str, str, int, str, str, str)
 
@@ -215,7 +216,7 @@ class AlbumsView:
                 self.on_selection_changed(self.albumview, album)
 
 
-    def on_selection_changed(self, icon_view, album=None):
+    def on_selection_changed(self, icon_view, album=None, art=False):
         popup = Popover.new(self.albumview)
         popup.set_size_request(860, 240)
 
@@ -234,8 +235,12 @@ class AlbumsView:
             album_id = self.albumfilter.get_value(treeiter, 4)
             album_obj = self.albums[album_id]
         else:
-            album_obj = album
-            popup.set_relative_to(self.search_entry)
+            if not art:
+                album_obj = album
+                popup.set_relative_to(self.search_entry)
+            else:
+                album_obj = album
+                popup.set_relative_to(art)
 
         # Handle double clicks
         def empty_dblclick():
@@ -250,6 +255,8 @@ class AlbumsView:
 
         album = album_obj.name
         artist = album_obj.artist
+        year = album_obj.year
+        genre = album_obj.genre
 
         glade_album = join(self.functions.datadir, 'glade', 'albumview.ui')
         box = gtk_builder()
@@ -259,6 +266,9 @@ class AlbumsView:
 
         box.get_object('label_album').set_text(album)
         box.get_object('label_artist').set_text(artist)
+        box.get_object('lbl_year').set_markup('<small>' + year + '</small>')
+        box.get_object('lbl_genre').set_markup('<small><b>' + genre +
+                                               '</b></small>')
 
         bdir = join(self.userconf.datadir, 'modules', 'player', 'covers')
         cover = join(bdir, self.functions.get_hash(album, artist))

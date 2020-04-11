@@ -46,6 +46,7 @@ class Album:
         self.artist = artist_name
         self.tracks = []
         self.statistics = self.__get_statistics()
+        self.artists_statistics = self.__get_statistics('artists')
 
         for sng in alb:
             self.tracks.append(Song(title=sng[0],
@@ -60,16 +61,22 @@ class Album:
                               ))
 
         self.year = sng[5]
+        self.genre = sng[4]
 
-    def __get_statistics(self):
+    def __get_statistics(self, kind='albums'):
         if self.__is_loaded:
+            if kind == 'albums':
+                data = self.name
+            else:
+                data = self.artist
+
             sql = SQLite()
-            cur_nb = sql.execute('select * from stats_albums where ' +
-                                 'album=:album', {'album': self.name})
+            cur_nb = sql.execute('select tracks from stats_' + kind + ' where ' +
+                                 kind[:-1] + '=:data', {'data': data})
             song = cur_nb.fetchone()
 
             if song is not None:
-                times_played = song[1]
+                times_played = song[0]
             else:
                 times_played = 0
 
@@ -81,13 +88,15 @@ class Album:
     def increment_statistics(self):
         if self.__is_loaded:
             sql_insert = [
-                'insert into stats_albums (album, tracks) values (?, ?)',
-                [self.name, int(self.statistics + 1)]
+                'insert into stats_albums (album, artist, tracks) values (?, ?, ?)',
+                [self.name, self.artist, int(self.statistics + 1)]
             ]
 
             sql_update = [
-                'update stats_albums set tracks=:value where album=:album',
-                {'album': self.name, 'value': int(self.statistics + 1)}
+                'update stats_albums set tracks=:value where album=:album and '
+                'artist=:artist',
+                {'album': self.name, 'artist': self.artist,
+                 'value': int(self.statistics + 1)}
             ]
 
             sql = SQLite()
@@ -97,6 +106,25 @@ class Album:
                 sql.execute(sql_update[0], sql_update[1])
 
             self.statistics = int(self.statistics + 1)
+
+            # Increment artist stats
+            sql_insert = [
+                'insert into stats_artists (artist, tracks) values (?, ?)',
+                [self.artist, int(self.artists_statistics + 1)]
+            ]
+
+            sql_update = [
+                'update stats_artists set tracks=:value where artist=:artist',
+                {'artist': self.artist, 'value': int(self.artists_statistics + 1)}
+            ]
+
+            sql = SQLite()
+            if self.artists_statistics == 0:
+                sql.execute(sql_insert[0], sql_insert[1])
+            else:
+                sql.execute(sql_update[0], sql_update[1])
+
+            self.artists_statistics = int(self.artists_statistics + 1)
 
             sql.close()
         else:

@@ -81,12 +81,12 @@ class Song:
     def __get_statistics(self):
         if self.__is_loaded:
             sql = SQLite()
-            cur_nb = sql.execute('select * from stats_songs where ' +
+            cur_nb = sql.execute('select tracks from stats_songs where ' +
                                  'filename=:file', {'file': self.filename})
             song = cur_nb.fetchone()
 
             if song is not None:
-                times_played = song[1]
+                times_played = song[0]
             else:
                 times_played = 0
 
@@ -98,8 +98,10 @@ class Song:
     def increment_statistics(self):
         if self.__is_loaded:
             sql_insert = [
-                'insert into stats_songs (filename, tracks) values (?, ?)',
-                [self.filename, int(self.statistics + 1)]
+                'insert into stats_songs (filename, title, album, artist, '
+                'tracks) values (?, ?, ?, ?, ?)',
+                [self.filename, self.title, self.album, self.artist,
+                 int(self.statistics + 1)]
             ]
 
             sql_update = [

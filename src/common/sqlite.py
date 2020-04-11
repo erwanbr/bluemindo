@@ -23,7 +23,7 @@ config = ConfigLoader()
 
 class SQLite(object):
     def __init__(self):
-        sqlfile = join(config.datadir, 'songs.db')
+        sqlfile = join(config.datadir, 'dolphin.db')
         if not exists(sqlfile):
             database_exist = False
         else:
@@ -43,17 +43,19 @@ class SQLite(object):
                          'year text, '
                          'track integer, '
                          'length integer, '
-                         'filename text '
+                         'filename text unique '
                          ')')
 
             self.execute('create table stats_songs ( '
-                         'filename text, tracks integer )')
+                         'filename text unique, title text, '
+                         'album text, artist text, tracks integer )')
 
             self.execute('create table stats_albums ( '
-                         'album text, tracks integer )')
+                         'album text, artist text, tracks integer )')
 
             self.execute('create table stats_artists ( '
-                         'artist text, tracks integer )')
+                         'artist text unique, tracks integer )')
+
 
     def execute(self, sql, param=None):
         if param is not None:

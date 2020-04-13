@@ -25,6 +25,7 @@ from urllib.parse import quote
 from urllib.error import HTTPError
 from threading import Lock
 from time import time, sleep
+from pickle import dump as pickle_dump, load as pickle_load
 import xml.etree.cElementTree as ElementTree
 
 from common.config import ConfigLoader
@@ -51,6 +52,99 @@ class WebServices(object):
 
         return content
 
+    def get_cached_data(self, key, vsearch1, vsearch2=None):
+        """This function gets a data from the cache (if exists)."""
+        cache_result = False
+        cache_timestamp = False
+        datadir = self.config.datadir
+        cache = join(datadir, 'cache')
+
+        if not exists(cache):
+            # Cache doesn't exists yet
+            return False
+
+        cache_file = open(cache, 'rb')
+        cache_serialized = pickle_load(cache_file)
+        cache_file.close()
+
+        if key not in cache_serialized:
+            # Key doesn't exists in the cache
+            return False
+
+        if key == 'similar-songs':
+            # We're searching for a song (vsearch1 = artist, vsearch2 = title)
+            if vsearch2 is None:
+                # Do you think I'm an Oracle?
+                return False
+
+            cache_root = cache_serialized[key]
+            if vsearch1 in cache_root:
+                if vsearch2 in cache_root[vsearch1]:
+                    cache_result = cache_root[vsearch1][vsearch2]['data']
+                    cache_timestamp = cache_root[vsearch1][vsearch2]['timestamp']
+
+        elif key == 'similar-artists':
+            # We're searching for an artist (vsearch1 = artist)
+            cache_root = cache_serialized[key]
+
+            if vsearch1 in cache_root:
+                cache_result = cache_root[vsearch1]['data']
+                cache_timestamp = cache_root[vsearch1]['timestamp']
+        else:
+            # Wait, what?
+            return False
+
+        if cache_result and cache_timestamp:
+            # Returning data
+
+            if int(time()) > (cache_timestamp + 2592000):
+                # Data is more than one month old. Refreshing.
+                cache_file.close()
+                return False
+
+            # That's all folks!
+            cache_file.close()
+            return cache_result
+
+    def set_cached_data(self, key, vsearch, value):
+        """This function sets a data in the cache."""
+        datadir = self.config.datadir
+        cache = join(datadir, 'cache')
+
+        if exists(cache):
+            cache_file = open(cache, 'rb')
+            cache_serialized = pickle_load(cache_file)
+            cache_file.close()
+
+            cache_file = open(cache, 'wb')
+        else: 
+            cache_file = open(cache, 'wb')
+            cache_serialized = {'similar-songs': {},
+                                'similar-artists': {}}
+
+        if key == 'similar-songs':
+            vsearch1, vsearch2 = vsearch
+
+            if vsearch1 not in cache_serialized[key]:
+                cache_serialized[key][vsearch1] = {}
+            if vsearch2 not in cache_serialized[key][vsearch1]:
+                cache_serialized[key][vsearch1][vsearch2] = {}
+
+            cache_serialized[key][vsearch1][vsearch2]['data'] = value
+            cache_serialized[key][vsearch1][vsearch2]['timestamp'] = int(time())
+        elif key == 'similar-artists':
+            if vsearch not in cache_serialized[key]:
+                cache_serialized[key][vsearch] = {}
+
+            cache_serialized[key][vsearch]['data'] = value
+            cache_serialized[key][vsearch]['timestamp'] = int(time())
+        else:
+            # Wait, what?
+            return False
+
+        pickle_dump(cache_serialized, cache_file)
+        cache_file.close()
+
 
 class LastFm(WebServices):
     """A class for Last.fm."""
@@ -69,6 +163,10 @@ class LastFm(WebServices):
 
         songs_list = []
 
+        cached_data = self.get_cached_data('similar-songs', song_artist, song_title)
+        if cached_data:
+            return cached_data
+
         tree = self.get_xml(url)
         xml = tree.find('similartracks')
         songs = xml.findall('track')
@@ -78,6 +176,7 @@ class LastFm(WebServices):
             artist = song.find('artist').find('name')
             songs_list.append([artist.text, name.text])
 
+        self.set_cached_data('similar-songs', [song_artist, song_title], songs_list)
         return songs_list
 
     def get_similar_artists(self, artist_name):
@@ -87,6 +186,10 @@ class LastFm(WebServices):
 
         artists_list = []
 
+        cached_data = self.get_cached_data('similar-artists', artist_name)
+        if cached_data:
+            return cached_data
+
         tree = self.get_xml(url)
         xml = tree.find('similarartists')
         artists = xml.findall('artist')
@@ -95,6 +198,7 @@ class LastFm(WebServices):
             name = artist.find('name')
             artists_list.append(name.text)
 
+        self.set_cached_data('similar-artists', artist_name, artists_list)
         return artists_list
 
     def get_artists_pictures(self, artists):

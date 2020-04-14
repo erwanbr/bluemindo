@@ -19,7 +19,7 @@ from gettext import gettext as _
 from gi.repository.Gtk import (ListStore, FileChooserDialog, ResponseType,
                                Builder as gtk_builder, Box, Label, Button,
                                ReliefStyle, Popover, Spinner, InfoBar,
-                               MessageType)
+                               MessageType, Grid)
 from gi.repository.Gdk import Display, threads_enter, threads_leave
 from gi.repository.GdkPixbuf import Pixbuf
 from gi.repository.GObject import timeout_add, idle_add
@@ -218,7 +218,6 @@ class AlbumsView:
 
     def on_selection_changed(self, icon_view, album=None, art=False):
         popup = Popover.new(self.albumview)
-        popup.set_size_request(860, 240)
 
         if album is None:
             selection = icon_view.get_selected_items()
@@ -318,77 +317,106 @@ class AlbumsView:
         box.get_object('coverevent').connect('button-press-event',
                                              change_cover, album_obj)
 
-        i = 0
-        a = -1
-        previous_column = 0
+        discs = {}
+        for sng in album_obj.tracks:
+            if sng.discnumber == '':    discnumber = 1
+            else:                       discnumber = int(sng.discnumber)
 
-        grid_songs = box.get_object('grid_songs')
-        grid_songs.set_size_request(-1, 200)
-        grid_songs.set_column_spacing(5)
+            if discnumber not in discs:
+                discs[discnumber] = []
 
-        try:
-            kids = grid_songs.get_children()
-            for kid in kids:
-                grid_songs.remove(kid)
-        except IndexError:
-            pass
+            discs[discnumber].append(sng)
 
-        for song in album_obj.tracks:
-            i += 1
-            a += 1
+        for album_disc in discs:
+            i = 0
+            a = -1
+            previous_column = 0
 
-            def queue(wdg, song):
-                self.queue(song)
+            grid_parent = box.get_object('grid_parent')
 
-            def play(wdg, song):
-                self.play(song)
+            if 2 in discs:
+                popup.set_size_request(860, 480)
 
-            song_wdg = Box(spacing=0)
-            song_btr = Button()
-            song_btr.connect('clicked', play, song)
-            song_btr.set_relief(ReliefStyle.NONE)
-            song_btr_content = Box(spacing=0)
-            song_btr.add(song_btr_content)
+                lbl = Label()
+                lbl.set_xalign(0)
+                lbl.set_margin_top(10)
+                lbl.set_margin_left(5)
+                lbl.set_margin_bottom(5)
+                lbl.set_markup('<span size="large"><b>' +
+                               _('Disc {0}').format(str(album_disc)) +
+                               '</b></span>')
 
-            song_tr = Label()
-            song_tr.set_markup('<span foreground="grey">' + str(song.track)
-                               + '</span>')
-            song_tr.set_width_chars(3)
-            song_btr_content.pack_start(song_tr, False, True, 0)
-            song_ti = Label()
-            song_ti.set_markup('<b>' + self.functions.view_encode(song.title, 22)
-                               + '</b>')
-            song_ti.set_alignment(0.0, 0.5)
-            song_ti.set_size_request(190, -1)
-            song_btr_content.pack_start(song_ti, False, False, 0)
-
-            length = self.functions.human_length(song.length)
-            song_le = Label()
-            song_le.set_markup('<span foreground="grey">' + length
-                               + '</span>')
-            song_le.set_width_chars(5)
-            song_btr_content.pack_start(song_le, False, True, 0)
-
-            song_wdg.pack_start(song_btr, False, False, 0)
-
-            song_add = Button.new_from_icon_name('list-add-symbolic', 0)
-            song_add.set_property('relief', 2)
-            song_add.set_size_request(14, 14)
-            song_add.connect('clicked', queue, song)
-            song_wdg.pack_start(song_add, False, False, 0)
-
-            if i <= len(album_obj.tracks)/2:
-                column = 0
-                previous_column = 0
-                row = a
+                grid_parent.add(lbl)
             else:
-                if previous_column == 0:
-                    a = 0
-                column = 1
-                previous_column = 1
-                row = a
+                popup.set_size_request(860, 240)
 
-            grid_songs.attach(song_wdg, column, row, 1, 1)
+            grid_songs = Grid()
+            grid_songs.set_column_spacing(5)
+            grid_parent.add(grid_songs)
+
+            try:
+                kids = grid_songs.get_children()
+                for kid in kids:
+                    grid_songs.remove(kid)
+            except IndexError:
+                pass
+
+            for song in discs[album_disc]:
+                i += 1
+                a += 1
+
+                def queue(wdg, song):
+                    self.queue(song)
+
+                def play(wdg, song):
+                    self.play(song)
+
+                song_wdg = Box(spacing=0)
+                song_btr = Button()
+                song_btr.connect('clicked', play, song)
+                song_btr.set_relief(ReliefStyle.NONE)
+                song_btr_content = Box(spacing=0)
+                song_btr.add(song_btr_content)
+
+                song_tr = Label()
+                song_tr.set_markup('<span foreground="grey">' + str(song.track)
+                                   + '</span>')
+                song_tr.set_width_chars(3)
+                song_btr_content.pack_start(song_tr, False, True, 0)
+                song_ti = Label()
+                song_ti.set_markup('<b>' + self.functions.view_encode(song.title, 22)
+                                   + '</b>')
+                song_ti.set_alignment(0.0, 0.5)
+                song_ti.set_size_request(190, -1)
+                song_btr_content.pack_start(song_ti, False, False, 0)
+
+                length = self.functions.human_length(song.length)
+                song_le = Label()
+                song_le.set_markup('<span foreground="grey">' + length
+                                   + '</span>')
+                song_le.set_width_chars(5)
+                song_btr_content.pack_start(song_le, False, True, 0)
+
+                song_wdg.pack_start(song_btr, False, False, 0)
+
+                song_add = Button.new_from_icon_name('list-add-symbolic', 0)
+                song_add.set_property('relief', 2)
+                song_add.set_size_request(14, 14)
+                song_add.connect('clicked', queue, song)
+                song_wdg.pack_start(song_add, False, False, 0)
+
+                if i <= len(discs[album_disc])/2:
+                    column = 0
+                    previous_column = 0
+                    row = a
+                else:
+                    if previous_column == 0:
+                        a = 0
+                    column = 1
+                    previous_column = 1
+                    row = a
+
+                grid_songs.attach(song_wdg, column, row, 1, 1)
         popup.show_all()
 
 

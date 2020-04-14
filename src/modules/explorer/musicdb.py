@@ -76,8 +76,9 @@ class MusicDatabase:
             end_user['added_songs'] = songs_data[1][4]
             idle_add(print, '[UPDATE] Added %d new songs.' % songs_data[1][4])
             sqlite.executemany('insert into songs (title, artist, album, '
-                               'comment, genre, year, track, length, filename) '
-                               'values (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                               'comment, genre, year, track, length, filename, '
+                               'discnumber) '
+                               'values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
                                 songs_data[0])
 
         for sng in songs_to_del:
@@ -158,8 +159,9 @@ class MusicDatabase:
         sqlite = SQLite()
         sqlite.execute('delete from songs')
         sqlite.executemany('insert into songs (title, artist, album, '
-                           'comment, genre, year, track, length, filename) '
-                           'values (?, ?, ?, ?, ?, ?, ?, ?, ?)', songs)
+                           'comment, genre, year, track, length, filename, '
+                           'discnumber) '
+                           'values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', songs)
 
         # Update songs
         cursor = sqlite.execute('select * from stats_songs')
@@ -229,12 +231,19 @@ class MusicDatabase:
                 try:    year = mutagen_info['date'][0]
                 except KeyError:  year = ''
 
+                try:    discnumber = mutagen_info['discnumber'][0]
+                except KeyError:
+                    try:    discnumber = mutagen_info['disc'][0]
+                    except KeyError:
+                        try:    discnumber = mutagen_info['TPOS'][0]
+                        except KeyError:  discnumber = ''
+
                 songs_filename.append(song)
                 songs_artists.append(artist)
                 songs_albums.append(album)
 
                 songs.append((title, artist, album, comment, genre,
-                              year, track, length, song))
+                              year, track, length, song, discnumber))
 
                 if wdgdata[2] is not None and id_song % 5:
                     idle_add(wdgdata[1].set_fraction,
@@ -250,7 +259,7 @@ class MusicDatabase:
         if (id_song > ok_song):
             idle_add(print, 'You should check the tags of the above tracks! ' +
                      'Mandatory tags: title, artist, album, tracknumber. ' +
-                     'Optional tags: date, genre.')
+                     'Optional tags: date, genre, discnumber.')
 
             sngerr_list = ''
             for sngerr in songs_error:

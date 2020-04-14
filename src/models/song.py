@@ -54,12 +54,13 @@ class Song:
                 self.genre = song_sql[4]
                 self.year = song_sql[5]
                 self.filename = song_sql[8]
+                self.discnumber = song_sql[9]
                 self.statistics = self.__get_statistics()
 
             sql.close()
         else:
             keys = ['title', 'artist', 'album', 'track', 'length', 'comment',
-                    'genre', 'year', 'filename']
+                    'genre', 'year', 'filename', 'discnumber']
 
             for key in keys:
                 if key not in kwargs.keys():
@@ -76,6 +77,7 @@ class Song:
             self.genre = kwargs['genre']
             self.year = kwargs['year']
             self.filename = kwargs['filename']
+            self.discnumber = kwargs['discnumber']
             self.statistics = self.__get_statistics()
 
     def __get_statistics(self):

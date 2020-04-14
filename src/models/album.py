@@ -48,17 +48,29 @@ class Album:
         self.statistics = self.__get_statistics()
         self.artists_statistics = self.__get_statistics('artists')
 
+        trcks = {}
         for sng in alb:
-            self.tracks.append(Song(title=sng[0],
-                                    artist=sng[1],
-                                    album=sng[2],
-                                    comment=sng[3],
-                                    genre=sng[4],
-                                    year=sng[5],
-                                    track=sng[6],
-                                    length=sng[7],
-                                    filename=sng[8]
+            if sng[9] == '':         discn = 1
+            else:                    discn = int(str(sng[9]).split('/')[0])
+
+            if discn not in trcks:     trcks[discn] = []
+
+            #self.tracks.append(Song(title=sng[0],
+            trcks[discn].append(Song(title=sng[0],
+                                     artist=sng[1],
+                                     album=sng[2],
+                                     comment=sng[3],
+                                     genre=sng[4],
+                                     year=sng[5],
+                                     track=sng[6],
+                                     length=sng[7],
+                                     filename=sng[8],
+                                     discnumber=sng[9]
                               ))
+
+        for trcks_album in sorted(trcks):
+            for trcks_song in trcks[trcks_album]:
+                self.tracks.append(trcks_song)
 
         self.year = sng[5]
         self.genre = sng[4]

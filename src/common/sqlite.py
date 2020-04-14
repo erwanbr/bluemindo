@@ -43,7 +43,8 @@ class SQLite(object):
                          'year text, '
                          'track integer, '
                          'length integer, '
-                         'filename text unique '
+                         'filename text unique, '
+                         'discnumber integer'
                          ')')
 
             self.execute('create table stats_songs ( '

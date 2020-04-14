@@ -18,8 +18,9 @@
 from gi.repository.GObject import idle_add
 from gi.repository.Gtk import main_quit as gtk_main_quit
 from hashlib import md5 as md5_new
-from os.path import join, isfile, isdir, exists
+from os.path import join, isfile, isdir, exists, dirname, abspath
 from os import remove
+from pathlib import Path
 from gi.repository.GLib import markup_escape_text
 from gettext import gettext as _
 
@@ -41,10 +42,13 @@ class Functions(object):
 
             self.userconf = ConfigLoader()
 
+            basedir = Path(join(dirname(abspath(__file__)))).parent.parent
+
             # Just set the data and the locale dir
-            if isdir('../data') and isfile('../locale/bluemindo.pot'):
-                self.datadir = '../data'
-                self.localedir = '../locale'
+            if isdir(join(basedir, 'data')) and isfile(join(basedir, 'locale',
+                                                            'bluemindo.pot')):
+                self.datadir = join(basedir, 'data')
+                self.localedir = join(basedir, 'locale')
             else:
                 self.datadir = '/usr/share/bluemindo'
                 self.localedir = '/usr/share/locale'

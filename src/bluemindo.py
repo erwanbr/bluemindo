@@ -20,15 +20,17 @@ from gi import require_version as gi_require_version
 gi_require_version('Gtk', '3.0')
 gi_require_version('Gst', '1.0')
 
-from os.path import isfile, exists
+from os.path import isfile, exists, join, dirname, abspath
 from os import getpid
+from pathlib import Path
 from locale import (setlocale as locale_setlocale, bindtextdomain as
                     locale_bindtextdomain)
 from gettext import (bindtextdomain, textdomain, bind_textdomain_codeset,
                      gettext as _)
 
-if isfile('../locale/bluemindo.pot'):
-    localedir = '../locale'
+basedir = Path(join(dirname(abspath(__file__)))).parent
+if isfile(join(basedir, 'locale' ,'bluemindo.pot')):
+    localedir = join(basedir, 'locale')
 else:
     localedir = '/usr/share/locale'
 

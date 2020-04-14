@@ -16,7 +16,7 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 from pickle import load
-from os.path import join, isdir, isfile, realpath
+from os.path import join, isdir, isfile, realpath, dirname, abspath
 from os import listdir, getcwd
 from imp import find_module
 from sys import path, exit
@@ -127,10 +127,10 @@ class ExtensionsLoader(object):
         # Load both modules and plugins
         exttype = 'modules'
 
-        for file_ in listdir(exttype):
+        for file_ in listdir(join(dirname(abspath(__file__)), exttype)):
             # Get only modules without `.` as first
             # character (exclude .svn/)
-            if (isdir(join(getcwd(), exttype, file_))
+            if (isdir(join(dirname(abspath(__file__)), exttype, file_))
               and not file_.startswith('.') and not file_.startswith('__py')):
                 name = file_.lower()
 

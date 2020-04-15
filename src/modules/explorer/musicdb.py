@@ -15,6 +15,7 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
+from concurrent.futures import ThreadPoolExecutor
 from gettext import gettext as _
 from gi.repository.GObject import idle_add, timeout_add
 from re import compile as re_compile
@@ -135,6 +136,7 @@ class MusicDatabase:
         process_output = self.process_songs_tags(song_files, [wdg[0], wdg[1],
                                                               len(song_files),
                                                               wdg[2]])
+
         songs = process_output[0]
         songs_filename = process_output[1][0]
         songs_artists = process_output[1][1]
@@ -198,15 +200,16 @@ class MusicDatabase:
 
 
     def process_songs_tags(self, song_files, wdgdata=None):
-        songs_error = []
-        songs = []
-        songs_filename = []
-        songs_artists = []
-        songs_albums = []
-        id_song = 0
-        ok_song = 0
-        for song in song_files:
-            id_song += 1
+        self.processed_data = {'songs_error': [],
+                               'songs': [],
+                               'songs_filename': [],
+                               'songs_artists': [],
+                               'songs_albums': [],
+                               'id_song': 0,
+                               'ok_song': 0}
+
+        def threaded_task(song):
+            self.processed_data['id_song'] += 1
 
             mutagen_info = mutagen_file(song, None, True)
             if mutagen_info is not None:
@@ -217,10 +220,8 @@ class MusicDatabase:
                     track = mutagen_info['tracknumber'][0]
                     length = mutagen_info.info.length
                 except:
-                    songs_error.append(song)
-                    idle_add(print, '[ERROR] mutagen was unable to read %s' %
-                                    song)
-                    continue
+                    self.processed_data['songs_error'].append(song)
+                    return song
 
                 try:    comment = mutagen_info['comment'][0]
                 except KeyError:  comment = ''
@@ -238,38 +239,35 @@ class MusicDatabase:
                         try:    discnumber = mutagen_info['TPOS'][0]
                         except KeyError:  discnumber = ''
 
-                songs_filename.append(song)
-                songs_artists.append(artist)
-                songs_albums.append(album)
+                self.processed_data['songs_filename'].append(song)
+                self.processed_data['songs_artists'].append(artist)
+                self.processed_data['songs_albums'].append(album)
 
-                songs.append((title, artist, album, comment, genre,
-                              year, track, length, song, discnumber))
+                self.processed_data['songs'].append((title, artist, album,
+                                                     comment, genre, year,
+                                                     track, length, song,
+                                                     discnumber))
 
-                if wdgdata[2] is not None and id_song % 5:
-                    idle_add(wdgdata[1].set_fraction,
-                                        float(id_song) / float(wdgdata[2]))
-                    idle_add(wdgdata[0].set_text,
-                                        _('Added %d songs.' % id_song))
-
-                ok_song += 1
+                self.processed_data['ok_song'] += 1
             else:
-                songs_error.append(song)
-                idle_add(print, '[ERROR] mutagen was unable to read %s' % song)
+                self.processed_data['songs_error'].append(song)
+                return song
 
-        if (id_song > ok_song):
+        if (self.processed_data['id_song'] > self.processed_data['ok_song']):
             idle_add(print, 'You should check the tags of the above tracks! ' +
                      'Mandatory tags: title, artist, album, tracknumber. ' +
                      'Optional tags: date, genre, discnumber.')
 
             sngerr_list = ''
-            for sngerr in songs_error:
+            for sngerr in self.processed_data['songs_error']:
                 sngerr_list += "\n" + sngerr
 
             idle_add(wdgdata[3][1][1].set_markup,
                      _('Bluemindo was unable to import ' +
                        '{0} of your songs… You should check for their tags.' +
                        '<small>' + sngerr_list + '</small>').format(
-                       '<b>' + str(id_song - ok_song) + '</b>'))
+                       '<b>' + str(self.processed_data['id_song'] -
+                                   self.processed_data['ok_song']) + '</b>'))
             idle_add(wdgdata[3][1][2].add, wdgdata[3][1][0])
             idle_add(wdgdata[3][1][0].show_all)
 
@@ -279,8 +277,28 @@ class MusicDatabase:
 
             timeout_add(60000, close_bar, wdgdata[3][1][0])
 
-        return ([songs, [songs_filename, songs_artists,
-                         songs_albums, id_song, ok_song]])
+        files_pool = []
+        for song in song_files:
+            files_pool.append(song)
+
+        if len(files_pool) > 0:
+            with ThreadPoolExecutor(max_workers=10) as executor:
+                for elem in executor.map(threaded_task, files_pool):
+                    if wdgdata[2] is not None and self.processed_data['id_song'] % 5:
+                        idle_add(wdgdata[1].set_fraction,
+                                            float(self.processed_data['id_song']) / float(wdgdata[2]))
+                        idle_add(wdgdata[0].set_text,
+                                            _('Added %d songs.' % self.processed_data['id_song']))
+
+                    if elem:
+                        idle_add(print, '[ERROR] mutagen was unable to read %s' % elem)
+
+        return ([self.processed_data['songs'],
+                [self.processed_data['songs_filename'],
+                 self.processed_data['songs_artists'],
+                 self.processed_data['songs_albums'],
+                 self.processed_data['id_song'],
+                 self.processed_data['ok_song']]])
 
 
     def scan(self, lbl, pbar, bars):

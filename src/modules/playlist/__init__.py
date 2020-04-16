@@ -135,11 +135,23 @@ class Playlist:
                 self.repeat_btn.set_active(True)
             self.repeat_btn.connect('clicked', self.toggle, 'repeat')
 
+            def shuffle_playlist(wdg):
+                npos = []
+
+                i = 0
+                for item in self.liststore:
+                    while True:
+                        randompos = randrange(0, len(self.liststore))
+                        if randompos not in npos and i != npos:
+                            npos.append(randompos)
+                            break 
+
+                    i += 1
+
+                self.liststore.reorder(npos)
+
             self.shuffle_btn = self.widgets.get_object('tool-shuffle')
-            # TODO: not a push button anymore
-            #if self.config['shuffle']:
-            #    self.shuffle_btn.set_active(True)
-            self.shuffle_btn.connect('clicked', self.toggle, 'shuffle')
+            self.shuffle_btn.connect('clicked', shuffle_playlist)
 
             def clean_wdg(widget):
                 # Clean playlist
@@ -220,6 +232,8 @@ class Playlist:
                 # Show delete/remove button if the playlist is from the user
                 if item_id > 3:
                     self.clean_btn.set_sensitive(True)
+                else:
+                    self.clean_btn.set_sensitive(False)
 
             self.combobox.set_active(0)
             self.combobox.connect('changed', on_combo_changed)

@@ -68,6 +68,7 @@ class Playlist:
         self.playlist_info = ''
 
         self.similar_artists = []
+        self.similar_songs = []
         self.is_in_similar_thread = False
 
         # Create the Playlist view

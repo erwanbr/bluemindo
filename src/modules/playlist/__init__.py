@@ -114,13 +114,14 @@ class Playlist:
 
                 length = 0
                 for item in model:
-                    element = self.playlist_content[item[4]]
+                    if item[4] in self.playlist_content: 
+                        element = self.playlist_content[item[4]]
 
-                    try:
-                        length += element.length
-                    except AttributeError:
-                        for sng in element.tracks:
-                            length += sng.length
+                        try:
+                            length += element.length
+                        except AttributeError:
+                            for sng in element.tracks:
+                                length += sng.length
 
                 self.playlist_length = length
                 time = self.functions.human_length(length, True)

@@ -257,6 +257,11 @@ class AlbumsView:
         year = album_obj.year
         genre = album_obj.genre
 
+        length = 0
+        for item in album_obj.tracks:
+            length += item.length
+        total_time = self.functions.human_length(length, True)
+
         glade_album = join(self.functions.datadir, 'glade', 'albumview.ui')
         box = gtk_builder()
         box.set_translation_domain('bluemindo')
@@ -265,7 +270,8 @@ class AlbumsView:
 
         box.get_object('label_album').set_text(album)
         box.get_object('label_artist').set_text(artist)
-        box.get_object('lbl_year').set_markup('<small>' + year + '</small>')
+        box.get_object('lbl_year').set_markup('<small>' + year + ' - <i>' +
+                                              total_time + '</i></small>')
         box.get_object('lbl_genre').set_markup('<small><b>' + genre +
                                                '</b></small>')
 

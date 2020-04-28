@@ -169,15 +169,19 @@ class LastFm(WebServices):
 
         tree = self.get_xml(url)
         xml = tree.find('similartracks')
-        songs = xml.findall('track')
+        if xml is not None:
+            songs = xml.findall('track')
 
-        for song in songs:
-            name = song.find('name')
-            artist = song.find('artist').find('name')
-            songs_list.append([artist.text, name.text])
+            for song in songs:
+                name = song.find('name')
+                artist = song.find('artist').find('name')
+                songs_list.append([artist.text, name.text])
 
-        self.set_cached_data('similar-songs', [song_artist, song_title], songs_list)
-        return songs_list
+            self.set_cached_data('similar-songs', [song_artist, song_title], songs_list)
+            return songs_list
+        else:
+            # No similar tracks
+            return []
 
     def get_similar_artists(self, artist_name):
         """Get a list of similar artists."""

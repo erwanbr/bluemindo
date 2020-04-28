@@ -159,8 +159,7 @@ class Filter:
             column.add_attribute(pixbufcell, 'pixbuf', 0)
             tree_store.append_column(column)
 
-            if filterkind != 'artist':
-                column.set_visible(False)
+            column.set_visible(False)
 
             column = TreeViewColumn()
             markupcell1.set_padding(0, 5)
@@ -201,6 +200,16 @@ class Filter:
                 if element[3] in filt_elem:
                     tree_selection.select_iter(eiter)
             self.pause_update = False
+
+            def search_tooltip(smodel, scolumn, skey, siter):
+                content = smodel.get_value(siter, scolumn)
+                if skey.lower() in content.lower():
+                    return False
+                else:
+                    return True
+
+            tree_store.set_search_column(3)
+            tree_store.set_search_equal_func(search_tooltip)
 
             btn_erase = wdwobj.get_object('btn_erase')
             btn_erase.connect('clicked', erase_all_filter,

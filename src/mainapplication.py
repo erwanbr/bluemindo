@@ -27,7 +27,8 @@ try:
     from dbus.service import (Object as dbusobj, method as dbus_method,
                               signal as dbus_signal)
     from dbus.mainloop.glib import DBusGMainLoop
-    from dbus.types import Int64 as dbus_int64, Dictionary as dbus_dict
+    from dbus.types import (Int64 as dbus_int64, Dictionary as dbus_dict,
+                            Array as dbus_array)
     import dbus.service as dbus_service
 
     OBJECT_NAME = 'org.mpris.MediaPlayer2.Bluemindo'
@@ -137,8 +138,9 @@ class MPRIS(dbusobj):
         def update_data(song):
             self.song = song
             self.playing = 'Playing'
-            self.launch_dbus_signal(INTERFACE_P_NAME, ['PlaybackStatus',
-                                                       'Metadata'])
+            self.launch_dbus_signal(INTERFACE_P_NAME, {'PlaybackStatus':
+                                                       self.playing,
+                                                       'Metadata': 'Metadata'})
 
         def play_pressed():
             if self.playing == 'Playing':
@@ -148,22 +150,26 @@ class MPRIS(dbusobj):
             elif self.playing == 'Stopped':
                 self.playing = 'Playing'
 
-            self.launch_dbus_signal(INTERFACE_P_NAME, ['PlaybackStatus'])
+            self.launch_dbus_signal(INTERFACE_P_NAME, {'PlaybackStatus':
+                                                       self.playing})
 
         def stop_pressed():
             self.playing = 'Stopped'
 
-            self.launch_dbus_signal(INTERFACE_P_NAME, ['PlaybackStatus'])
+            self.launch_dbus_signal(INTERFACE_P_NAME, {'PlaybackStatus':
+                                                       self.playing})
 
         def prevnext_pressed():
             self.playing = 'Playing'
 
-            self.launch_dbus_signal(INTERFACE_P_NAME, ['PlaybackStatus'])
+            self.launch_dbus_signal(INTERFACE_P_NAME, {'PlaybackStatus':
+                                                       self.playing})
 
         def bluemindo_started(widgets):
             self.widgets = widgets
 
-            self.launch_dbus_signal(INTERFACE_P_NAME, ['PlaybackStatus'])
+            self.launch_dbus_signal(INTERFACE_P_NAME, {'PlaybackStatus':
+                                                       self.playing})
             self.launch_dbus_signal(INTERFACE_NAME, ['CanQuit'])
 
         extensions.connect('HasStartedSong', update_data)
@@ -279,11 +285,15 @@ class MPRIS(dbusobj):
             metadata['mpris:artUrl'] = 'file://' + filename
 
             metadata['xesam:album'] = album
-            metadata['xesam:artist'] = artist
+            metadata['xesam:albumArtist'] = dbus_array([artist])
+            metadata['xesam:artist'] = dbus_array([artist])
             metadata['xesam:title'] = title
             metadata['mpris:length'] = dbus_int64(length * (1/0.000001))
             metadata['xesam:trackNumber'] = tracknumber
             metadata['xesam:url'] = 'file://' + _file
+            metadata['xesam:genre'] = self.song.genre
+            metadata['xesam:discNumber'] = self.song.discnumber
+            metadata['xesam:comment'] = self.song.comment
 
             return dbus_dict(metadata, signature='sv', variant_level=1)
 

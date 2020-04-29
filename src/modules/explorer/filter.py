@@ -159,7 +159,8 @@ class Filter:
             column.add_attribute(pixbufcell, 'pixbuf', 0)
             tree_store.append_column(column)
 
-            column.set_visible(False)
+            if filterkind != 'artist':
+                column.set_visible(False)
 
             column = TreeViewColumn()
             markupcell1.set_padding(0, 5)

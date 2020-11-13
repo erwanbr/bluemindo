@@ -34,6 +34,7 @@ class Configuration:
         self.config_button = widgets[0][12]
         self.config_button.connect('clicked', self.on_open_config)
         self.popup = None
+        self.popup_lbl = None
 
     def on_open_config(self, wdg):
         if self.popup is not None:
@@ -222,10 +223,6 @@ class Configuration:
             hbox.pack_start(lbl, True, True, 0)
             lbl.show()
 
-
-
-
-
         self.popup = popup
         self.popup.show_all()
 
@@ -234,14 +231,22 @@ class Configuration:
         threads_enter()
 
         idle_add(widget.set_sensitive, False)
-        spinner = Spinner()
-        idle_add(spinner.start)
-        idle_add(hbox.pack_start, spinner, False, False, 0)
-        lbl = Label(xalign=0)
+
+        if self.popup_lbl is not None:
+            lbl = self.popup_lbl
+        else:
+            lbl = Label(xalign=0)
+            self.popup_lbl = lbl
+
         idle_add(lbl.set_markup, '<small>' + _('Checking files… Please wait.') + '</small>')
         idle_add(lbl.set_line_wrap_mode, WrapMode.WORD)
         idle_add(lbl.set_line_wrap, True)
         idle_add(hbox.pack_start, lbl, True, True, 0)
+
+        spinner = Spinner()
+        idle_add(spinner.start)
+        idle_add(hbox.pack_start, spinner, False, False, 0)
+
         spinner.show()
         lbl.show()
 
@@ -257,7 +262,7 @@ class Configuration:
                         total -= 1
                         idle_add(lbl.set_markup, '<small>' + _('Processing %(count)d albums… Time for a coffee!' % {'count': total}) + '</small>')
 
-            idle_add(spinner.hide)
+            idle_add(spinner.destroy)
             idle_add(lbl.set_markup, '<small>' + _('✔ Files are ready. Listen up!') + '</small>')
             idle_add(widget.set_sensitive, True)
 
@@ -266,7 +271,6 @@ class Configuration:
         thread.start()
 
         threads_leave()
-
 
 
     def on_darkmode_activate(self, widget, event):

@@ -33,8 +33,13 @@ class Configuration:
     def __init__(self, widgets):
         self.config_button = widgets[0][12]
         self.config_button.connect('clicked', self.on_open_config)
+        self.popup = None
 
     def on_open_config(self, wdg):
+        if self.popup is not None:
+            self.popup.show_all()
+            return
+
         popup = Popover.new(self.config_button)
         popup.set_size_request(400, 420)
         contentbox = Box.new(Orientation.VERTICAL, 5)
@@ -221,7 +226,8 @@ class Configuration:
 
 
 
-        popup.show_all()
+        self.popup = popup
+        self.popup.show_all()
 
 
     def on_replaygain_analysis(self, widget, hbox, rgain):

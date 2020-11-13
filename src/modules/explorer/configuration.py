@@ -18,9 +18,14 @@
 from gettext import gettext as _
 from gi.repository.Gtk import (Label, Switch, ListBoxRow, Box, Orientation,
                                ComboBox, CellRendererText, Frame, ListStore,
-                               Settings, Popover, ScrolledWindow, ShadowType)
+                               Settings, Popover, ScrolledWindow, ShadowType,
+                               Button, Separator, Spinner)
 from gi.repository.Pango import WrapMode
+from gi.repository.Gdk import threads_enter, threads_leave
+from gi.repository.GObject import idle_add
+from threading import Thread
 
+from media.replaygain import ReplayGain
 from common.config import ConfigLoader
 config = ConfigLoader()
 
@@ -31,7 +36,7 @@ class Configuration:
 
     def on_open_config(self, wdg):
         popup = Popover.new(self.config_button)
-        popup.set_size_request(400, 380)
+        popup.set_size_request(400, 420)
         contentbox = Box.new(Orientation.VERTICAL, 5)
         config_wdw = ScrolledWindow(expand=False)
         config_wdw.add(contentbox)
@@ -133,7 +138,7 @@ class Configuration:
 
         # Widgets for replaygain
         frame = Frame(label='')
-        frame.get_label_widget().set_markup('<b>' + _('ReplayGain') + '</b>')
+        frame.get_label_widget().set_markup('<b>' + _('Normalize loudness') + '</b>')
         frame.set_shadow_type(ShadowType.NONE)
         frame.set_margin_top(10)
         contentbox.add(frame)
@@ -146,7 +151,7 @@ class Configuration:
         frame.add(framebox)
 
         lbl = Label(xalign=0)
-        lbl.set_markup('<small>' + _('Normalize loudness (avoids the common problem of having to manually adjust volume levels between tracks).') + '</small>')
+        lbl.set_markup('<small>' + _('ReplayGain loudness normalization avoids the common problem of having to manually adjust volume levels between tracks.') + '</small>')
         lbl.set_line_wrap_mode(WrapMode.WORD)
         lbl.set_line_wrap(True)
         framebox.add(lbl)
@@ -191,7 +196,71 @@ class Configuration:
         switch.connect('notify::active', self.on_switch, 'Player', 'replaygain',
                        mode_combo)
 
+        rgain = ReplayGain()
+
+        hbox = Box(orientation=Orientation.HORIZONTAL, spacing=5)
+        framebox.add(hbox)
+        check_btn = Button(_('Analyze'))
+        check_btn.connect('clicked', self.on_replaygain_analysis, hbox, rgain)
+        hbox.pack_start(check_btn, False, False, 0)
+
+        sep = Separator()
+        hbox.pack_start(sep, False, False, 0)
+
+        if rgain.has_missing_replaygain_utils():
+            check_btn.set_sensitive(False)
+            lbl = Label(xalign=0)
+            lbl.set_markup('<small>' + _('⚠ Missing packages.') + '</small>')
+            lbl.set_line_wrap_mode(WrapMode.WORD)
+            lbl.set_property('tooltip-text', _('You have to install the following packages: metaflac, vorbisgain, mp3gain.'))
+            lbl.set_line_wrap(True)
+            hbox.pack_start(lbl, True, True, 0)
+            lbl.show()
+
+
+
+
+
         popup.show_all()
+
+
+    def on_replaygain_analysis(self, widget, hbox, rgain):
+        threads_enter()
+
+        idle_add(widget.set_sensitive, False)
+        spinner = Spinner()
+        idle_add(spinner.start)
+        idle_add(hbox.pack_start, spinner, False, False, 0)
+        lbl = Label(xalign=0)
+        idle_add(lbl.set_markup, '<small>' + _('Checking files… Please wait.') + '</small>')
+        idle_add(lbl.set_line_wrap_mode, WrapMode.WORD)
+        idle_add(lbl.set_line_wrap, True)
+        idle_add(hbox.pack_start, lbl, True, True, 0)
+        spinner.show()
+        lbl.show()
+
+        def launch():
+            albums_to_process, albums_format = rgain.check_albums_needing_process(config.config['Explorer']['folder'])
+            total = len(albums_to_process)
+            if total > 0:
+                idle_add(lbl.set_markup, '<small>' + _('Processing %(count)d albums… Time for a coffee!' % {'count': total}) + '</small>')
+
+                for album in albums_to_process:
+                    rgain.process_album(album, albums_format)
+                    if total > 0:
+                        total -= 1
+                        idle_add(lbl.set_markup, '<small>' + _('Processing %(count)d albums… Time for a coffee!' % {'count': total}) + '</small>')
+
+            idle_add(spinner.hide)
+            idle_add(lbl.set_markup, '<small>' + _('✔ Files are ready. Listen up!') + '</small>')
+            idle_add(widget.set_sensitive, True)
+
+        thread = Thread(group=None, target=launch,
+                        name='replaygain', args=())
+        thread.start()
+
+        threads_leave()
+
 
 
     def on_darkmode_activate(self, widget, event):

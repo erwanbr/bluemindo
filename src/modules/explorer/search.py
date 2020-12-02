@@ -297,8 +297,8 @@ class Search:
         bottomwidget.pack_start(hbox, False, False, 0)
 
         def do_filter(widget):
-            self.update_cleaningbar()
             self.albumfilter.refilter()
+            self.update_cleaningbar()
             self.aview.matched = False
 
         searchentry.connect('changed', do_filter)
@@ -536,6 +536,7 @@ class Search:
 
             self.widgets[1].get_object('searchentry').set_text('')
             self.albumview_window.show()
+            self.update_cleaningbar()
 
         btn_close = box.get_object('btn_close')
         btn_close.set_tooltip_text(_('Exit and go back to albums view'))

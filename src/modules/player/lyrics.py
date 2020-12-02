@@ -29,6 +29,11 @@ from common.config import ConfigLoader
 
 functions = Functions()
 
+def clean_txt(txt):
+    txt = txt.replace(' & ', ' ')
+    txt = txt.replace('!', '')
+    return txt
+
 class LyricsDownloader:
     """A class to handles many lyrics websites."""
 
@@ -52,8 +57,8 @@ class LyricsDownloader:
             lyricsmode = LyricsMode()
             lyrics = lyricsmode.get_lyrics(title, artist)
             if lyrics is None:
-                lyricswikia = LyricsWikia()
-                lyrics = lyricswikia.get_lyrics(title, artist)
+                azlyrics = AZLyrics()
+                lyrics = azlyrics.get_lyrics(title, artist)
 
             # Save the lyrics
             if lyrics is not None:
@@ -70,9 +75,11 @@ class LyricsMode(WebServices):
     def get_lyrics(self, title, artist):
         lyrics = ''
 
+        artist = clean_txt(artist)
         artist = artist.replace(' ', '_').lower()
         artist = normalize('NFD', artist).encode('ascii', 'ignore')
 
+        title = clean_txt(title)
         title = title.replace(' ', '_').lower()
         title = normalize('NFD', title).encode('ascii', 'ignore')
 
@@ -87,8 +94,12 @@ class LyricsMode(WebServices):
             page = ''
 
         clean_reg = re_compile('<.*?>')
-        for txt in re_findall('(?s)<p id="lyrics_text" ' +
-                              'class="ui-annotatable">(.*?)</p>', str(page)):
+        for txt in re_findall('(?s)<div id="lyrics_text" ' +
+                              'class="js-new-text-select" ' +
+                              'style="position: relative;">(.*?)' +
+                              '<div class="lm-explanation-button-list js-' +
+                              'annotation-button hide">', str(page)):
+            txt = txt[30:]
             txt = re_sub(clean_reg, '', txt)
             txt = txt.replace('\\\'', "'")
             txt = txt.replace('\\n', '\n')
@@ -100,19 +111,21 @@ class LyricsMode(WebServices):
         else:
             return None
 
-class LyricsWikia(WebServices):
-    """Wrapper for Lyrics.wikia.com"""
+class AZLyrics(WebServices):
+    """Wrapper for AZLyrics.com"""
 
     def get_lyrics(self, title, artist):
         lyrics = ''
 
-        artist = artist.replace(' ', '_')
+        artist = clean_txt(artist)
+        artist = artist.replace(' ', '').lower()
         artist = normalize('NFD', artist).encode('ascii', 'ignore')
 
-        title = title.replace(' ', '_')
+        title = clean_txt(title)
+        title = title.replace(' ', '').lower()
         title = normalize('NFD', title).encode('ascii', 'ignore')
 
-        url = ('http://lyrics.wikia.com/wiki/%s:%s' % (
+        url = ('http://www.azlyrics.com/lyrics/%s/%s.html' % (
                urllib_quote(artist.decode('utf-8')),
                urllib_quote(title.decode('utf-8'))))
 
@@ -121,17 +134,19 @@ class LyricsWikia(WebServices):
         except HTTPError:
             page = ''
 
-        soup = BeautifulSoup(page, 'html.parser')
-        rew = soup.find('div', {'class': 'lyricbox'})
+        clean_reg = re_compile('<.*?>')
+        for txt in re_findall('(?s)<!-- Usage of azlyrics.com content by any ' +
+                              'third-party lyrics provider is prohibited by ' +
+                              'our licensing agreement. Sorry about that. ' +
+                              '-->(.*?)</div>', str(page)):
+            txt = re_sub(clean_reg, '', txt)
+            txt = txt.replace('\\\'', "'")
+            txt = txt.replace('\\n', '\n')
+            txt = txt.replace('\\r', '')
 
-        if rew is None:
-            return None
+            lyrics = txt
+
+        if lyrics != '':
+            return lyrics
         else:
-            for txt in re_findall('(?s)</script>(.*?)<!--', str(rew)):
-                txt = txt.replace('<br/>', '\n')
-                lyrics = txt
-
-            if lyrics != '':
-                return lyrics
-            else:
-                return None
+            return None

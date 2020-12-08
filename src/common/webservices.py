@@ -27,6 +27,7 @@ from threading import Lock
 from time import time, sleep
 from pickle import dump as pickle_dump, load as pickle_load
 import xml.etree.cElementTree as ElementTree
+from xml.etree.ElementTree import ParseError
 
 from common.config import ConfigLoader
 from common.functions import Functions
@@ -43,7 +44,10 @@ class WebServices(object):
         req = urlopen(url)
         content = req.read()
 
-        return ElementTree.fromstring(content)
+        try:
+            return ElementTree.fromstring(content)
+        except ParseError:
+            return ElementTree.Element('empty-node')
 
     def get_html(self, url):
         """This function downloads a file and returns its content."""
@@ -238,15 +242,18 @@ class LastFm(WebServices):
                 if artist is None:
                     return
 
-                images = artist.getiterator('image')
-                for img in images:
-                    if img.attrib['size'] == 'large':
-                        artist_image = img.text
-                        if artist_image is not None:
-                            print ('[RETRIEVED] artist_downloading '+
-                                   artist_name)
-                            urlretrieve(artist_image, artist_file)
-                            return artist_file
+                try:
+                    images = artist.findall('image')
+                    for img in images:
+                        if img.attrib['size'] == 'large':
+                            artist_image = img.text
+                            if artist_image is not None:
+                                print ('[RETRIEVED] artist_downloading '+
+                                       artist_name)
+                                urlretrieve(artist_image, artist_file)
+                                return artist_file
+                except AttributeError:
+                    print ('[HTTPError] artist_downloading ' + artist_name)
             except HTTPError:
                 print ('[HTTPError] artist_downloading ' + artist_name)
         else:
@@ -285,7 +292,7 @@ class LastFm(WebServices):
                 tree = self.get_xml(url)
 
                 album = tree.find('album')
-                images = album.getiterator('image')
+                images = album.findall('image')
                 for img in images:
                     if img.attrib['size'] == 'mega':
                         album_image = img.text

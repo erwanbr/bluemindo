@@ -550,7 +550,7 @@ class Search:
         # Play every albums
         def on_play_albums(wdg, albums):
             for item in albums:
-                self.aview.queue(albums[item])
+                self.aview.queue(albums[item][0])
 
         btn_play = box.get_object('btn_play')
         box.get_object('playlbl').set_text(_('Add all albums to playlist'))

@@ -20,7 +20,7 @@ from gi.repository.Gtk import (ListStore, EntryCompletion, CellRendererPixbuf,
                                CellRendererText, Builder as gtk_builder,
                                Popover, SortType, ButtonBox, ButtonBoxStyle,
                                FlowBox, Button, Box, Image, Label, ReliefStyle,
-                               Orientation)
+                               Orientation, Revealer, RevealerTransitionType)
 from gi.repository.GdkPixbuf import Pixbuf
 from gi.repository.GLib import Error as GLIBError
 from gi.repository.Pango import EllipsizeMode
@@ -483,7 +483,12 @@ class Search:
         box.add_from_file(glade_artist)
         mainbox = box.get_object('artistbox')
         mainbox.set_hexpand(True)
-        bdisplay.add(mainbox)
+
+        revealer = Revealer()
+        revealer.set_transition_type(RevealerTransitionType.CROSSFADE)
+        revealer.set_transition_duration(1000)
+        revealer.add(mainbox)
+        bdisplay.add(revealer)
         self.albumview_current = mainbox
 
         album_tree = self.aview.albums_tree
@@ -742,4 +747,5 @@ class Search:
                 btn.connect('clicked', on_similar_click, similar)
 
         # Display everything
-        mainbox.show_all()
+        revealer.show_all()
+        revealer.set_reveal_child(True)

@@ -38,11 +38,14 @@ class Configuration:
 
     def on_open_config(self, wdg):
         if self.popup is not None:
+            self.popup.popup()
             self.popup.show_all()
             return
 
         popup = Popover.new(self.config_button)
         popup.set_size_request(400, 420)
+        popup.set_modal(True)
+        popup.set_transitions_enabled(True)
         contentbox = Box.new(Orientation.VERTICAL, 5)
         config_wdw = ScrolledWindow(expand=False)
         config_wdw.add(contentbox)
@@ -224,6 +227,7 @@ class Configuration:
             lbl.show()
 
         self.popup = popup
+        self.popup.popup()
         self.popup.show_all()
 
 

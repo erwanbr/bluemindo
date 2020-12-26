@@ -423,6 +423,7 @@ class AlbumsView:
                     row = a
 
                 grid_songs.attach(song_wdg, column, row, 1, 1)
+        popup.popup()
         popup.show_all()
 
 

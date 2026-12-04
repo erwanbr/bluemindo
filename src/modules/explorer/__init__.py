@@ -15,6 +15,7 @@
 
 from gettext import gettext as _
 from threading import Thread
+from traceback import print_exc
 from random import randrange
 
 from gi.repository import Adw, GLib, Gtk, Pango
@@ -175,6 +176,7 @@ class Explorer:
         self.window.loading_page.set_title(msg)
         self.window.loading_label.set_text(info)
         self.window.loading_progress.set_fraction(0)
+        self.window.loading_progress.set_visible(True)
         self.window.main_stack.set_visible_child_name('loading')
 
         progress = LoadingPageProgress(self.window)
@@ -183,24 +185,75 @@ class Explorer:
 
         # Check if there are new files or deleted ones in the music directory.
         def do_scan():
-            if force_scan:
-                # Do a complete scanning and create a new database
-                musicdb.scan(progress)
-            else:
-                # Do an update on an existing database (faster, at each
-                # startup)
-                musicdb.update_db(progress)
+            error = None
 
-            progress.pulsing = False
+            try:
+                if force_scan:
+                    # Do a complete scanning and create a new database
+                    musicdb.scan(progress)
+                else:
+                    # Do an update on an existing database (faster, at each
+                    # startup)
+                    musicdb.update_db(progress)
+            except Exception as exc:
+                # Never leave the window stuck on the loading page: the
+                # user must be able to retry, even if the scan failed.
+                error = exc
+                print_exc()
+            finally:
+                progress.pulsing = False
+
+            if error is not None:
+                GLib.idle_add(self.on_scan_failed, error)
+                return
+
             GLib.idle_add(self.window.loading_page.set_title,
                           _('Constructing user interface'))
             GLib.idle_add(self.window.loading_label.set_text,
                           _('Please wait just a few seconds while we create '
                             'the user interface…'))
-            GLib.idle_add(self.create_view)
+            GLib.idle_add(self.finish_view)
 
-        thread = Thread(group=None, target=do_scan, name='scanning', args=())
+        # Daemon thread: quitting Bluemindo while scanning must not wait
+        # for the whole library to be processed.
+        thread = Thread(group=None, target=do_scan, name='scanning', args=(),
+                        daemon=True)
         thread.start()
+
+    def finish_view(self):
+        """Create the view, and recover if it cannot be built."""
+        try:
+            self.create_view()
+        except Exception as exc:
+            print_exc()
+            self.on_scan_failed(exc)
+
+        return False
+
+    def on_scan_failed(self, error):
+        """Unfreeze the interface after a failed scan."""
+        self.scanning = False
+        self.set_sensitive(True)
+
+        self.window.loading_progress.set_visible(False)
+        self.window.loading_page.set_title(_('Unable to read your music '
+                                             'folder'))
+        self.window.loading_label.set_text(str(error))
+
+        # If a previous library is still displayed, go back to it instead
+        # of leaving the user on the loading page.
+        if (getattr(self, 'aview', None) is not None and
+                self.aview.albummodel.get_n_items() > 0):
+            self.window.main_stack.set_visible_child_name('albums')
+
+        if hasattr(self, 'choose_folder_action'):
+            self.choose_folder_action.set_enabled(True)
+
+        self.window.show_toast(
+            _('Could not scan your music folder: {0}').format(
+                GLib.markup_escape_text(str(error))), timeout=10)
+
+        return False
 
     def create_view(self):
         # Call database

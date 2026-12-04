@@ -13,6 +13,7 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
+import json
 from gettext import gettext as _
 from os.path import join, isfile, exists
 from os import remove as os_remove
@@ -363,10 +364,12 @@ class Player:
         self.player_img.set_paintable(texture or default_cover())
         self.player_event.set_sensitive(True)
 
-        # Update file
+        # Update file: a JSON document, so that titles containing " - "
+        # are not ambiguous when --current reads them back.
         current_playing = join(self.userconf.datadir, 'current-playing')
-        with open(current_playing, 'w') as file_:
-            file_.write(title + ' - ' + artist + ' (from: ' + album + ')')
+        with open(current_playing, 'w', encoding='utf-8') as file_:
+            json.dump({'title': title, 'artist': artist, 'album': album},
+                      file_)
 
         # Create the scale
         self.player_sca.set_sensitive(True)

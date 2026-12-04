@@ -13,6 +13,7 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
+import json
 import sys
 from gettext import gettext as _
 from os.path import exists, isfile, join
@@ -245,38 +246,62 @@ class BluemindoApplication(Adw.Application):
         about.present(self.props.active_window)
 
 
+def read_current_song(filename):
+    """Return the current song as a dict, or None if it cannot be read."""
+    try:
+        with open(filename, encoding='utf-8') as file_:
+            data = json.load(file_)
+
+        if isinstance(data, dict) and all(
+                key in data for key in ('title', 'artist', 'album')):
+            return data
+    except (OSError, ValueError):
+        pass
+
+    # Older versions wrote "title - artist (from: album)"
+    try:
+        with open(filename, encoding='utf-8') as file_:
+            text = file_.read()
+
+        title_artist, album = text.rsplit(' (from: ', 1)
+        title, artist = title_artist.split(' - ', 1)
+        if album.endswith(')'):
+            album = album[:-1]
+
+        return {'title': title, 'artist': artist, 'album': album}
+    except (OSError, ValueError):
+        return None
+
+
 def print_current_song(options):
     """Print information about the song that is currently played."""
     current_playing = join(config.datadir, 'current-playing')
     if not exists(current_playing):
         return
 
-    with open(current_playing) as file_:
-        csong = file_.read()
-
-    csong_ = csong.split(' (from: ')
-    calbum = csong_[1][:-1]
-    csong_ = csong_[0].split(' - ')
-    ctitle = csong_[0]
-    cartist = csong_[1]
+    song = read_current_song(current_playing)
+    if song is None:
+        return
 
     if 'current-cover' in options:
         # Send the current playing song album cover
         file_ = join(config.datadir, 'modules', 'player', 'covers',
-                     functions.get_hash(calbum, cartist))
+                     functions.get_hash(song['album'], song['artist']))
         print(file_ if isfile(file_) else _('File not found.'))
     elif 'current-lyrics' in options:
         # Send the current playing song lyrics
         file_ = join(config.datadir, 'modules', 'lyrics',
-                     functions.get_hash(ctitle, cartist) + '.lyrics')
+                     functions.get_hash(song['title'],
+                                        song['artist']) + '.lyrics')
         if isfile(file_):
-            with open(file_) as lyric:
+            with open(file_, encoding='utf-8') as lyric:
                 print(lyric.read())
         else:
             print(_('File not found.'))
     else:
         # Send the current playing song artist and title
-        print(csong)
+        print('%s - %s (from: %s)' % (song['title'], song['artist'],
+                                      song['album']))
 
 
 def main(version, application_id):

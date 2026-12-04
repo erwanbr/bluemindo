@@ -1,7 +1,5 @@
-# -*- coding: utf-8 -*-
-
 # Bluemindo: Ergonomic and modern music player designed for audiophiles.
-# Copyright (C) 2007-2020  Erwan Briand
+# Copyright (C) 2007-2026  Erwan Briand
 
 # This program is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
@@ -15,27 +13,42 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
-from os.path import join
-from time import sleep
-from gi.repository.Gtk import (ListStore, CellRendererPixbuf, CellRendererText,
-                               TreeViewColumn, Builder as gtk_builder, Popover,
-                               TreePath)
+from gettext import gettext as _, ngettext
+from random import shuffle
 from threading import Thread
-from gi.repository.Gdk import (threads_enter, threads_leave, KEY_Return,
-                               KEY_Delete)
-from gi.repository.Pango import EllipsizeMode
-from gettext import gettext as _
+
+from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk, Pango
+
+from bluemindo.common.sqlite import SQLite
+from bluemindo.common.functions import Functions
+from bluemindo.common.config import ConfigLoader
+from bluemindo.common.webservices import LastFm
+from bluemindo.modules.explorer.musicdb import MusicDatabase
+from bluemindo.modules.playlist.playlists import Playlists
+
+from bluemindo.models.song import Song
+from bluemindo.models.album import Album
+
 from random import randrange
 
-from common.sqlite import SQLite
-from common.functions import Functions
-from common.config import ConfigLoader
-from common.webservices import LastFm
-from modules.explorer.musicdb import MusicDatabase
-from modules.playlist.playlists import Playlists
+PLAYING_MARKER = '◎ '
 
-from models.song import Song
-from models.album import Album
+
+class PlaylistItem(GObject.Object):
+    """A song or an album in the playlist."""
+
+    __gtype_name__ = 'BluemindoPlaylistItem'
+
+    markup = GObject.Property(type=str, default='')
+
+    def __init__(self, icon, markup, info, filename, identifier):
+        super().__init__()
+        self.icon = icon
+        self.markup = markup
+        self.info = info
+        self.filename = filename
+        self.identifier = identifier
+
 
 class Playlist:
     def __init__(self, extensionsloader):
@@ -63,6 +76,7 @@ class Playlist:
         self.current_playlist_id = 0
         self.user_playlists = {}
         self.last_user_playlist = None
+        self.songs_tree = {}
 
         self.playlist_length = 0
         self.playlist_info = ''
@@ -71,264 +85,315 @@ class Playlist:
         self.similar_songs = []
         self.is_in_similar_thread = False
 
-        # Create the Playlist view
-        def launch_playlist(wdg):
-            self.widgets = wdg[1]
-
-            self.playlist_label = self.widgets.get_object('label_playlist')
-            self.playlist_repeat = self.widgets.get_object('tool-repeat')
-            self.playlist_shuffle = self.widgets.get_object('tool-shuffle')
-            self.playlist_clean = self.widgets.get_object('tool-clean')
-            self.playlist_combo = self.widgets.get_object('combo-playlist')
-            self.playlist_save = self.widgets.get_object('tool-saveplaylist')
-            self.playlist_lyrics = self.widgets.get_object('tool-lyrics')
-
-            self.widgets.get_object('toolbar1').set_size_request(230, 42)
-
-            self.playlist_tree = self.widgets.get_object('treeview_playlist')
-            self.playlist_tree.set_headers_visible(False)
-            self.playlist_tree.props.reorderable = True
-            self.playlist_tree.connect('key_press_event', self.key_pressed)
-            self.playlist_tree.connect('row_activated', self.row_activated)
-
-            self.liststore = ListStore(str, str, str, str, int)
-            self.playlist_tree.set_model(self.liststore)
-
-            renderer_pix = CellRendererPixbuf()
-            column_pixbuf = TreeViewColumn('1', renderer_pix, icon_name=0)
-            column_pixbuf.set_fixed_width(18)
-            self.playlist_tree.append_column(column_pixbuf)
-
-            renderer_text = CellRendererText()
-            renderer_text.props.ellipsize = EllipsizeMode.END
-            column_text = TreeViewColumn('2', renderer_text, markup=1)
-            column_text.props.expand = True
-            column_text.props.max_width = 175
-            self.playlist_tree.append_column(column_text)
-
-            column_text = TreeViewColumn('3', renderer_text, markup=2)
-            column_text.set_fixed_width(36)
-            self.playlist_tree.append_column(column_text)
-
-            def row_modified(model, path, _iter=None):
-                total = len(model)
-
-                length = 0
-                for item in model:
-                    if item[4] in self.playlist_content: 
-                        element = self.playlist_content[item[4]]
-
-                        try:
-                            length += element.length
-                        except AttributeError:
-                            for sng in element.tracks:
-                                length += sng.length
-
-                self.playlist_length = length
-                time = self.functions.human_length(length, True)
-
-                self.playlist_info = _('%d items (%s)' % (total, time))
-                self.update_combobox_text()
-
-            self.liststore.connect('row-deleted', row_modified)
-
-            self.repeat_btn = self.widgets.get_object('tool-repeat')
-            if self.config['repeat']:
-                self.repeat_btn.set_active(True)
-            self.repeat_btn.connect('clicked', self.toggle, 'repeat')
-
-            def shuffle_playlist(wdg):
-                npos = []
-
-                i = 0
-                for item in self.liststore:
-                    while True:
-                        randompos = randrange(0, len(self.liststore))
-                        if randompos not in npos and i != npos:
-                            npos.append(randompos)
-                            break 
-
-                    i += 1
-
-                self.liststore.reorder(npos)
-
-            self.shuffle_btn = self.widgets.get_object('tool-shuffle')
-            self.shuffle_btn.connect('clicked', shuffle_playlist)
-
-            def clean_wdg(widget):
-                # Clean playlist
-                self.clean()
-
-                # Show popover
-                if self.current_playlist_id > 3:
-                    self.clean_btn.set_sensitive(True)
-                    self.clean_pop.show_all()
-
-            self.clean_btn = self.widgets.get_object('tool-clean')
-            self.clean_btn.connect('clicked', clean_wdg)
-            self.clean_pop = Popover.new(self.clean_btn)
-            self.clean_pop.set_size_request(100, 30)
-
-            gtkpla = join(self.functions.datadir, 'glade', 'plist-del-pop.ui')
-            win = gtk_builder()
-            win.set_translation_domain('bluemindo')
-            win.add_from_file(gtkpla)
-            hbox = win.get_object('box-playlist')
-            lbl = win.get_object('label')
-            lbl.set_text(_('Do you also want to remove the playlist?'))
-            btn = win.get_object('del-btn')
-            btn.set_label(_('Delete'))
-            btn.connect('clicked', self.delete_playlist)
-            self.clean_pop.add(hbox)
-
-            # Populate combobox
-            self.combolist = ListStore(int, str)
-
-            self.combobox = self.widgets.get_object('combobox')
-            self.combobox.set_model(self.combolist)
-            self.combobox.set_popup_fixed_width(False)
-            self.combobox.props.expand = False
-
-            renderer_text = CellRendererText()
-            renderer_text.props.ellipsize = EllipsizeMode.END
-            self.combobox.pack_start(renderer_text, True)
-            self.combobox.set_entry_text_column(1)
-            self.combobox.add_attribute(renderer_text, 'markup', 1)
-
-            self.combolist.append([0, _('Current')])
-            self.combolist.append([1, _('Top 50 songs')])
-            self.combolist.append([2, _('Top 10 albums')])
-
-            playlists = self.playlists_mgmnt.get_playlists()
-
-            if len(playlists) > 0:
-                self.combolist.append([3, ''])
-                item_id = 3
-
-                playlists.sort(key=lambda it: it[1])
-                for item in playlists:
-                    item_id += 1
-                    self.combolist.append([item_id, item])
-                    self.user_playlists[item_id] = item
-                    self.last_user_playlist = item_id
-
-            def combo_sep(model, iter):
-                if model[iter][0] == 3:
-                    return True
-            self.combobox.set_row_separator_func(combo_sep)
-
-            def on_combo_changed(widget):
-                path = widget.get_active()
-                item_id = self.combolist[path][0]
-
-                # First, clean the playlist
-                self.clean(None)
-
-                # Second, populate the playlist
-                if item_id > 0:
-                    self.populate(item_id)
-
-                # Then, update playlist identifier
-                self.current_playlist_id = item_id
-
-                # Show delete/remove button if the playlist is from the user
-                if item_id > 3:
-                    self.clean_btn.set_sensitive(True)
-                else:
-                    self.clean_btn.set_sensitive(False)
-
-            self.combobox.set_active(0)
-            self.combobox.connect('changed', on_combo_changed)
-
-            self.tool_save = self.widgets.get_object('tool-saveplaylist')
-            self.tool_save.connect('clicked', self.save_playlist)
-            self.save_pop = Popover.new(self.tool_save)
-            self.save_pop.set_size_request(100, 30)
-
-            gtkpla = join(self.functions.datadir, 'glade', 'plist-add-pop.ui')
-            win = gtk_builder()
-            win.set_translation_domain('bluemindo')
-            win.add_from_file(gtkpla)
-            hbox = win.get_object('box-playlist')
-            self.save_pop.add(hbox)
-
-            self.save_entry = win.get_object('save-entry')
-            self.save_entry.connect('key_press_event', self.save_playlist_key)
-            self.save_btn = win.get_object('save-btn')
-            self.save_btn.connect('clicked', self.save_playlist_button)
-            self.save_btn.set_label(_('Save'))
-
-            self.clean_btn.set_sensitive(False)
-            self.tool_save.set_sensitive(False)
-
-        # Acquire the songs tree
-        def acquire_tree(st):
-            self.songs_tree = st
-
-        self.extensions.connect('OnBluemindoStarted', launch_playlist)
-        self.extensions.connect('OnSongsTreeCreated', acquire_tree)
+        self.extensions.connect('OnBluemindoStarted', self.launch_playlist)
+        self.extensions.connect('OnSongsTreeCreated', self.acquire_tree)
         self.extensions.connect('OnSongQueued', self.on_new_song_queued)
         self.extensions.connect('OnAlbumQueued', self.on_new_album_queued)
         self.extensions.connect('AskPreviousSong', self.ask_previous_song)
         self.extensions.connect('AskNextSong', self.ask_next_song)
         self.extensions.connect('HasStartedSong', self.song_started)
 
+    # Acquire the songs tree
+    def acquire_tree(self, st):
+        self.songs_tree = st
+
+    # Create the Playlist view
+    def launch_playlist(self, window):
+        self.window = window
+        view = window.playlist_view
+
+        # The list of songs and albums
+        self.liststore = Gio.ListStore(item_type=PlaylistItem)
+        self.liststore.connect('items-changed', self.row_modified)
+        self.selection = Gtk.SingleSelection(model=self.liststore,
+                                             autoselect=False,
+                                             can_unselect=True)
+
+        factory = Gtk.SignalListItemFactory()
+        factory.connect('setup', self.on_setup_row)
+        factory.connect('bind', self.on_bind_row)
+        factory.connect('unbind', self.on_unbind_row)
+
+        self.playlist_tree = Gtk.ListView(model=self.selection,
+                                          factory=factory)
+        self.playlist_tree.add_css_class('navigation-sidebar')
+        self.playlist_tree.connect('activate', self.row_activated)
+
+        keys = Gtk.EventControllerKey()
+        keys.connect('key-pressed', self.key_pressed)
+        self.playlist_tree.add_controller(keys)
+
+        empty = Adw.StatusPage(icon_name='view-list-symbolic',
+                               title=_('Empty playlist'),
+                               description=_('Add songs and albums to listen '
+                                             'to them in order.'))
+        empty.add_css_class('compact')
+
+        self.playlist_stack = Gtk.Stack()
+        self.playlist_stack.add_named(empty, 'empty')
+        self.playlist_stack.add_named(
+            Gtk.ScrolledWindow(child=self.playlist_tree,
+                               hscrollbar_policy=Gtk.PolicyType.NEVER),
+            'playlist')
+        view.set_content(self.playlist_stack)
+
+        # Choose the playlist to show
+        self.combolist = []
+        self.combo_names = Gtk.StringList()
+        self.combobox = Gtk.DropDown(model=self.combo_names,
+                                     tooltip_text=_('Playlists'))
+        self.combobox.add_css_class('flat')
+        window.playlist_header.set_title_widget(self.combobox)
+        window.playlist_header.set_show_title(True)
+
+        self.combolist_append(0, _('Current'))
+        self.combolist_append(1, _('Top 50 songs'))
+        self.combolist_append(2, _('Top 10 albums'))
+
+        playlists = self.playlists_mgmnt.get_playlists()
+
+        if len(playlists) > 0:
+            item_id = 3
+
+            playlists.sort(key=str.lower)
+            for item in playlists:
+                item_id += 1
+                self.combolist_append(item_id, item)
+                self.user_playlists[item_id] = item
+                self.last_user_playlist = item_id
+
+        self.combobox.set_selected(0)
+        self.combobox.connect('notify::selected', self.on_combo_changed)
+
+        # Shuffle and repeat
+        self.shuffle_btn = Gtk.Button(icon_name='media-playlist-shuffle-symbolic',
+                                      tooltip_text=_('Shuffle the playlist'))
+        self.shuffle_btn.connect('clicked', self.shuffle_playlist)
+        window.playlist_header.pack_end(self.shuffle_btn)
+
+        self.repeat_btn = Gtk.ToggleButton(
+            icon_name='media-playlist-repeat-symbolic',
+            tooltip_text=_('Repeat the playlist'))
+        if self.config['repeat']:
+            self.repeat_btn.set_active(True)
+        self.repeat_btn.connect('toggled', self.toggle, 'repeat')
+        window.playlist_header.pack_end(self.repeat_btn)
+
+        # Bottom bar: information, save and delete buttons
+        bottom = Gtk.Box(spacing=6, margin_start=12, margin_end=6,
+                         margin_top=6, margin_bottom=6)
+
+        self.playlist_label = Gtk.Label(xalign=0, hexpand=True,
+                                        ellipsize=Pango.EllipsizeMode.END)
+        self.playlist_label.add_css_class('dim-label')
+        bottom.append(self.playlist_label)
+
+        # Save the playlist
+        self.save_entry = Gtk.Entry(placeholder_text=_('Playlist name'))
+        self.save_entry.connect('activate', self.save_playlist_button)
+        self.save_btn = Gtk.Button(label=_('Save'))
+        self.save_btn.add_css_class('suggested-action')
+        self.save_btn.connect('clicked', self.save_playlist_button)
+        save_box = Gtk.Box(spacing=6)
+        save_box.append(self.save_entry)
+        save_box.append(self.save_btn)
+        self.save_pop = Gtk.Popover(child=save_box)
+
+        self.tool_save = Gtk.MenuButton(icon_name='document-save-symbolic',
+                                        tooltip_text=_('Save the playlist'),
+                                        popover=self.save_pop)
+        self.tool_save.add_css_class('flat')
+        self.save_pop.connect('show', self.save_playlist)
+        bottom.append(self.tool_save)
+
+        # Clean the playlist, and maybe remove it
+        lbl = Gtk.Label(label=_('Do you also want to remove the playlist?'))
+        btn = Gtk.Button(label=_('Delete'))
+        btn.add_css_class('destructive-action')
+        btn.connect('clicked', self.delete_playlist)
+        del_box = Gtk.Box(spacing=12)
+        del_box.append(lbl)
+        del_box.append(btn)
+        self.clean_pop = Gtk.Popover(child=del_box)
+
+        self.clean_btn = Gtk.Button(icon_name='edit-clear-all-symbolic',
+                                    tooltip_text=_('Clear the playlist'))
+        self.clean_btn.add_css_class('flat')
+        self.clean_btn.connect('clicked', self.clean_wdg)
+        self.clean_pop.set_parent(self.clean_btn)
+        bottom.append(self.clean_btn)
+
+        view.add_bottom_bar(bottom)
+
+        self.clean_btn.set_sensitive(False)
+        self.tool_save.set_sensitive(False)
+        self.row_modified()
+
+    def combolist_append(self, item_id, name):
+        self.combolist.append(item_id)
+        self.combo_names.append(name)
+
+    def on_setup_row(self, factory, list_item):
+        box = Gtk.Box(spacing=8)
+        icon = Gtk.Image()
+        box.append(icon)
+
+        label = Gtk.Label(xalign=0, hexpand=True, use_markup=True,
+                          ellipsize=Pango.EllipsizeMode.END, lines=2)
+        box.append(label)
+
+        info = Gtk.Label(use_markup=True)
+        info.add_css_class('dim-label')
+        info.add_css_class('caption')
+        box.append(info)
+
+        # Drag and drop to reorder the playlist
+        drag = Gtk.DragSource(actions=Gdk.DragAction.MOVE)
+        drag.connect('prepare', self.on_drag_prepare, list_item)
+        box.add_controller(drag)
+
+        drop = Gtk.DropTarget.new(GObject.TYPE_INT, Gdk.DragAction.MOVE)
+        drop.connect('drop', self.on_drop, list_item)
+        box.add_controller(drop)
+
+        list_item.set_child(box)
+
+    def on_bind_row(self, factory, list_item):
+        item = list_item.get_item()
+        icon, label, info = list(list_item.get_child())
+        icon.set_from_icon_name(item.icon)
+        info.set_markup(item.info)
+        list_item.binding = item.bind_property(
+            'markup', label, 'label', GObject.BindingFlags.SYNC_CREATE)
+
+    def on_unbind_row(self, factory, list_item):
+        list_item.binding.unbind()
+
+    def on_drag_prepare(self, source, x, y, list_item):
+        return Gdk.ContentProvider.new_for_value(list_item.get_position())
+
+    def on_drop(self, target, value, x, y, list_item):
+        origin = value
+        destination = list_item.get_position()
+        if origin == destination or origin < 0:
+            return False
+
+        item = self.liststore.get_item(origin)
+        self.liststore.remove(origin)
+        self.liststore.insert(destination, item)
+        return True
 
     def toggle(self, widget, action):
-        if action == 'repeat' and self.config['repeat']:
-            self.config['repeat'] = False
-            self.repeat_btn.set_active(False)
-            self.userconf.update_key('Playlist', 'repeat', str(int(False)))
-        elif action == 'repeat' and not self.config['repeat']:
-            self.config['repeat'] = True
-            self.repeat_btn.set_active(True)
-            self.userconf.update_key('Playlist', 'repeat', str(int(True)))
+        if action == 'repeat':
+            self.config['repeat'] = widget.get_active()
+            self.userconf.update_key('Playlist', 'repeat',
+                                     str(int(self.config['repeat'])))
 
-    def row_activated(self, widget, path, column):
-        item_iter = self.liststore.get_iter(path)
+    def shuffle_playlist(self, wdg):
+        items = list(self.liststore)
+        shuffle(items)
+        self.liststore.splice(0, len(items), items)
+
+    def clean_wdg(self, widget):
+        # Clean playlist
+        self.clean()
+
+        # Show popover
+        if self.current_playlist_id > 3:
+            self.clean_btn.set_sensitive(True)
+            self.clean_pop.popup()
+
+    def on_combo_changed(self, widget, param):
+        item_id = self.combolist[widget.get_selected()]
+
+        # First, clean the playlist
+        self.clean(None)
+
+        # Second, populate the playlist
+        if item_id > 0:
+            self.populate(item_id)
+
+        # Then, update playlist identifier
+        self.current_playlist_id = item_id
+
+        # Show delete/remove button if the playlist is from the user
+        if item_id > 3:
+            self.clean_btn.set_sensitive(True)
+        else:
+            self.clean_btn.set_sensitive(len(self.liststore) > 0)
+
+    def row_modified(self, *args):
+        total = len(self.liststore)
+
+        length = 0
+        for item in self.liststore:
+            if item.identifier in self.playlist_content:
+                element = self.playlist_content[item.identifier]
+
+                try:
+                    length += element.length
+                except AttributeError:
+                    for sng in element.tracks:
+                        length += sng.length
+
+        self.playlist_length = length
+        time = self.functions.human_length(length, True).strip()
+
+        if total > 0:
+            self.playlist_info = (ngettext('%d item', '%d items', total) %
+                                  total + ' · ' + time)
+            self.playlist_stack.set_visible_child_name('playlist')
+        else:
+            self.playlist_info = ''
+            self.playlist_stack.set_visible_child_name('empty')
+
+        self.playlist_label.set_text(self.playlist_info)
+
+    def row_activated(self, widget, position):
+        item = self.liststore.get_item(position)
 
         # Get the founded element.
-        item_identifier = self.liststore.get_value(item_iter, 4)
+        item_identifier = item.identifier
         current_item = self.playlist_content[item_identifier]
 
         # The element is a song.
-        if self.playlist_content[item_identifier].kind == 'song':
-            self.playlist_current = [item_iter, item_identifier, None]
+        if current_item.kind == 'song':
+            self.playlist_current = [item, item_identifier, None]
             self.extensions.load_event('OnPlayNewSong', current_item)
         # The element is an album.
         else:
             self.extensions.load_event('OnAbortPlayback')
-            sng = self.playlist_content[item_identifier].tracks[0]
-            self.playlist_current = [item_iter, item_identifier, 0]
+            sng = current_item.tracks[0]
+            sng.rg_mode_guess = 'album'
+            self.playlist_current = [item, item_identifier, 0]
             self.extensions.load_event('OnPlayNewSong', sng)
 
-    def key_pressed(self, widget, eventkey):
-        if eventkey.get_keyval()[1] == KEY_Delete:
+    def key_pressed(self, controller, keyval, keycode, state):
+        if keyval in (Gdk.KEY_Delete, Gdk.KEY_KP_Delete, Gdk.KEY_BackSpace):
             # Delete an item from the playlist
-            selection = self.playlist_tree.get_selection()
-            selected = selection.get_selected_rows()
-            liststore = selected[0]
-            listpath = selected[1]
+            position = self.selection.get_selected()
+            if position == Gtk.INVALID_LIST_POSITION:
+                return False
 
-            if len(listpath) > 0:
-                selpath = listpath[0]
-                playlist_identifier = liststore[selpath][4]
+            item = self.liststore.get_item(position)
 
-                # Are we removing the currently playing item?
-                if self.playlist_current is not None:
-                    item_iter, item_path, item_in_album = self.playlist_current
-                    if selpath == TreePath.new_from_string(str(item_path)):
-                        self.playlist_current = None
+            # Are we removing the currently playing item?
+            if (self.playlist_current is not None and
+                self.playlist_current[0] is item):
+                self.playlist_current = None
 
-                # Removal
-                del self.playlist_content[playlist_identifier]
-                del liststore[selpath]
+            # Removal
+            del self.playlist_content[item.identifier]
+            self.liststore.remove(position)
+            return True
+
+        return False
 
     def clean(self, data=None):
         self.playlist_content = {}
         self.playlist_identifier = 0
         self.playlist_current = None
-        self.liststore.clear()
+        self.liststore.remove_all()
 
         # Update GUI
         self.clean_btn.set_sensitive(False)
@@ -360,11 +425,12 @@ class Playlist:
                         self.on_new_song_queued(sng)
                 elif playlist_id == 2:
                     album_name = item[0]
-                    for it in self.songs_tree:
-                        if album_name in self.songs_tree[it]:
-                            self.on_new_album_queued(Album(it, album_name,
-                                                           self.songs_tree))
-                            break
+                    album_artist = item[1]
+                    if (album_artist in self.songs_tree and
+                        album_name in self.songs_tree[album_artist]):
+                        self.on_new_album_queued(Album(album_artist,
+                                                       album_name,
+                                                       self.songs_tree))
         elif playlist_id > 3:
             # User-created playlists
             user_plist = self.user_playlists[playlist_id]
@@ -376,6 +442,8 @@ class Playlist:
                     self.on_new_song_queued(sng)
 
     def delete_playlist(self, widget):
+        self.clean_pop.popdown()
+
         if self.current_playlist_id > 3:
             user_plist = self.user_playlists[self.current_playlist_id]
             self.playlists_mgmnt.delete_playlist(user_plist)
@@ -383,19 +451,12 @@ class Playlist:
             # Delete the playlist from the list
             del self.user_playlists[self.current_playlist_id]
 
-            cblid = 0
-            for item in self.combolist:
-                if item[0] == self.current_playlist_id:
-                    del self.combolist[cblid]
-                    break
-                cblid += 1
+            cblid = self.combolist.index(self.current_playlist_id)
+            del self.combolist[cblid]
+            self.combo_names.remove(cblid)
 
             # Move back to "Current" playlist
-            self.combobox.set_active(0)
-
-    def save_playlist_key(self, widget, eventkey):
-        if eventkey.get_keyval()[1] == KEY_Return:
-            self.save_playlist_button(None)
+            self.combobox.set_selected(0)
 
     def save_playlist_button(self, widget):
         user_entry = self.save_entry.get_text()
@@ -408,110 +469,81 @@ class Playlist:
             rtn_value = self.playlists_mgmnt.create_new_playlist(user_entry)
 
             if rtn_value:
-                self.save_pop.hide()
+                self.save_pop.popdown()
 
                 # Add playlist to GUI
                 if self.last_user_playlist is None:
-                    self.combolist.append([3, ''])
                     self.last_user_playlist = 3
 
                 self.last_user_playlist += 1
-                self.combolist.append([self.last_user_playlist, user_entry])
+                self.combolist_append(self.last_user_playlist, user_entry)
                 self.user_playlists[self.last_user_playlist] = user_entry
 
                 # Write the playlist
                 self.write_playlist(user_entry)
 
-                # Select the new playlist
-                self.combobox.set_active(self.last_user_playlist)
+                # Select the new playlist, without reloading it
+                self.current_playlist_id = self.last_user_playlist
+                self.combobox.handler_block_by_func(self.on_combo_changed)
+                self.combobox.set_selected(
+                    self.combolist.index(self.last_user_playlist))
+                self.combobox.handler_unblock_by_func(self.on_combo_changed)
+                self.clean_btn.set_sensitive(True)
 
-    def save_playlist(self, widget):
+    def save_playlist(self, popover):
         if self.current_playlist_id < 3:
             # Create a new playlist
             self.save_entry.set_text('')
-            self.save_pop.show_all()
+            GLib.idle_add(self.save_entry.grab_focus)
         elif self.current_playlist_id > 3:
             # Update an existing playlist
             user_plist = self.user_playlists[self.current_playlist_id]
             self.write_playlist(user_plist)
+            GLib.idle_add(self.save_pop.popdown)
+            self.window.show_toast(_('Playlist saved.'))
 
     def write_playlist(self, user_plist):
         plist_content = []
         for item in self.liststore:
-            item_id = item[4]
-            plist_content.append(self.playlist_content[item_id])
+            plist_content.append(self.playlist_content[item.identifier])
 
         self.playlists_mgmnt.write_playlist(user_plist, plist_content)
 
-    def update_combobox_text(self):
-        item = self.combolist[self.combobox.get_active_iter()]
-        plist_infos = item[1].split('\n')
-        plist_name = plist_infos[0]
-
-        if self.playlist_length > 0:
-            item[1] = (plist_name + '\n<small><i>' +
-                       self.playlist_info + '</i></small>')
-        else:
-            item[1] = plist_name
-
-    def on_new_item_in_playlist(self, data, kind='song'):
-        total = len(self.liststore)
-        length = 0
-
-        if kind == 'song':
-            length += data.length
-        else:
-            length = 0
-            for item in data.tracks:
-                length += item.length
-
-        self.playlist_length += length
-        time = self.functions.human_length(self.playlist_length, True)
-
-        self.playlist_info = _('%d items (%s)' % (total, time))
-        self.update_combobox_text()
+    def on_new_item_in_playlist(self):
+        # Update GUI
+        self.clean_btn.set_sensitive(True)
+        self.tool_save.set_sensitive(True)
 
     def on_new_song_queued(self, song_info):
         title = song_info.title
         artist = song_info.artist
-        album = song_info.album
         filename = song_info.filename
         length = self.functions.human_length(song_info.length)
 
-        self.liststore.append(('audio-x-generic-symbolic', '<b>' +
-                               self.functions.view_encode(title, 99) +
-                               '</b>\n' + self.functions.view_encode(artist),
-                               '<span size="x-small"><i>' +
-                               length + '</i></span>',
-                               filename, self.playlist_identifier))
-
         self.playlist_content[self.playlist_identifier] = song_info
+        self.liststore.append(PlaylistItem(
+            'audio-x-generic-symbolic',
+            '<b>' + self.functions.view_encode(title, 99) + '</b>\n' +
+            self.functions.view_encode(artist),
+            length, filename, self.playlist_identifier))
         self.playlist_identifier += 1
 
-        # Update GUI
-        self.on_new_item_in_playlist(song_info, 'song')
-        self.clean_btn.set_sensitive(True)
-        self.tool_save.set_sensitive(True)
+        self.on_new_item_in_playlist()
 
     def on_new_album_queued(self, album_info):
         artist = album_info.artist
         album = album_info.name
         songs_count = str(len(album_info.tracks)) + ' ♫'
 
-        self.liststore.append(('media-optical-symbolic', '<b>' +
-                               self.functions.view_encode(album, 99) +
-                               '</b>\n' + self.functions.view_encode(artist),
-                               '<span size="x-small"><i>' +
-                               songs_count + '</i></span>', '[album]',
-                               self.playlist_identifier))
-
         self.playlist_content[self.playlist_identifier] = album_info
+        self.liststore.append(PlaylistItem(
+            'media-optical-symbolic',
+            '<b>' + self.functions.view_encode(album, 99) + '</b>\n' +
+            self.functions.view_encode(artist),
+            songs_count, '[album]', self.playlist_identifier))
         self.playlist_identifier += 1
 
-        # Update GUI
-        self.on_new_item_in_playlist(album_info, 'album')
-        self.clean_btn.set_sensitive(True)
-        self.tool_save.set_sensitive(True)
+        self.on_new_item_in_playlist()
 
     def ask_next_song(self, current_song):
         self.ask_for_a_song(True, current_song)
@@ -520,63 +552,64 @@ class Playlist:
         self.ask_for_a_song(False, current_song)
 
     def ask_for_a_song(self, next=True, current_song=None):
-        def walk_in_playlist(item_iter, next=True):
-            base_item_iter = item_iter
-            if item_iter is None:
+        def walk_in_playlist(current_item, next=True):
+            base_item = current_item
+            if current_item is None:
                 # Find first song.
-                item_iter = self.liststore.get_iter_first()
-            elif next:
-                # Find next song.
-                path = self.liststore.get_path(self.playlist_current[0])
-                path_int = int(path.to_string())
-                max_id = len(self.playlist_content) - 1
+                item = self.liststore.get_item(0)
+            else:
+                found, path_int = self.liststore.find(current_item)
+                max_id = len(self.liststore) - 1
 
-                if (path_int + 1 <= max_id): # There is a song to launch!
-                    item_iter = self.liststore.get_iter(path_int + 1)
-                else: # There is no song to launch!
-                    if not self.config['repeat']:
-                        self.extensions.load_event('OnAbortPlayback')
-                        return
-                    else:
-                        item_iter = self.liststore.get_iter_first()
-            elif not next:
-                # Find previous song.
-                path = self.liststore.get_path(self.playlist_current[0])
-                path_int = int(path.to_string())
-                max_id = len(self.playlist_content) - 1
-
-                if (path_int -1 >= 0): # There is a song to launch.
-                    item_iter = self.liststore.get_iter(path_int - 1)
-                else: # There is no song to launch!
-                    if not self.config['repeat']:
-                        self.extensions.load_event('OnAbortPlayback')
-                        return
-                    else:
-                        item_iter = self.liststore.get_iter_from_string(str(max_id))
+                if not found:
+                    # The current item has been removed from the playlist
+                    item = self.liststore.get_item(0)
+                    base_item = None
+                elif next:
+                    # Find next song.
+                    if (path_int + 1 <= max_id): # There is a song to launch!
+                        item = self.liststore.get_item(path_int + 1)
+                    else: # There is no song to launch!
+                        if not self.config['repeat']:
+                            self.extensions.load_event('OnAbortPlayback')
+                            return
+                        else:
+                            item = self.liststore.get_item(0)
+                else:
+                    # Find previous song.
+                    if (path_int - 1 >= 0): # There is a song to launch.
+                        item = self.liststore.get_item(path_int - 1)
+                    else: # There is no song to launch!
+                        if not self.config['repeat']:
+                            self.extensions.load_event('OnAbortPlayback')
+                            return
+                        else:
+                            item = self.liststore.get_item(max_id)
 
             # Get the founded element.
-            item_identifier = self.liststore.get_value(item_iter, 4)
-            current_item = self.playlist_content[item_identifier]
+            item_identifier = item.identifier
+            current_item_data = self.playlist_content[item_identifier]
 
-            def launch_founded_item(item_identifier, item_iter, current_item):
+            def launch_founded_item(item_identifier, item, current_item_data):
                 # The element is a song.
-                if self.playlist_content[item_identifier].kind == 'song':
-                    self.playlist_current = [item_iter, item_identifier, None]
-                    self.extensions.load_event('OnPlayNewSong', current_item)
+                if current_item_data.kind == 'song':
+                    self.playlist_current = [item, item_identifier, None]
+                    self.extensions.load_event('OnPlayNewSong',
+                                               current_item_data)
                 # The element is an album.
                 else:
                     self.extensions.load_event('OnAbortPlayback')
-                    sng = self.playlist_content[item_identifier].tracks[0]
+                    sng = current_item_data.tracks[0]
                     sng.rg_mode_guess = 'album'
-                    self.playlist_current = [item_iter, item_identifier, 0]
+                    self.playlist_current = [item, item_identifier, 0]
                     self.extensions.load_event('OnPlayNewSong', sng)
 
             # Are we currently listening from an album?
-            if base_item_iter is not None:
+            if base_item is not None:
                 kind = self.playlist_content[self.playlist_current[1]].kind
 
                 if kind == 'album':
-                    base_item_identifier = self.liststore.get_value(base_item_iter, 4)
+                    base_item_identifier = base_item.identifier
                     tracks = self.playlist_content[self.playlist_current[1]].tracks
                     max_sng = len(tracks) - 1
 
@@ -584,20 +617,23 @@ class Playlist:
                         if self.playlist_current[2] < max_sng:
                             item_in_album = self.playlist_current[2] + 1
                         else:
-                            return launch_founded_item(item_identifier, item_iter, current_item)
-                    elif not next:
+                            return launch_founded_item(item_identifier, item,
+                                                       current_item_data)
+                    else:
                         if self.playlist_current[2] - 1 > -1:
                             item_in_album = self.playlist_current[2] - 1
                         else:
-                            return launch_founded_item(item_identifier, item_iter, current_item)
+                            return launch_founded_item(item_identifier, item,
+                                                       current_item_data)
 
                     sng = self.playlist_content[base_item_identifier].tracks[item_in_album]
                     sng.rg_mode_guess = 'album'
-                    self.playlist_current = [base_item_iter, base_item_identifier, item_in_album]
+                    self.playlist_current = [base_item, base_item_identifier,
+                                             item_in_album]
                     self.extensions.load_event('OnPlayNewSong', sng)
                     return
 
-            launch_founded_item(item_identifier, item_iter, current_item)
+            launch_founded_item(item_identifier, item, current_item_data)
 
         if len(self.playlist_content) == 0:
             # Playlist is empty.
@@ -661,7 +697,6 @@ class Playlist:
                 else:
                     walk_in_playlist(self.playlist_current[0], False)
 
-
     def song_started(self, song):
         self.recent_songs.append((song.artist, song.title))
         if len(self.recent_songs) > 50:
@@ -670,54 +705,54 @@ class Playlist:
         # First, try to download a few similar songs or artists
         if self.config['drunk_mode'] == 'similar':
             def download_similars():
-                threads_enter()
                 mdb = MusicDatabase(None)
 
                 # First, check if there is a similar song
                 sng = self.lastfm.get_similar_songs(song.artist, song.title)
 
-                self.similar_songs = []
+                similar_songs = []
                 for track in sng:
                     if (mdb.song_exists(track[0], track[1]) and
                         (track[0], track[1]) not in self.recent_songs):
-                        self.similar_songs.append((track[0], track[1]))
+                        similar_songs.append((track[0], track[1]))
 
-                if len(self.similar_songs) == 0:
+                similar_artists = []
+                if len(similar_songs) == 0:
                     # If we haven't found anything, we search for an artist
                     art = self.lastfm.get_similar_artists(song.artist)
 
-                    self.similar_artists = []
-
                     for artist in art:
                         if mdb.artist_exists(artist):
-                            self.similar_artists.append(artist)
+                            similar_artists.append(artist)
 
-                self.is_in_similar_thread = False
-                threads_leave()
+                def store_similars():
+                    self.similar_songs = similar_songs
+                    if len(similar_songs) == 0:
+                        self.similar_artists = similar_artists
+                    self.is_in_similar_thread = False
+                    return False
+
+                GLib.idle_add(store_similars)
 
             if not self.is_in_similar_thread:
                 self.is_in_similar_thread = True
                 thread = Thread(group=None, target=download_similars,
-                                name='similars', args=())
+                                name='similars', args=(), daemon=True)
                 thread.start()
 
         # Second, update statistics for this song
         song.increment_statistics()
         alb = Album(song.artist, song.album, self.songs_tree)
-        alb.increment_statistics()
+        if hasattr(alb, 'name'):
+            alb.increment_statistics()
 
         # Then, highlight currently playing song/album if it's in playlist
+        for item in self.liststore:
+            if item.markup.startswith(PLAYING_MARKER):
+                item.markup = item.markup[len(PLAYING_MARKER):]
+
         if self.playlist_current is not None:
             # Currently playing item is in the playlist
-            item_iter, item_path, item_in_album = self.playlist_current
-
-            # Remove marker of all items
-            for item in self.liststore:
-                current_label = item[1]
-                if current_label[:2] == '◎ ':
-                    item[1] = current_label[2:]
-
-            # Add marker on one item
-            current_label = self.liststore[item_iter][1]
-            if current_label[:2] != '◎ ':
-                self.liststore[item_iter][1] = '◎ ' + current_label
+            item = self.playlist_current[0]
+            if not item.markup.startswith(PLAYING_MARKER):
+                item.markup = PLAYING_MARKER + item.markup

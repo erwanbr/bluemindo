@@ -1,0 +1,109 @@
+using Gtk 4.0;
+
+template $BluemindoAlbumPopover: Popover {
+  styles [
+    "album-popover",
+  ]
+
+  child: ScrolledWindow {
+    hscrollbar-policy: never;
+    propagate-natural-height: true;
+    propagate-natural-width: true;
+    max-content-height: 560;
+
+    child: Box {
+      orientation: vertical;
+      spacing: 18;
+      margin-start: 12;
+      margin-end: 12;
+      margin-top: 12;
+      margin-bottom: 12;
+
+      Box {
+        spacing: 18;
+
+        Button cover_button {
+          tooltip-text: _("Change the cover picture of this album");
+          valign: start;
+
+          styles [
+            "flat",
+            "cover-button",
+          ]
+
+          child: Picture cover_picture {
+            width-request: 180;
+            height-request: 180;
+            content-fit: contain;
+
+            styles [
+              "album-cover",
+            ]
+          };
+        }
+
+        Box {
+          orientation: vertical;
+          spacing: 6;
+          valign: center;
+          hexpand: true;
+
+          Label album_label {
+            xalign: 0;
+            wrap: true;
+            max-width-chars: 40;
+
+            styles [
+              "title-2",
+            ]
+          }
+
+          Label artist_label {
+            xalign: 0;
+            wrap: true;
+
+            styles [
+              "title-4",
+            ]
+          }
+
+          Label details_label {
+            xalign: 0;
+            use-markup: true;
+
+            styles [
+              "dim-label",
+            ]
+          }
+
+          Box {
+            spacing: 12;
+            margin-top: 12;
+
+            Button play_button {
+              label: _("Play");
+
+              styles [
+                "pill",
+                "suggested-action",
+              ]
+            }
+
+            Button queue_button {
+              label: _("Add to playlist");
+
+              styles [
+                "pill",
+              ]
+            }
+          }
+        }
+      }
+
+      Box discs_box {
+        orientation: vertical;
+        spacing: 12;
+      }
+    };
+  };
+}

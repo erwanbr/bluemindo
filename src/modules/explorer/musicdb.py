@@ -1,7 +1,5 @@
-# -*- coding: utf-8 -*-
-
 # Bluemindo: Ergonomic and modern music player designed for audiophiles.
-# Copyright (C) 2007-2020  Erwan Briand
+# Copyright (C) 2007-2026  Erwan Briand
 
 # This program is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
@@ -17,13 +15,35 @@
 
 from concurrent.futures import ThreadPoolExecutor
 from gettext import gettext as _
-from gi.repository.GObject import idle_add, timeout_add
 from re import compile as re_compile
 from os.path import join
 from os import walk
+
+from gi.repository.GLib import markup_escape_text
 from mutagen import File as mutagen_file
 
-from common.sqlite import SQLite
+from bluemindo.common.sqlite import SQLite
+
+class ScanProgress:
+    """Receives the progress of a scan. All methods are called from the
+       scanning thread: implementations must update the user interface
+       with GLib.idle_add."""
+
+    def set_text(self, text):
+        pass
+
+    def set_fraction(self, fraction):
+        pass
+
+    def pulse(self):
+        pass
+
+    def info(self, markup):
+        pass
+
+    def error(self, markup):
+        pass
+
 
 class MusicDatabase:
     def __init__(self, folder):
@@ -32,11 +52,14 @@ class MusicDatabase:
         self.stored_result = []
 
 
-    def update_db(self, wdg=None):
+    def update_db(self, progress=None):
         """This function scan the music directory to update an existing db."""
+        if progress is None:
+            progress = ScanProgress()
+
         end_user = {'added_songs': 0, 'deleted_songs': 0}
         nb_song = 0
-        fileregxp = re_compile('.+\.(flac|ogg|oga|mp3)$')
+        fileregxp = re_compile(r'.+\.(flac|ogg|oga|mp3)$')
 
         songs_to_add = []
         songs_to_del = []
@@ -69,13 +92,10 @@ class MusicDatabase:
                 songs_to_del.append(filename)
 
         # Process
-        songs_data = self.process_songs_tags(songs_to_add, [wdg[0],
-                                                            wdg[1],
-                                                            None,
-                                                            wdg[2]])
+        songs_data = self.process_songs_tags(songs_to_add, progress)
         if songs_data[1][4] > 0:
             end_user['added_songs'] = songs_data[1][4]
-            idle_add(print, '[UPDATE] Added %d new songs.' % songs_data[1][4])
+            print('[UPDATE] Added %d new songs.' % songs_data[1][4])
             sqlite.executemany('insert into songs (title, artist, album, '
                                'comment, genre, year, track, length, filename, '
                                'discnumber) '
@@ -88,23 +108,14 @@ class MusicDatabase:
 
         if len(songs_to_del) > 0:
             end_user['deleted_songs'] = len(songs_to_del)
-            idle_add(print, '[UPDATE] Deleted %d songs.' % len(songs_to_del))
+            print('[UPDATE] Deleted %d songs.' % len(songs_to_del))
 
         # Information for end-user
         if end_user['added_songs'] != 0 or end_user['deleted_songs'] != 0:
-            idle_add(wdg[2][0][1].set_markup,
-                     _('Update complete! Bluemindo added {0} new songs and ' +
-                       'deleted {1}.').format(
-                       '<b>' + str(end_user['added_songs']) + '</b>',
-                       '<b>' + str(end_user['deleted_songs']) + '</b>'))
-            idle_add(wdg[2][0][2].add, wdg[2][0][0])
-            idle_add(wdg[2][0][0].show_all)
-
-            def close_bar(wdg):
-                idle_add(wdg.hide)
-                idle_add(wdg.destroy)
-
-            timeout_add(60000, close_bar, wdg[2][0][0])
+            progress.info(_('Update complete! Bluemindo added {0} new songs '
+                            'and deleted {1}.').format(
+                          '<b>' + str(end_user['added_songs']) + '</b>',
+                          '<b>' + str(end_user['deleted_songs']) + '</b>'))
 
         # The job is ended o/
         sqlite.close()
@@ -113,11 +124,14 @@ class MusicDatabase:
             return (songs_data[1][3] - songs_data[1][4])
 
 
-    def do_scan(self, wdg=None):
+    def do_scan(self, progress=None):
         """This function scan the music directory to construct a new db."""
+        if progress is None:
+            progress = ScanProgress()
+
         songs = list()
         nb_song = 0
-        fileregxp = re_compile('.+\.(flac|ogg|oga|mp3)$')
+        fileregxp = re_compile(r'.+\.(flac|ogg|oga|mp3)$')
 
         # Walk in the music folder
         folder = self.folder
@@ -129,13 +143,11 @@ class MusicDatabase:
                     nb_song += 1
                     song_files.append(join(dir_, file_))
 
-        if wdg is not None:
-            idle_add(wdg[0].set_text, _('Found %d songs.' % len(song_files)))
-            idle_add(wdg[1].set_fraction, 0)
+        progress.set_text(_('Found %d songs.') % len(song_files))
+        progress.set_fraction(0)
 
-        process_output = self.process_songs_tags(song_files, [wdg[0], wdg[1],
-                                                              len(song_files),
-                                                              wdg[2]])
+        process_output = self.process_songs_tags(song_files, progress,
+                                                 len(song_files))
 
         songs = process_output[0]
         songs_filename = process_output[1][0]
@@ -144,18 +156,11 @@ class MusicDatabase:
         id_song = process_output[1][3]
         ok_song = process_output[1][4]
 
-        if wdg is not None:
-            def pb_pulse():
-                idle_add(wdg[1].pulse)
-                return True
-            timeout_add(50, pb_pulse)
+        progress.pulse()
+        progress.set_text(_('Metadata retrieved for %d songs. Updating '
+                            'database…') % len(songs))
 
-            idle_add(wdg[0].set_text,
-                     _('Metadata retrieved for %d songs. Updating database…' %
-                     len(songs)))
-
-        idle_add(print, '[RELOAD] Imported %d songs from %d founded.' %
-                (ok_song, id_song))
+        print('[RELOAD] Imported %d songs from %d found.' % (ok_song, id_song))
 
         # Serialize songs
         sqlite = SQLite()
@@ -199,7 +204,7 @@ class MusicDatabase:
         sqlite.close()
 
 
-    def process_songs_tags(self, song_files, wdgdata=None):
+    def process_songs_tags(self, song_files, progress, total=None):
         self.processed_data = {'songs_error': [],
                                'songs': [],
                                'songs_filename': [],
@@ -253,30 +258,6 @@ class MusicDatabase:
                 self.processed_data['songs_error'].append(song)
                 return song
 
-        if (self.processed_data['id_song'] > self.processed_data['ok_song']):
-            idle_add(print, 'You should check the tags of the above tracks! ' +
-                     'Mandatory tags: title, artist, album, tracknumber. ' +
-                     'Optional tags: date, genre, discnumber.')
-
-            sngerr_list = ''
-            for sngerr in self.processed_data['songs_error']:
-                sngerr_list += "\n" + sngerr
-
-            idle_add(wdgdata[3][1][1].set_markup,
-                     _('Bluemindo was unable to import ' +
-                       '{0} of your songs… You should check for their tags.' +
-                       '<small>' + sngerr_list + '</small>').format(
-                       '<b>' + str(self.processed_data['id_song'] -
-                                   self.processed_data['ok_song']) + '</b>'))
-            idle_add(wdgdata[3][1][2].add, wdgdata[3][1][0])
-            idle_add(wdgdata[3][1][0].show_all)
-
-            def close_bar(wdg):
-                idle_add(wdg.hide)
-                idle_add(wdg.destroy)
-
-            timeout_add(60000, close_bar, wdgdata[3][1][0])
-
         files_pool = []
         for song in song_files:
             files_pool.append(song)
@@ -284,14 +265,30 @@ class MusicDatabase:
         if len(files_pool) > 0:
             with ThreadPoolExecutor(max_workers=10) as executor:
                 for elem in executor.map(threaded_task, files_pool):
-                    if wdgdata[2] is not None and self.processed_data['id_song'] % 5:
-                        idle_add(wdgdata[1].set_fraction,
-                                            float(self.processed_data['id_song']) / float(wdgdata[2]))
-                        idle_add(wdgdata[0].set_text,
-                                            _('Added %d songs.' % self.processed_data['id_song']))
+                    if total and self.processed_data['id_song'] % 5:
+                        progress.set_fraction(
+                            float(self.processed_data['id_song']) /
+                            float(total))
+                        progress.set_text(_('Added %d songs.') %
+                                          self.processed_data['id_song'])
 
                     if elem:
-                        idle_add(print, '[ERROR] mutagen was unable to read %s' % elem)
+                        print('[ERROR] mutagen was unable to read %s' % elem)
+
+        if (self.processed_data['id_song'] > self.processed_data['ok_song']):
+            print('You should check the tags of the above tracks! ' +
+                  'Mandatory tags: title, artist, album, tracknumber. ' +
+                  'Optional tags: date, genre, discnumber.')
+
+            sngerr_list = ''
+            for sngerr in self.processed_data['songs_error']:
+                sngerr_list += '\n' + markup_escape_text(sngerr)
+
+            progress.error(_('Bluemindo was unable to import {0} of your '
+                             'songs… You should check for their tags.').format(
+                           '<b>' + str(self.processed_data['id_song'] -
+                                       self.processed_data['ok_song']) +
+                           '</b>') + '<small>' + sngerr_list + '</small>')
 
         return ([self.processed_data['songs'],
                 [self.processed_data['songs_filename'],
@@ -301,8 +298,8 @@ class MusicDatabase:
                  self.processed_data['ok_song']]])
 
 
-    def scan(self, lbl, pbar, bars):
-        self.do_scan([lbl, pbar, bars])
+    def scan(self, progress=None):
+        self.do_scan(progress)
 
     def load(self, force_reload=False):
         if not force_reload and len(self.stored_result) > 0:

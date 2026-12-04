@@ -1,7 +1,5 @@
-# -*- coding: utf-8 -*-
-
 # Bluemindo: Ergonomic and modern music player designed for audiophiles.
-# Copyright (C) 2007-2020  Erwan Briand
+# Copyright (C) 2007-2026  Erwan Briand
 
 # This program is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
@@ -15,21 +13,13 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
-from pickle import load
-from os.path import join, isdir, isfile, realpath, dirname, abspath
-from os import listdir, getcwd
-from imp import find_module
-from sys import path, exit
-
-from common.functions import Functions
-
-functions = Functions()
+from importlib import import_module
+from importlib.resources import files
+from traceback import print_exc
 
 class ExtensionsLoader(object):
     def __init__(self):
         # All available signals
-        # If you think that we need another signal, please report a bug.
-        # http://codingteam.net/project/bluemindo/bugs/add
         self.signals = {
             ##########
             # GLOBAL #
@@ -37,7 +27,7 @@ class ExtensionsLoader(object):
 
             'OnBluemindoStarted': list(),
             # When Bluemindo is starting.
-            # Args: glade and GTK objects
+            # Args: the main window
 
             'OnSongsTreeCreated': list(),
             # When the songs tree has been created.
@@ -122,53 +112,27 @@ class ExtensionsLoader(object):
         self.is_in_config = False
 
     def load(self):
-        """Load all modules and plugins"""
+        """Load all modules"""
+        for module_dir in sorted(files('bluemindo.modules').iterdir(),
+                                 key=lambda item: item.name):
+            # Get only modules without `.` or `__` as first characters
+            name = module_dir.name.lower()
+            if (not module_dir.is_dir() or name.startswith('.') or
+                name.startswith('__')):
+                continue
 
-        # Load both modules and plugins
-        exttype = 'modules'
+            try:
+                module = import_module('bluemindo.modules.' + name)
+                cls = getattr(module, name.capitalize())
+                obj = cls(self)
+            except Exception:
+                print('\n---------')
+                print('Module `%s` could not start.' % name)
+                print_exc()
+                print('---------\n')
+                continue
 
-        for file_ in listdir(join(dirname(abspath(__file__)), exttype)):
-            # Get only modules without `.` as first
-            # character (exclude .svn/)
-            if (isdir(join(dirname(abspath(__file__)), exttype, file_))
-              and not file_.startswith('.') and not file_.startswith('__py')):
-                name = file_.lower()
-
-                # Try to load the module
-                #try:
-                if exttype in ('modules'):
-                    module = __import__(''.join([exttype + '.', name]))
-                    cls = getattr(getattr(module, name),
-                                          name.capitalize())
-                    obj = cls(self)
-                else:
-                    fp, pathname, desc = find_module(name)
-                    if pathname.startswith(exttype):
-                        module = __import__(name)
-                        cls = getattr(module, name.capitalize())
-                        obj = cls(self)
-                    else:
-                        continue
-
-                if exttype == 'modules':
-                    # Start the module
-                    try:
-                        obj.start_module()
-                        self.modules.append(obj.module)
-                    except:
-                        pass
-
-                #except Exception:
-                #    print ("\n---------")
-                #    print ('Extension `%s`, registered in *%s*, could not '
-                #           'start.' % (file_, exttype) )
-                #    print ("---------\n")
-
-                #    if exttype == 'modules':
-                #        print("Bluemindo's modules are required"
-                #              " to launch the software.\nExiting.")
-                #        #TODO: uncomment this.
-                #        #exit()
+            self.modules.append(obj.module)
 
     def connect(self, signal, function):
         """Connect a signal with a module's function"""
@@ -176,7 +140,7 @@ class ExtensionsLoader(object):
         if signal in self.signals:
             self.signals[signal].append(function)
         else:
-            print ("`%s` don't exist." % signal)
+            print("`%s` doesn't exist." % signal)
 
     def load_event(self, signal, args=None):
         """Load an event, call related functions"""
@@ -189,8 +153,8 @@ class ExtensionsLoader(object):
                 else:
                     dct_()
         else:
-            print ("`%s` don't exist." % signal)
+            print("`%s` doesn't exist." % signal)
 
     def get_extensions(self):
-        self.modules.sort((lambda x,y:cmp(x['name'], y['name'])))
+        self.modules.sort(key=lambda module: module['name'])
         return {'modules': self.modules}

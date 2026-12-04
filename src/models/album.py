@@ -1,7 +1,5 @@
-# -*- coding: utf-8 -*-
-
 # Bluemindo: Ergonomic and modern music player designed for audiophiles.
-# Copyright (C) 2007-2020  Erwan Briand
+# Copyright (C) 2007-2026  Erwan Briand
 
 # This program is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
@@ -15,8 +13,16 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
-from common.sqlite import SQLite
-from models.song import Song
+from bluemindo.common.sqlite import SQLite
+from bluemindo.models.song import Song
+
+
+def number_of(value, default=1):
+    """Return the number of a `3` or `3/12` tag (track or disc)."""
+    try:
+        return int(str(value).split('/')[0])
+    except ValueError:
+        return default
 
 class Album:
     """ Album() object """
@@ -36,11 +42,11 @@ class Album:
         try:
             alb = songs_tree[artist_name][album_name]
         except KeyError:
-            return self.__is_loaded
+            return
 
         self.__is_loaded = True
 
-        alb.sort(key=lambda item: item[6])
+        alb.sort(key=lambda item: number_of(item[6], 0))
 
         self.name = album_name
         self.artist = artist_name
@@ -50,8 +56,7 @@ class Album:
 
         trcks = {}
         for sng in alb:
-            if sng[9] == '':         discn = 1
-            else:                    discn = int(str(sng[9]).split('/')[0])
+            discn = number_of(sng[9])
 
             if discn not in trcks:     trcks[discn] = []
 
@@ -74,6 +79,11 @@ class Album:
 
         self.year = sng[5]
         self.genre = sng[4]
+
+    @staticmethod
+    def disc_of(song):
+        """Return the disc number of a song of this album."""
+        return number_of(song.discnumber)
 
     def __get_statistics(self, kind='albums'):
         if self.__is_loaded:

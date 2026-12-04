@@ -1,0 +1,204 @@
+using Gtk 4.0;
+using Adw 1;
+
+template $BluemindoWindow: Adw.ApplicationWindow {
+  default-width: 1100;
+  default-height: 740;
+  width-request: 360;
+  height-request: 294;
+  title: "Bluemindo";
+
+  Adw.Breakpoint {
+    condition ("max-width: 760sp")
+
+    setters {
+      split_view.collapsed: true;
+    }
+  }
+
+  content: Adw.ToastOverlay toast_overlay {
+    child: Adw.OverlaySplitView split_view {
+      min-sidebar-width: 280;
+      max-sidebar-width: 380;
+      show-sidebar: bind show_playlist_button.active bidirectional;
+
+      sidebar: Adw.ToolbarView playlist_view {
+        [top]
+        Adw.HeaderBar playlist_header {
+          show-title: false;
+        }
+      };
+
+      content: Adw.ToolbarView {
+        top-bar-style: raised;
+        bottom-bar-style: raised;
+
+        [top]
+        Adw.HeaderBar header_bar {
+          [start]
+          ToggleButton show_playlist_button {
+            icon-name: "sidebar-show-symbolic";
+            tooltip-text: _("Show playlist");
+            active: true;
+          }
+
+          [start]
+          Box player_controls {
+            styles [
+              "linked",
+            ]
+
+            Button previous_button {
+              icon-name: "media-skip-backward-symbolic";
+              tooltip-text: _("Previous");
+              action-name: "app.previous";
+            }
+
+            Button stop_button {
+              icon-name: "media-playback-stop-symbolic";
+              tooltip-text: _("Stop");
+              action-name: "app.stop";
+            }
+
+            Button play_button {
+              icon-name: "media-playback-start-symbolic";
+              tooltip-text: _("Play");
+              action-name: "app.play-pause";
+            }
+
+            Button next_button {
+              icon-name: "media-skip-forward-symbolic";
+              tooltip-text: _("Next");
+              action-name: "app.next";
+            }
+          }
+
+          title-widget: Adw.WindowTitle window_title {
+            title: "Bluemindo";
+          };
+
+          [end]
+          MenuButton {
+            primary: true;
+            icon-name: "open-menu-symbolic";
+            tooltip-text: _("Main menu");
+            menu-model: primary_menu;
+          }
+        }
+
+        [top]
+        Box search_bar {
+          spacing: 6;
+          margin-start: 6;
+          margin-end: 6;
+          margin-top: 6;
+          margin-bottom: 6;
+
+          SearchEntry search_entry {
+            hexpand: true;
+            placeholder-text: _("Search artists, albums and songs");
+          }
+
+          Box filter_box {
+            styles [
+              "linked",
+            ]
+          }
+        }
+
+        content: Stack main_stack {
+          transition-type: crossfade;
+
+          StackPage {
+            name: "loading";
+
+            child: Adw.StatusPage loading_page {
+              title: _("Checking for new albums");
+
+              child: Box {
+                orientation: vertical;
+                spacing: 12;
+                halign: center;
+                width-request: 360;
+
+                ProgressBar loading_progress {}
+
+                Label loading_label {
+                  wrap: true;
+                  justify: center;
+
+                  styles [
+                    "dim-label",
+                  ]
+                }
+              };
+            };
+          }
+
+          StackPage {
+            name: "no-folder";
+
+            child: Adw.StatusPage {
+              icon-name: "folder-music-symbolic";
+              title: _("Welcome to Bluemindo");
+              description: _("Bluemindo needs to know where your music is to list your albums.");
+
+              child: Button choose_folder_button {
+                label: _("Choose music folder…");
+                halign: center;
+
+                styles [
+                  "pill",
+                  "suggested-action",
+                ]
+              };
+            };
+          }
+
+          StackPage {
+            name: "albums";
+
+            child: Box albums_box {
+              orientation: vertical;
+            };
+          }
+        };
+
+        [bottom]
+        Box bottom_bar {
+          spacing: 6;
+          margin-start: 6;
+          margin-end: 6;
+          margin-top: 6;
+          margin-bottom: 6;
+        }
+      };
+    };
+  };
+}
+
+menu primary_menu {
+  section {
+    item {
+      label: _("Rescan music library");
+      action: "win.rescan";
+    }
+
+    item {
+      label: _("Change music folder…");
+      action: "win.choose-folder";
+    }
+  }
+
+  section {
+    item {
+      label: _("Preferences");
+      action: "app.preferences";
+    }
+
+    item {
+      label: _("About Bluemindo");
+      action: "app.about";
+    }
+  }
+}

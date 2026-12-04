@@ -1,7 +1,5 @@
-# -*- coding: utf-8 -*-
-
 # Bluemindo: Ergonomic and modern music player designed for audiophiles.
-# Copyright (C) 2007-2020  Erwan Briand
+# Copyright (C) 2007-2026  Erwan Briand
 
 # This program is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
@@ -15,7 +13,7 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
-from common.sqlite import SQLite
+from bluemindo.common.sqlite import SQLite
 
 class Song:
     """ Song() object """

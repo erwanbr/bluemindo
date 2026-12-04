@@ -1,7 +1,5 @@
-# -*- coding: utf-8 -*-
-
 # Bluemindo: Ergonomic and modern music player designed for audiophiles.
-# Copyright (C) 2007-2020  Erwan Briand
+# Copyright (C) 2007-2026  Erwan Briand
 
 # This program is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
@@ -15,17 +13,14 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
-from gettext import gettext as _
 from urllib.parse import quote as urllib_quote
-from urllib.error import HTTPError
 from re import findall as re_findall, sub as re_sub, compile as re_compile
 from os.path import isfile, join
 from unicodedata import normalize
-from bs4 import BeautifulSoup
 
-from common.webservices import WebServices
-from common.functions import Functions
-from common.config import ConfigLoader
+from bluemindo.common.webservices import WebServices
+from bluemindo.common.functions import Functions
+from bluemindo.common.config import ConfigLoader
 
 functions = Functions()
 
@@ -49,9 +44,8 @@ class LyricsDownloader:
 
         if isfile(lyrics_file):
             # The lyrics already exists, return them
-            file_ = open(lyrics_file)
-            lyrics = file_.read()
-            file_.close()
+            with open(lyrics_file) as file_:
+                lyrics = file_.read()
         elif not isfile(lyrics_file) and not no_download:
             # We need to download lyrics for this song
             lyricsmode = LyricsMode()
@@ -62,9 +56,8 @@ class LyricsDownloader:
 
             # Save the lyrics
             if lyrics is not None:
-                file_ = open(lyrics_file, 'w')
-                file_.write(lyrics)
-                file_.close()
+                with open(lyrics_file, 'w') as file_:
+                    file_.write(lyrics)
 
         # Return the lyrics
         return lyrics
@@ -83,14 +76,14 @@ class LyricsMode(WebServices):
         title = title.replace(' ', '_').lower()
         title = normalize('NFD', title).encode('ascii', 'ignore')
 
-        url = ('http://www.lyricsmode.com/lyrics/%s/%s/%s.html' % (
+        url = ('https://www.lyricsmode.com/lyrics/%s/%s/%s.html' % (
                urllib_quote(artist.decode('utf-8'))[0],
                urllib_quote(artist.decode('utf-8')),
                urllib_quote(title.decode('utf-8'))))
 
         try:
             page = self.get_html(url)
-        except HTTPError:
+        except OSError:
             page = ''
 
         clean_reg = re_compile('<.*?>')
@@ -125,13 +118,13 @@ class AZLyrics(WebServices):
         title = title.replace(' ', '').lower()
         title = normalize('NFD', title).encode('ascii', 'ignore')
 
-        url = ('http://www.azlyrics.com/lyrics/%s/%s.html' % (
+        url = ('https://www.azlyrics.com/lyrics/%s/%s.html' % (
                urllib_quote(artist.decode('utf-8')),
                urllib_quote(title.decode('utf-8'))))
 
         try:
             page = self.get_html(url)
-        except HTTPError:
+        except OSError:
             page = ''
 
         clean_reg = re_compile('<.*?>')

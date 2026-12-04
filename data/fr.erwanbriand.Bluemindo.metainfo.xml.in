@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>@APPLICATION_ID@</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+
+  <name>Bluemindo</name>
+  <summary>Listen to your music collection, album by album</summary>
+  <description>
+    <p>
+      Bluemindo is an ergonomic and modern music player designed for
+      audiophiles. It shows your music library as a wall of albums that you
+      can search and filter by genre, year or artist.
+    </p>
+    <ul>
+      <li>Gapless playback</li>
+      <li>ReplayGain loudness normalization, switching between album and track modes</li>
+      <li>Playlists, automatic playlists based on your listening habits and saved playlists</li>
+      <li>Album covers, artist pictures and lyrics</li>
+    </ul>
+  </description>
+
+  <developer id="fr.erwanbriand">
+    <name translate="no">Erwan Briand</name>
+  </developer>
+  <update_contact>contact@erwanbriand.fr</update_contact>
+
+  <launchable type="desktop-id">@APPLICATION_ID@.desktop</launchable>
+  <translation type="gettext">bluemindo</translation>
+
+  <url type="homepage">https://github.com/erwanbr/bluemindo</url>
+  <url type="vcs-browser">https://github.com/erwanbr/bluemindo</url>
+
+  <content_rating type="oars-1.1"/>
+
+  <requires>
+    <display_length compare="ge">360</display_length>
+  </requires>
+  <supports>
+    <control>keyboard</control>
+    <control>pointing</control>
+  </supports>
+
+  <categories>
+    <category>Audio</category>
+    <category>Music</category>
+    <category>Player</category>
+  </categories>
+
+  <releases>
+    <release version="2.0.alpha" type="development" date="2026-12-04">
+      <description>
+        <p>Port to GTK 4 and libadwaita.</p>
+      </description>
+    </release>
+    <release version="1.0RC1" date="2016-02-25"/>
+  </releases>
+</component>

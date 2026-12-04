@@ -1,7 +1,5 @@
-# -*- coding: utf-8 -*-
-
 # Bluemindo: Ergonomic and modern music player designed for audiophiles.
-# Copyright (C) 2007-2020  Erwan Briand
+# Copyright (C) 2007-2026  Erwan Briand
 
 # This program is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
@@ -16,31 +14,69 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 from gettext import gettext as _
-from gi.repository.Gtk import (FileChooserDialog, FileChooserAction,
-                               ResponseType, Builder as gtk_builder, InfoBar,
-                               MessageType, Label,
-                               events_pending as gtk_events_pending,
-                               main_iteration as gtk_main_iteration)
-from gi.repository.Gdk import threads_enter, threads_leave
-from gi.repository.GdkPixbuf import Pixbuf
-from gi.repository.GObject import markup_escape_text, idle_add, timeout_add
 from threading import Thread
-from os.path import join
 from random import randrange
-from sys import exit
-from time import sleep
 
-from modules.explorer.musicdb import MusicDatabase
-from modules.explorer.albumsview import AlbumsView
-from modules.explorer.search import Search
-from modules.explorer.filter import Filter
-from modules.explorer.configuration import Configuration
+from gi.repository import Adw, GLib, Gtk, Pango
 
-from common.functions import Functions
-from common.config import ConfigLoader
+from bluemindo.modules.explorer.musicdb import MusicDatabase, ScanProgress
+from bluemindo.modules.explorer.albumsview import AlbumsView
+from bluemindo.modules.explorer.search import Search
+from bluemindo.modules.explorer.filter import Filter
+from bluemindo.modules.explorer.configuration import Configuration
 
-from models.album import Album
-from models.song import Song
+from bluemindo.common.functions import Functions
+from bluemindo.common.config import ConfigLoader
+
+from bluemindo.models.song import Song
+
+
+class LoadingPageProgress(ScanProgress):
+    """Show the progress of a scan in the loading page of the window."""
+
+    def __init__(self, window):
+        self.window = window
+        self.pulsing = False
+
+    def set_text(self, text):
+        GLib.idle_add(self.window.loading_label.set_text, text)
+
+    def set_fraction(self, fraction):
+        GLib.idle_add(self.window.loading_progress.set_fraction, fraction)
+
+    def pulse(self):
+        def pb_pulse():
+            if self.pulsing:
+                self.window.loading_progress.pulse()
+            return self.pulsing
+
+        if not self.pulsing:
+            self.pulsing = True
+            GLib.timeout_add(50, pb_pulse)
+
+    def info(self, markup):
+        GLib.idle_add(self.window.show_toast, markup)
+
+    def error(self, markup):
+        def show_details(toast):
+            try:
+                text = Pango.parse_markup(markup, -1, '\0')[2]
+            except GLib.Error:
+                text = markup
+
+            dialog = Gtk.AlertDialog(message=_('Some songs were not '
+                                               'imported'),
+                                     detail=text)
+            dialog.show(self.window)
+
+        def show_error():
+            toast = Adw.Toast(title=_('Some songs were not imported'),
+                              button_label=_('Details'), timeout=10)
+            toast.connect('button-clicked', show_details)
+            self.window.toast_overlay.add_toast(toast)
+
+        GLib.idle_add(show_error)
+
 
 class Explorer:
     def __init__(self, extensionsloader):
@@ -52,165 +88,116 @@ class Explorer:
 
         self.songs_tree = {}
         self.albums = {}
+        self.database = []
+        self.scanning = False
 
         # Create the Albums view
-        def launch_explorer(wdg):
-            self.widgets = wdg
+        def launch_explorer(window):
+            self.window = window
 
-            self.aview = AlbumsView(self.widgets, self.extensions)
-            self.search = Search(self.widgets, self.aview, self.extensions)
-            self.filter = Filter(self.widgets, self.aview, self.extensions)
+            self.aview = AlbumsView(self.window, self.extensions)
+            self.search = Search(self.window, self.aview, self.extensions)
+            self.filter = Filter(self.window, self.aview, self.extensions)
+
+            # Connect to actions
+            def repopulate(*args):
+                self.extensions.load_event('OnAbortPlayback')
+                self.populate(True)
+
+            self.rescan_action = self.window.add_window_action(
+                'rescan', repopulate, ['F5', '<primary>r'])
+            self.window.add_window_action('choose-folder',
+                                          self.choose_folder)
+            self.window.choose_folder_button.connect('clicked',
+                                                     self.choose_folder)
+
+            self.config = Configuration(self.window)
 
             # Populate the view
             self.populate()
 
-            # Connect to signals
-            def repopulate(wdg):
-                self.extensions.load_event('OnAbortPlayback')
-                self.populate(True)
-
-            self.widgets[0][3].connect('clicked', repopulate)
-
-            config = Configuration(self.widgets)
-
         self.extensions.connect('OnBluemindoStarted', launch_explorer)
         self.extensions.connect('AskShuffleSong', self.shuffle_song_asked)
 
-    def populate(self, force_scan=False):
-        threads_enter()
+    def choose_folder(self, *args):
+        """Ask the user for its music directory."""
+        dialog = Gtk.FileDialog(title=_('Open your music directory'),
+                                accept_label=_('Select'))
 
+        def on_select(dialog, result):
+            try:
+                folder = dialog.select_folder_finish(result)
+            except GLib.Error:
+                # Dialog cancelled
+                return
+
+            self.extensions.load_event('OnAbortPlayback')
+            self.userconf.update_key('Explorer', 'folder', folder.get_path())
+            self.populate(True)
+
+        dialog.select_folder(self.window, None, on_select)
+
+    def set_sensitive(self, sensitive):
+        """Freeze or unfreeze the user interface."""
+        self.window.player_controls.set_sensitive(sensitive)
+        self.window.search_bar.set_sensitive(sensitive)
+        self.rescan_action.set_enabled(sensitive)
+
+    def populate(self, force_scan=False):
         # Do we have a working directory or not?
         if self.userconf.config['Explorer']['folder'] == '':
-            fcdialog = FileChooserDialog(
-                        title=_('Open your music directory'),
-                        action=FileChooserAction.SELECT_FOLDER,
-                        buttons=(_('Select'), ResponseType.OK))
+            self.window.main_stack.set_visible_child_name('no-folder')
+            self.set_sensitive(False)
+            return
 
-            fcdialog.set_transient_for(self.widgets[0][11])
-            response = fcdialog.run()
-            if response == ResponseType.OK:
-                foldername = fcdialog.get_filename()
-                self.userconf.update_key('Explorer', 'folder', foldername)
-                force_scan = True
-            else:
-                print("Bluemindo can't work without opening a music " +
-                      "directory. Exiting…")
-                exit(0)
-
-            fcdialog.destroy()
+        if self.scanning:
+            return
 
         # Call database
         musicdb = MusicDatabase(self.userconf.config['Explorer']['folder'])
 
+        # Freeze user interface and help the user waiting for the job
+        self.scanning = True
+        self.set_sensitive(False)
+
+        if force_scan:
+            msg = _('Searching for albums')
+            info = _('Starting… Thanks for your patience as the dolphin is '
+                     'searching for your albums.')
+        else:
+            msg = _('Checking for new albums')
+            info = _('Starting… Thanks for your patience as the dolphin is '
+                     'searching for new albums to put in order.')
+
+        self.window.loading_page.set_title(msg)
+        self.window.loading_label.set_text(info)
+        self.window.loading_progress.set_fraction(0)
+        self.window.main_stack.set_visible_child_name('loading')
+
+        progress = LoadingPageProgress(self.window)
+        if not force_scan:
+            progress.pulse()
+
         # Check if there are new files or deleted ones in the music directory.
         def do_scan():
-            # Freeze user interface
-            gldfile = join(self.functions.datadir, 'glade', 'loading.ui')
-            win = gtk_builder()
-            win.set_translation_domain('bluemindo')
-            win.add_from_file(gldfile)
-            box_content = win.get_object('box1')
-
-            # Create an interface to help the user waiting for the job
-            bluemindo = join(self.functions.datadir, 'image', 'bluemindo.png')
-            img = win.get_object('image')
-            cover_px = Pixbuf.new_from_file(bluemindo)
-            idle_add(img.set_from_pixbuf, cover_px)
-
-            if force_scan:
-                msg = _('Searching for albums.')
-            else:
-                msg = _('Checking for new albums.')
-
-            idle_add(win.get_object('label').set_markup,
-                     '<span size="x-large"><b>' + msg + '</b></span>')
-
-            idle_add(self.widgets[0][2].set_sensitive, False)
-            idle_add(self.widgets[0][3].set_sensitive, False)
-            idle_add(self.widgets[0][5].set_sensitive, False)
-            idle_add(self.widgets[0][6].set_sensitive, False)
-            idle_add(self.widgets[0][7].set_sensitive, False)
-            idle_add(self.widgets[0][8].set_sensitive, False)
-            idle_add(self.widgets[0][12].set_sensitive, False)
-
-            idle_add(self.widgets[1].get_object('box1').add, box_content)
-
-            lbl = win.get_object('label_info')
-
-            if force_scan:
-                idle_add(lbl.set_text,
-                         _('Starting… Thanks for your patience as the ' +
-                           'dolphin is searching for your albums.'))
-            else:
-                idle_add(lbl.set_text,
-                         _('Starting… Thanks for your patience as the ' +
-                           'dolphin is searching for new albums to put in ' +
-                           'order.'))
-
-            # Update GUI
-            box_content.show_all()
-            self.widgets[1].get_object('box2').hide()
-
-            pb = win.get_object('progressbar')
-            def pb_pulse():
-                if not force_scan:
-                    pb.pulse()
-                    return True
-            timeout_add(50, pb_pulse)
-
-            infobar = InfoBar()
-            infobar.set_message_type(MessageType.INFO)
-            infobar.set_show_close_button(False)
-            gtkbar_label = Label()
-            infobar.get_content_area().add(gtkbar_label)
-            infobar_wdg = [infobar, gtkbar_label,
-                           self.widgets[1].get_object('filter-emplacement')]
-
-            errorbar = InfoBar()
-            errorbar.set_message_type(MessageType.ERROR)
-            errorbar.set_show_close_button(False)
-            gtkbar_label = Label()
-            errorbar.get_content_area().add(gtkbar_label)
-            errorbar_wdg = [errorbar, gtkbar_label,
-                            self.widgets[1].get_object('filter-emplacement')]
-
-            bars = [infobar_wdg, errorbar_wdg]
-
             if force_scan:
                 # Do a complete scanning and create a new database
-                output = musicdb.scan(lbl, pb, bars)
+                musicdb.scan(progress)
             else:
-                # Do an update on an existing database (faster, at each startup)
-                output = musicdb.update_db([lbl, pb, bars])
-                output = False
+                # Do an update on an existing database (faster, at each
+                # startup)
+                musicdb.update_db(progress)
 
-            idle_add(win.get_object('label').set_markup,
-                     '<span size="x-large"><b>' +
-                     _('Constructing user interface.') + '</b></span>')
-            idle_add(lbl.set_text,
-                     _('Please wait just a few seconds while we ' +
-                       'create the user interface…'))
+            progress.pulsing = False
+            GLib.idle_add(self.window.loading_page.set_title,
+                          _('Constructing user interface'))
+            GLib.idle_add(self.window.loading_label.set_text,
+                          _('Please wait just a few seconds while we create '
+                            'the user interface…'))
+            GLib.idle_add(self.create_view)
 
-            def wait():
-                for i in range(5):
-                    sleep(0.2)
-                    while gtk_events_pending():
-                        gtk_main_iteration()
-            wait()
-
-            # Show original GUI
-            idle_add(self.widgets[0][2].set_sensitive, True)
-            idle_add(self.widgets[0][3].set_sensitive, True)
-            idle_add(self.widgets[0][12].set_sensitive, True)
-            idle_add(box_content.hide)
-            idle_add(self.widgets[1].get_object('box2').show_all)
-            idle_add(self.create_view)
-
-        thread = Thread(group=None, target=do_scan,
-                        name='scanning', args=())
+        thread = Thread(group=None, target=do_scan, name='scanning', args=())
         thread.start()
-
-        threads_leave()
 
     def create_view(self):
         # Call database
@@ -218,36 +205,20 @@ class Explorer:
         self.database = musicdb.load()
 
         self.albums_tree = []
-        album_names = []
-        album_iter = {}
+        self.albums = {}
 
-        # Activate player buttons
-        self.widgets[0][5].set_sensitive(True)
-        self.widgets[0][6].set_sensitive(True)
-        self.widgets[0][7].set_sensitive(True)
-        self.widgets[0][8].set_sensitive(True)
-
-        # Create the tree artists→albums→songs
-        def unique(seq, keepstr=True):
-            """This function ensures there are only unique values."""
-            t = type(seq)
-            if t in (str, str):
-                t = (list, ''.join)[bool(keepstr)]
-            seen = []
-            return t(c for c in seq if not (c in seen or seen.append(c)))
-
-        # Create the songs tree
+        # Create the songs tree artists→albums→songs
         songs_tree = {}
         artists = []
         albums = []
-        albums_dl = []
 
         for result in self.database:
             artists.append(result[1])
             albums.append((result[1], result[2]))
 
-        artists = unique(artists)
-        albums = unique(albums)
+        # Keep only unique values, in order
+        artists = list(dict.fromkeys(artists))
+        albums = list(dict.fromkeys(albums))
 
         for a in artists:
             songs_tree[a] = {}
@@ -259,19 +230,11 @@ class Explorer:
         for result in self.database:
             songs_tree[result[1]][result[2]].append(result)
 
-        # Sort songs
-        for artist in songs_tree.values():
-            for album in artist.values():
-                album.sort(key=lambda student: student[3])
-
         self.songs_tree = songs_tree
 
-        i = 0
         for art in self.songs_tree:
             for alb in self.songs_tree[art]:
-                album_names.append(alb)
                 self.albums_tree.append({'album': alb, 'artist': art})
-                i = i + 1
 
         # Sort everything
         self.albums_tree.sort(key=lambda item: item['album'].lower())
@@ -281,10 +244,19 @@ class Explorer:
         self.extensions.load_event('OnSongsTreeCreated', self.songs_tree)
 
         # Launch explorer GUI
-        self.search.generate_autocompletion(artists, albums, self.songs_tree, self.filter)
-        self.aview.populate_albums(self.albums_tree, self.albums, self.songs_tree, self.search)
+        self.aview.populate_albums(self.albums_tree, self.albums,
+                                   self.songs_tree, self.search)
+        self.search.generate_autocompletion(artists, albums, self.songs_tree,
+                                            self.filter)
         self.filter.launch(self.albums_tree, self.songs_tree, self.aview)
+        self.search.update_cleaningbar()
 
+        # Show original GUI
+        self.scanning = False
+        self.set_sensitive(True)
+        self.window.main_stack.set_visible_child_name('albums')
+
+        return False
 
     def shuffle_song_asked(self):
         if len(self.database) > 1:

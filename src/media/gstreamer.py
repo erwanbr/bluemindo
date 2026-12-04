@@ -1,7 +1,5 @@
-# -*- coding: utf-8 -*-
-
 # Bluemindo: Ergonomic and modern music player designed for audiophiles.
-# Copyright (C) 2007-2020  Erwan Briand
+# Copyright (C) 2007-2026  Erwan Briand
 
 # This program is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
@@ -14,10 +12,6 @@
 
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
-
-from random import randrange
-from urllib import request
-from os.path import exists
 
 from gi.repository import Gst as gst
 
@@ -109,8 +103,7 @@ class GStreamer(object):
         self.nowplaying = song
 
         # Launch a song by URI
-        song = request.pathname2url(song)
-        self.player.set_property('uri', 'file://' + song)
+        self.player.set_property('uri', gst.filename_to_uri(song))
 
         self.player.set_state(gst.State.PLAYING)
         self.status = 'PLAYING'
@@ -126,7 +119,8 @@ class GStreamer(object):
 
     def getposition(self):
         # Return the position in the song
-        return self.player.query_position(gst.Format.TIME)[1]
+        success, position = self.player.query_position(gst.Format.TIME)
+        return position if success else 0
 
     def seek(self, seconds):
         # Go to a position in the song
@@ -134,6 +128,10 @@ class GStreamer(object):
         self.player.seek_simple(gst.Format.TIME, gst.SeekFlags.FLUSH, value)
 
     def change_rg_mode(self, mode):
+        if not hasattr(self, 'rgvolume'):
+            # ReplayGain elements are not available
+            return
+
         if mode == 'album':
             self.rgvolume.set_property('album-mode', True)
         elif mode == 'track':
@@ -147,12 +145,12 @@ class GStreamer(object):
             return
 
         _type = message.type
-        if _type == gst.MESSAGE_EOS:
-            self.player.set_state(gst.STATE_NULL)
+        if _type == gst.MessageType.EOS:
+            self.player.set_state(gst.State.NULL)
             self.status = 'NULL'
 
-        elif _type == gst.MESSAGE_ERROR:
-            self.player.set_state(gst.STATE_NULL)
+        elif _type == gst.MessageType.ERROR:
+            self.player.set_state(gst.State.NULL)
             self.nowplaying = None
             self.status = 'NULL'
             err, debug = message.parse_error()

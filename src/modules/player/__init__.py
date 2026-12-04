@@ -1,7 +1,5 @@
-# -*- coding: utf-8 -*-
-
 # Bluemindo: Ergonomic and modern music player designed for audiophiles.
-# Copyright (C) 2007-2020  Erwan Briand
+# Copyright (C) 2007-2026  Erwan Briand
 
 # This program is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
@@ -16,20 +14,18 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 from gettext import gettext as _
-from gi.repository.GObject import idle_add, timeout_add
-from gi.repository.Gio import ThemedIcon
-from gi.repository.Gtk import (Image, IconSize, Builder as gtk_builder,
-                               Popover, ScrolledWindow, TextView, TextBuffer,
-                               Spinner, Box)
-from gi.repository.GdkPixbuf import Pixbuf
 from os.path import join, isfile, exists
 from os import remove as os_remove
 from threading import Thread
 
-from common.functions import Functions
-from common.config import ConfigLoader
-from media.gstreamer import GStreamer
-from modules.player.lyrics import LyricsDownloader
+from gi.repository import Adw, GLib, Gtk, Pango
+
+from bluemindo.common.functions import Functions, default_cover, load_texture
+from bluemindo.common.config import ConfigLoader
+from bluemindo.media.gstreamer import GStreamer
+from bluemindo.modules.player.lyrics import LyricsDownloader
+from bluemindo.modules.player.mpris import MPRIS
+
 
 class Player:
     def __init__(self, extensionsloader):
@@ -41,8 +37,11 @@ class Player:
         self.userconf = ConfigLoader()
 
         self.lyrics_downloader = LyricsDownloader()
+        self.current_song = False
+        self.current_album = False
+        self.scale_timer_id = None
 
-        def start_playback(wdg):
+        def start_playback(window):
             # Create GStreamer instance
             self.gst = GStreamer()
             self.gst.set_playback('gapless')
@@ -52,74 +51,15 @@ class Player:
             self.current_song = False
             self.current_album = False
 
-            # Prepare buttons
-            self.btn_playpause = wdg[0][7]
-            self.btn_previous = wdg[0][5]
-            self.btn_next = wdg[0][8]
-            self.btn_stop = wdg[0][6]
+            self.window = window
+            self.btn_playpause = window.play_button
 
-            self.btn_previous.connect('clicked', self.previous_pressed)
-            self.btn_stop.connect('clicked', self.stop_pressed)
-            self.btn_playpause.connect('clicked', self.play_pressed)
-            self.btn_next.connect('clicked', self.next_pressed)
+            # Create the player bar
+            self.create_player_bar()
 
-            self.btn_player = wdg[0][9]
-            self.headerbar = wdg[0][0]
-
-            # Create the player box and popover
-            gtkpla = join(self.functions.datadir, 'glade', 'playerbar.ui')
-            win = gtk_builder()
-            win.set_translation_domain('bluemindo')
-            win.add_from_file(gtkpla)
-            basebox = win.get_object('playerbox')
-            wdg[0][0].add(basebox)
-
-            self.player_event = win.get_object('player_event')
-            self.player_event.set_size_request(32, 32)
-            self.player_button_img = win.get_object('image_cover')
-            self.player_event.connect('button-press-event', self.show_player)
-            default = join(self.functions.datadir, 'image', 'logo_head_big.png')
-            cover_px = Pixbuf.new_from_file_at_scale(default, 20, 20, True)
-            self.player_button_img.set_from_pixbuf(cover_px)
-            self.player_event.set_sensitive(False)
-
-            self.player_scalab = win.get_object('label_scale')
-            self.player_scalab.set_markup('<span size="small">00:00</span>')
-            self.player_sca = win.get_object('scale')
-            self.player_sca.connect('change-value', self.on_change_value)
-            self.player_sca.set_sensitive(False)
-
-            # Create the player popover
-            gtkpla = join(self.functions.datadir, 'glade', 'playerpopover.ui')
-            win = gtk_builder()
-            win.add_from_file(gtkpla)
-            hbox = win.get_object('box-player')
-
-            box = win.get_object('box-lyrics')
-            self.lyrics_swin = ScrolledWindow()
-            self.lyrics_swin.set_vexpand(True)
-            lyrics_tview = TextView()
-            lyrics_tview.set_editable(False)
-            self.lyrics_buffer = TextBuffer()
-            lyrics_tview.set_buffer(self.lyrics_buffer)
-            self.lyrics_swin.add(lyrics_tview)
-            box.add(self.lyrics_swin)
-            self.lyrics_wait = Spinner()
-            self.lyrics_wait.set_vexpand(True)
-            self.lyrics_wait.props.active = True
-            box.add(self.lyrics_wait)
-
-            self.player_popup_title = win.get_object('label1')
-            self.player_popup_title.set_xalign(0)
-            self.player_popup_album = win.get_object('label2')
-            self.player_popup_album.set_xalign(0)
-            self.player_popup_artist = win.get_object('label3')
-            self.player_popup_artist.set_xalign(0)
-
-            self.player_img = win.get_object('image')
-            self.player_pop = Popover.new(self.player_event)
-            self.player_pop.set_size_request(400, 600)
-            self.player_pop.add(hbox)
+            # Remote control by the desktop (MPRIS)
+            self.mpris = MPRIS(window.get_application(), self.extensions,
+                               self)
 
         # Acquire the songs tree
         def acquire_tree(st):
@@ -136,16 +76,102 @@ class Player:
         self.extensions.connect('OnNextPressed', self.next_pressed)
         self.extensions.connect('OnPreviousPressed', self.previous_pressed)
 
+    def create_player_bar(self):
+        bar = self.window.bottom_bar
+
+        # Cover button, showing the player popover
+        self.player_button_img = Gtk.Image(paintable=default_cover(),
+                                           pixel_size=40)
+        self.player_button_img.add_css_class('album-cover')
+
+        self.player_event = Gtk.MenuButton(child=self.player_button_img,
+                                           tooltip_text=_('Lyrics'))
+        self.player_event.add_css_class('flat')
+        self.player_event.add_css_class('cover-button')
+        self.player_event.set_sensitive(False)
+        bar.append(self.player_event)
+
+        # Title and artist
+        labels = Gtk.Box(orientation=Gtk.Orientation.VERTICAL,
+                         valign=Gtk.Align.CENTER, width_request=220)
+        self.player_title = Gtk.Label(xalign=0, max_width_chars=28,
+                                      ellipsize=Pango.EllipsizeMode.END)
+        self.player_title.add_css_class('heading')
+        labels.append(self.player_title)
+        self.player_artist = Gtk.Label(xalign=0, max_width_chars=28,
+                                       ellipsize=Pango.EllipsizeMode.END)
+        self.player_artist.add_css_class('dim-label')
+        labels.append(self.player_artist)
+        bar.append(labels)
+
+        # Position in the song
+        self.player_sca = Gtk.Scale(hexpand=True, draw_value=False)
+        self.player_sca.connect('change-value', self.on_change_value)
+        self.player_sca.set_sensitive(False)
+        bar.append(self.player_sca)
+
+        self.player_scalab = Gtk.Label(label='00:00', width_chars=5)
+        self.player_scalab.add_css_class('numeric')
+        self.player_scalab.add_css_class('dim-label')
+        bar.append(self.player_scalab)
+
+        # Create the player popover
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12,
+                      margin_top=6, margin_bottom=6, margin_start=6,
+                      margin_end=6, width_request=360)
+
+        self.player_img = Gtk.Picture(width_request=200, height_request=200,
+                                      content_fit=Gtk.ContentFit.CONTAIN)
+        self.player_img.add_css_class('album-cover')
+        box.append(self.player_img)
+
+        self.player_popup_title = Gtk.Label(wrap=True, justify=Gtk.Justification.CENTER)
+        self.player_popup_title.add_css_class('title-3')
+        box.append(self.player_popup_title)
+        self.player_popup_album = Gtk.Label(wrap=True, justify=Gtk.Justification.CENTER)
+        box.append(self.player_popup_album)
+        self.player_popup_artist = Gtk.Label(wrap=True, justify=Gtk.Justification.CENTER)
+        self.player_popup_artist.add_css_class('dim-label')
+        box.append(self.player_popup_artist)
+
+        self.lyrics_stack = Gtk.Stack(vexpand=True, height_request=300)
+        lyrics_tview = Gtk.TextView(editable=False, cursor_visible=False,
+                                    wrap_mode=Gtk.WrapMode.WORD,
+                                    left_margin=6, right_margin=6)
+        self.lyrics_buffer = lyrics_tview.get_buffer()
+        self.lyrics_stack.add_named(Gtk.ScrolledWindow(child=lyrics_tview),
+                                    'lyrics')
+        self.lyrics_wait = Gtk.Box(orientation=Gtk.Orientation.VERTICAL,
+                                   spacing=12, valign=Gtk.Align.CENTER)
+        self.lyrics_wait.append(Adw.Spinner())
+        lyrics_lbl = Gtk.Label(label=_('Looking for lyrics…'))
+        lyrics_lbl.add_css_class('dim-label')
+        self.lyrics_wait.append(lyrics_lbl)
+        self.lyrics_stack.add_named(self.lyrics_wait, 'wait')
+        no_lyrics = Gtk.Label(label=_('No lyrics found.'))
+        no_lyrics.add_css_class('dim-label')
+        self.lyrics_stack.add_named(no_lyrics, 'none')
+        self.lyrics_searched = None
+        box.append(self.lyrics_stack)
+
+        self.player_pop = Gtk.Popover(child=box)
+        self.player_pop.connect('show', self.show_player)
+        self.player_event.set_popover(self.player_pop)
+
+    def item_in_album(self):
+        """Return the position of the current song in the current album."""
+        a = -1
+        item_in_album = 0
+        for sng in self.current_album.tracks:
+            a += 1
+            if sng.filename == self.current_song.filename:
+                item_in_album = a
+        return item_in_album
 
     def previous_pressed(self, wdg=None):
         if self.current_album:
             # We are listening an album: move to previous song
-            album_items = len(self.current_album.tracks) - 1
-            a = -1
-            for sng in self.current_album.tracks:
-                a += 1
-                if sng.filename == self.current_song.filename:
-                   item_in_album = a
+            item_in_album = self.item_in_album()
 
             if item_in_album > 0:
                 self.on_play_new_song(self.current_album.tracks[item_in_album - 1])
@@ -157,7 +183,6 @@ class Player:
 
     def stop_pressed(self, wdg=None):
         # Aborting playback
-        cur = self.gst.getnow()
         self.gst.stop()
 
         # Update global vars
@@ -170,16 +195,22 @@ class Player:
             os_remove(current_playing)
 
         # Update user interface
-        self.btn_playpause.set_image(Image.new_from_gicon(ThemedIcon(
-             name='media-playback-start-symbolic'), IconSize.BUTTON))
+        self.btn_playpause.set_icon_name('media-playback-start-symbolic')
+        self.btn_playpause.set_tooltip_text(_('Play'))
 
-        self.headerbar.props.subtitle = ''
+        self.window.window_title.set_subtitle('')
+        self.player_title.set_text('')
+        self.player_artist.set_text('')
+        self.player_scalab.set_text('00:00')
+        self.player_sca.set_value(0)
 
-        default = join(self.functions.datadir, 'image', 'logo_head_big.png')
-        cover_px = Pixbuf.new_from_file_at_scale(default, 20, 20, True)
-        self.player_button_img.set_from_pixbuf(cover_px)
+        self.player_button_img.set_from_paintable(default_cover())
         self.player_event.set_sensitive(False)
         self.player_sca.set_sensitive(False)
+
+        if self.scale_timer_id is not None:
+            GLib.source_remove(self.scale_timer_id)
+            self.scale_timer_id = None
 
         # Do we have to send the signal?
         if wdg is not None:
@@ -197,21 +228,17 @@ class Player:
 
         # Update user interface
         if new_state == 'PAUSED':
-            self.btn_playpause.set_image(Image.new_from_gicon(ThemedIcon(
-                 name='media-playback-start-symbolic'), IconSize.BUTTON))
+            self.btn_playpause.set_icon_name('media-playback-start-symbolic')
+            self.btn_playpause.set_tooltip_text(_('Play'))
         else:
-            self.btn_playpause.set_image(Image.new_from_gicon(ThemedIcon(
-                 name='media-playback-pause-symbolic'), IconSize.BUTTON))
+            self.btn_playpause.set_icon_name('media-playback-pause-symbolic')
+            self.btn_playpause.set_tooltip_text(_('Pause'))
 
     def next_pressed(self, wdg=None):
         if self.current_album:
             # We are listening an album: move to next song
             album_items = len(self.current_album.tracks) - 1
-            a = -1
-            for sng in self.current_album.tracks:
-                a += 1
-                if sng.filename == self.current_song.filename:
-                   item_in_album = a
+            item_in_album = self.item_in_album()
 
             if item_in_album < album_items:
                 self.on_play_new_song(self.current_album.tracks[item_in_album + 1])
@@ -239,55 +266,52 @@ class Player:
                     self.gst.change_rg_mode('track')
 
         # Play the song
-        cur = self.gst.getnow()
         self.gst.playpause(song.filename)
 
         # Update global vars
         self.current_song = song
 
         # Update user interface
-        self.btn_playpause.set_image(Image.new_from_gicon(ThemedIcon(
-             name='media-playback-pause-symbolic'), IconSize.BUTTON))
+        self.btn_playpause.set_icon_name('media-playback-pause-symbolic')
+        self.btn_playpause.set_tooltip_text(_('Pause'))
 
         title = song.title
         artist = song.artist
         album = song.album
-        filename = song.filename
 
-        self.headerbar.props.subtitle = title + ' - ' + artist
+        self.window.window_title.set_subtitle(title + ' - ' + artist)
+        self.player_title.set_text(title)
+        self.player_artist.set_text(artist)
 
-        default = join(self.functions.datadir, 'image', 'logo_head_big.png')
         bdir = join(self.userconf.datadir, 'modules', 'player', 'covers')
         cover = join(bdir, self.functions.get_hash(album, artist))
-        if isfile(cover):
-            cover_px = Pixbuf.new_from_file_at_scale(cover, 32, 32, True)
-        else:
-            cover_px = Pixbuf.new_from_file_at_scale(default, 20, 20, True)
+        texture = load_texture(cover, 200, 200) if isfile(cover) else None
 
-        self.player_button_img.set_from_pixbuf(cover_px)
+        self.player_button_img.set_from_paintable(texture or default_cover())
+        self.player_img.set_paintable(texture or default_cover())
         self.player_event.set_sensitive(True)
 
         # Update file
         current_playing = join(self.userconf.datadir, 'current-playing')
-        file_ = open(current_playing, 'w')
-        file_.write(title + ' - ' + artist + ' (from: ' + album + ')')
-        file_.close()
-
-        # Update player informations
-        if isfile(cover):
-            cover_px = Pixbuf.new_from_file_at_scale(cover, 200, 200, True)
-        else:
-            cover_px = Pixbuf.new_from_file_at_scale(default, 120, 120, True)
-        self.player_img.set_from_pixbuf(cover_px)
+        with open(current_playing, 'w') as file_:
+            file_.write(title + ' - ' + artist + ' (from: ' + album + ')')
 
         # Create the scale
         self.player_sca.set_sensitive(True)
         self.player_sca.set_range(0, float(song.length))
-        timeout_add(500, self.scale_timer)
+        if self.scale_timer_id is None:
+            self.scale_timer_id = GLib.timeout_add(500, self.scale_timer)
 
         # Download lyrics
-        thread = Thread(group=None, target=self.lyrics_downloader.get_lyrics,
-                        name='lyrics', args=(title, artist))
+        self.lyrics_searched = None
+
+        def download_lyrics():
+            self.lyrics_downloader.get_lyrics(title, artist)
+            self.lyrics_searched = song.filename
+            GLib.idle_add(self.update_lyrics)
+
+        thread = Thread(group=None, target=download_lyrics, name='lyrics',
+                        daemon=True)
         thread.start()
 
         # Send notification to extensions about this new song
@@ -298,52 +322,49 @@ class Player:
         self.on_play_new_song(album.tracks[0])
 
     def song_nearly_ended(self, *args):
-        idle_add(self.next_pressed, True)
+        GLib.idle_add(self.next_pressed, True)
 
-    def show_player(self, widget, ka):
+    def show_player(self, popover):
         # Show the lyrics
         title = self.current_song.title
         artist = self.current_song.artist
         album = self.current_song.album
-        filename = self.current_song.filename
 
-        self.player_popup_title.set_markup('<b>' +
-                                           self.functions.view_encode(title) +
-                                           '</b>')
-
-        self.player_popup_album.set_markup('<i>' +
-                                           self.functions.view_encode(album) +
-                                           '</i>')
-
+        self.player_popup_title.set_text(title)
+        self.player_popup_album.set_markup(
+            '<i>' + GLib.markup_escape_text(album) + '</i>')
         self.player_popup_artist.set_text(artist)
 
-        sn = self.functions.get_hash(title, artist)
-        lyrics_file = join(self.userconf.datadir, '%s.lyrics' % sn)
+        self.update_lyrics()
 
-        lyrics = self.lyrics_downloader.get_lyrics(title, artist, True)
+    def update_lyrics(self):
+        if not self.current_song:
+            return False
 
-        # Show the player popup
-        self.player_pop.show_all()
+        lyrics = self.lyrics_downloader.get_lyrics(self.current_song.title,
+                                                   self.current_song.artist,
+                                                   True)
 
         # Show only the widgets needed
         if lyrics is not None:
-            self.lyrics_wait.hide()
-            self.lyrics_swin.show()
+            self.lyrics_stack.set_visible_child_name('lyrics')
             self.lyrics_buffer.set_text(lyrics)
+        elif self.lyrics_searched == self.current_song.filename:
+            self.lyrics_stack.set_visible_child_name('none')
+            self.lyrics_buffer.set_text('')
         else:
-            self.lyrics_swin.hide()
-            self.lyrics_wait.show()
+            self.lyrics_stack.set_visible_child_name('wait')
             self.lyrics_buffer.set_text('')
 
+        return False
+
     def scale_timer(self):
-        pos = self.gst.getposition()
         position = int(self.gst.getposition() / 1000000000)
-        self.player_scalab.set_markup('<span size="small">' +
-                                      self.functions.human_length(position) +
-                                      '</span>')
+        self.player_scalab.set_text(self.functions.human_length(position))
         self.player_sca.set_value(position)
         return True
 
     def on_change_value(self, widget, scroll, value):
         seconds = int(value)
         self.gst.seek(seconds)
+        return False

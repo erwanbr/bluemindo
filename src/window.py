@@ -1,0 +1,96 @@
+# Bluemindo: Ergonomic and modern music player designed for audiophiles.
+# Copyright (C) 2007-2026  Erwan Briand
+
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation version 3 of the License.
+
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <http://www.gnu.org/licenses/>.
+
+from gi.repository import Adw, Gdk, Gio, Gtk
+
+from bluemindo.common.config import ConfigLoader
+from bluemindo.common.functions import BLUEMINDO_PICTURE
+
+config = ConfigLoader()
+
+
+@Gtk.Template(resource_path='/fr/erwanbriand/Bluemindo/window.ui')
+class BluemindoWindow(Adw.ApplicationWindow):
+    """The main Bluemindo window. Its widgets are filled by the modules
+       when they receive the `OnBluemindoStarted` signal."""
+
+    __gtype_name__ = 'BluemindoWindow'
+
+    toast_overlay = Gtk.Template.Child()
+    split_view = Gtk.Template.Child()
+    playlist_view = Gtk.Template.Child()
+    playlist_header = Gtk.Template.Child()
+    header_bar = Gtk.Template.Child()
+    show_playlist_button = Gtk.Template.Child()
+    player_controls = Gtk.Template.Child()
+    play_button = Gtk.Template.Child()
+    window_title = Gtk.Template.Child()
+    search_bar = Gtk.Template.Child()
+    search_entry = Gtk.Template.Child()
+    filter_box = Gtk.Template.Child()
+    main_stack = Gtk.Template.Child()
+    loading_page = Gtk.Template.Child()
+    loading_progress = Gtk.Template.Child()
+    loading_label = Gtk.Template.Child()
+    choose_folder_button = Gtk.Template.Child()
+    albums_box = Gtk.Template.Child()
+    bottom_bar = Gtk.Template.Child()
+
+    def __init__(self, extensions, **kwargs):
+        super().__init__(**kwargs)
+        self.extensions = extensions
+
+        # Restore the last saved size of the window
+        self.set_default_size(int(config.config['Window']['width']),
+                              int(config.config['Window']['height']))
+        if bool(int(config.config['Window']['maximized'])):
+            self.maximize()
+
+        self.loading_page.set_paintable(
+            Gdk.Texture.new_from_resource(BLUEMINDO_PICTURE))
+
+        # Typing anywhere in the window starts a search
+        self.search_entry.set_key_capture_widget(self)
+
+        self.connect('close-request', self.on_close_request)
+
+    def add_window_action(self, name, callback, shortcuts=None):
+        """Add an action to this window and its keyboard shortcuts."""
+        action = Gio.SimpleAction.new(name, None)
+        action.connect('activate', callback)
+        self.add_action(action)
+        if shortcuts:
+            self.get_application().set_accels_for_action('win.' + name,
+                                                         shortcuts)
+        return action
+
+    def show_toast(self, markup, timeout=5):
+        """Show a short message at the bottom of the window."""
+        toast = Adw.Toast.new(markup)
+        toast.set_use_markup(True)
+        toast.set_timeout(timeout)
+        self.toast_overlay.add_toast(toast)
+        return toast
+
+    def on_close_request(self, window):
+        # Backup window width and height
+        width, height = self.get_default_size()
+        config.config.set('Window', 'width', str(width))
+        config.config.set('Window', 'height', str(height))
+        config.config.set('Window', 'maximized',
+                          str(int(self.is_maximized())))
+        config.save()
+
+        return False

@@ -1,7 +1,5 @@
-# -*- coding: utf-8 -*-
-
 # Bluemindo: Ergonomic and modern music player designed for audiophiles.
-# Copyright (C) 2007-2020  Erwan Briand
+# Copyright (C) 2007-2026  Erwan Briand
 
 # This program is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
@@ -18,7 +16,7 @@
 from os.path import join, exists
 import sqlite3 as sqlite
 
-from common.config import ConfigLoader
+from bluemindo.common.config import ConfigLoader
 config = ConfigLoader()
 
 class SQLite(object):

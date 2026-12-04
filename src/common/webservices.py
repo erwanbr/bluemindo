@@ -1,7 +1,5 @@
-# -*- coding: utf-8 -*-
-
 # Bluemindo: Ergonomic and modern music player designed for audiophiles.
-# Copyright (C) 2007-2020  Erwan Briand
+# Copyright (C) 2007-2026  Erwan Briand
 
 # This program is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
@@ -15,22 +13,22 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
-from io import StringIO
 from os.path import join, exists
-from os import makedirs, remove
-from re import compile as re_compile
+from os import makedirs
 from base64 import b64decode
 from urllib.request import urlopen, urlretrieve
 from urllib.parse import quote
-from urllib.error import HTTPError
 from threading import Lock
 from time import time, sleep
 from pickle import dump as pickle_dump, load as pickle_load
-import xml.etree.cElementTree as ElementTree
+import xml.etree.ElementTree as ElementTree
 from xml.etree.ElementTree import ParseError
 
-from common.config import ConfigLoader
-from common.functions import Functions
+from bluemindo.common.config import ConfigLoader
+from bluemindo.common.functions import Functions
+
+# Network timeout, in seconds
+TIMEOUT = 15
 
 class WebServices(object):
     """A class to handles many WebServices."""
@@ -41,8 +39,12 @@ class WebServices(object):
 
     def get_xml(self, url):
         """This function downloads a file and returns an ElementTree object."""
-        req = urlopen(url)
-        content = req.read()
+        try:
+            with urlopen(url, timeout=TIMEOUT) as req:
+                content = req.read()
+        except OSError:
+            # Network error (offline, timeout, HTTP error…)
+            return ElementTree.Element('empty-node')
 
         try:
             return ElementTree.fromstring(content)
@@ -51,8 +53,8 @@ class WebServices(object):
 
     def get_html(self, url):
         """This function downloads a file and returns its content."""
-        req = urlopen(url)
-        content = req.read()
+        with urlopen(url, timeout=TIMEOUT) as req:
+            content = req.read()
 
         return content
 
@@ -113,13 +115,9 @@ class WebServices(object):
         cache = join(datadir, 'cache')
 
         if exists(cache):
-            cache_file = open(cache, 'rb')
-            cache_serialized = pickle_load(cache_file)
-            cache_file.close()
-
-            cache_file = open(cache, 'wb')
-        else: 
-            cache_file = open(cache, 'wb')
+            with open(cache, 'rb') as cache_file:
+                cache_serialized = pickle_load(cache_file)
+        else:
             cache_serialized = {'similar-songs': {},
                                 'similar-artists': {}}
 
@@ -143,8 +141,8 @@ class WebServices(object):
             # Wait, what?
             return False
 
-        pickle_dump(cache_serialized, cache_file)
-        cache_file.close()
+        with open(cache, 'wb') as cache_file:
+            pickle_dump(cache_serialized, cache_file)
 
 
 class LastFm(WebServices):
@@ -152,7 +150,7 @@ class LastFm(WebServices):
 
     def __init__(self):
         self.api_key = b64decode(self.config.lastfm_key)
-        self.api_url = 'http://ws.audioscrobbler.com/2.0/'
+        self.api_url = 'https://ws.audioscrobbler.com/2.0/'
 
     def get_similar_songs(self, song_artist, song_title):
         """Get a lit of similar songs."""
@@ -197,6 +195,9 @@ class LastFm(WebServices):
 
         tree = self.get_xml(url)
         xml = tree.find('similarartists')
+        if xml is None:
+            # No similar artists
+            return []
         artists = xml.findall('artist')
 
         for artist in artists:
@@ -251,7 +252,7 @@ class LastFm(WebServices):
                                 return artist_file
                 except AttributeError:
                     print ('[HTTPError] artist_downloading ' + artist_name)
-            except HTTPError:
+            except OSError:
                 print ('[HTTPError] artist_downloading ' + artist_name)
         else:
             return artist_file
@@ -298,7 +299,7 @@ class LastFm(WebServices):
                                    artist_name, album_name)
                             urlretrieve(album_image, album_file)
                             return album_file
-            except (HTTPError, AttributeError):
+            except (OSError, AttributeError):
                 print ('[NOT FOUND] cover_downloading ' + artist_name, album_name)
         else:
             return album_file

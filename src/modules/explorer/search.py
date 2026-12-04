@@ -1,7 +1,5 @@
-# -*- coding: utf-8 -*-
-
 # Bluemindo: Ergonomic and modern music player designed for audiophiles.
-# Copyright (C) 2007-2020  Erwan Briand
+# Copyright (C) 2007-2026  Erwan Briand
 
 # This program is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
@@ -15,348 +13,405 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
-from gettext import gettext as _
-from gi.repository.Gtk import (ListStore, EntryCompletion, CellRendererPixbuf,
-                               CellRendererText, Builder as gtk_builder,
-                               Popover, SortType, ButtonBox, ButtonBoxStyle,
-                               FlowBox, Button, Box, Image, Label, ReliefStyle,
-                               Orientation, Revealer, RevealerTransitionType)
-from gi.repository.GdkPixbuf import Pixbuf
-from gi.repository.GLib import Error as GLIBError
-from gi.repository.Pango import EllipsizeMode
-from common.sqlite import SQLite
+from gettext import gettext as _, ngettext
 from threading import Thread
 from os.path import join, isfile, exists
-from typing import List
 
-from common.functions import Functions
-from common.config import ConfigLoader
-from common.webservices import LastFm
+from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk, Pango
 
-from models.song import Song
-from models.album import Album
+from bluemindo.common.sqlite import SQLite
+from bluemindo.common.functions import Functions, default_cover, load_texture
+from bluemindo.common.config import ConfigLoader
+from bluemindo.common.webservices import LastFm
+
+from bluemindo.models.song import Song
+from bluemindo.models.album import Album
+
+ARTIST = 'blm.!ARTIST!'
+
+
+class CompletionItem(GObject.Object):
+    """An artist, an album or a song proposed while searching."""
+
+    __gtype_name__ = 'BluemindoCompletionItem'
+
+    def __init__(self, name, markup, infos, icon, picture, add,
+                 add_a='', add_b=''):
+        super().__init__()
+        self.name = name
+        self.markup = markup
+        self.infos = infos
+        self.icon = icon
+        self.picture = picture
+        self.add = add
+        self.add_a = add_a
+        self.add_b = add_b
+
 
 class Search:
-    def __init__(self, widgets, aview, extensions):
-        self.widgets = widgets
+    def __init__(self, window, aview, extensions):
+        self.window = window
         self.extensions = extensions
 
         self.aview = aview
         self.albumview = aview.albumview
-        self.albumfilter = aview.albumfilter
-        self.matched = aview.matched
 
         self.functions = Functions()
         self.userconf = ConfigLoader()
 
         self.filter_class = None
         self.filter_buttons = []
+        self.pictures = {}
+        self.songs_tree = {}
 
         self.albumview_window = self.aview.wdw_albumview
         self.albumview_current = None
 
-        # Create the autocompletion columns
-        self.completion_model = ListStore(Pixbuf, str, str, str, str, str,
-                                          str, str)
-        ecomplet = EntryCompletion()
-        ecomplet.set_model(self.completion_model)
+        searchentry = self.window.search_entry
+        self.searchentry = searchentry
 
-        pixbufcell = CellRendererPixbuf()
-        ecomplet.pack_start(pixbufcell, False)
-        ecomplet.add_attribute(pixbufcell, 'pixbuf', 0)
+        # Create the autocompletion popover
+        self.completion_model = Gio.ListStore(item_type=CompletionItem)
+        self.completion_filter = Gtk.CustomFilter.new(self.completion_match)
+        filtered = Gtk.FilterListModel(model=self.completion_model,
+                                       filter=self.completion_filter)
+        self.completion_results = Gtk.SliceListModel(model=filtered, size=50)
 
-        markupcell = CellRendererText()
-        markupcell.props.xpad = 10
-        ecomplet.pack_start(markupcell, True)
-        ecomplet.add_attribute(markupcell, 'markup', 1)
+        factory = Gtk.SignalListItemFactory()
+        factory.connect('setup', self.on_setup_completion)
+        factory.connect('bind', self.on_bind_completion)
 
-        markupcell = CellRendererText()
-        markupcell.props.xpad = 5
-        ecomplet.pack_start(markupcell, False)
-        ecomplet.add_attribute(markupcell, 'markup', 2)
+        self.completion_view = Gtk.ListView(
+            model=Gtk.SingleSelection(model=self.completion_results),
+            factory=factory, single_click_activate=True)
+        self.completion_view.add_css_class('navigation-sidebar')
+        self.completion_view.connect('activate', self.on_completion_activate)
 
-        pixbufcell = CellRendererPixbuf()
-        ecomplet.pack_start(pixbufcell, False)
-        ecomplet.add_attribute(pixbufcell, 'icon_name', 3)
+        self.completion = Gtk.Popover(
+            autohide=False, has_arrow=False, position=Gtk.PositionType.BOTTOM,
+            halign=Gtk.Align.START,
+            child=Gtk.ScrolledWindow(child=self.completion_view,
+                                     hscrollbar_policy=Gtk.PolicyType.NEVER,
+                                     propagate_natural_height=True,
+                                     max_content_height=420,
+                                     min_content_width=420))
+        self.completion.add_css_class('menu')
+        self.completion.set_parent(searchentry)
 
-        ecomplet.props.text_column = 4
+        keys = Gtk.EventControllerKey()
+        keys.connect('key-pressed', self.on_entry_key_pressed)
+        searchentry.add_controller(keys)
 
-        def matched(widget, model, iter):
-            item = model[iter]
-            data_a = item[4]
-            data_b = item[5]
+        focus = Gtk.EventControllerFocus()
+        focus.connect('leave', lambda ctrl: GLib.timeout_add(
+            200, self.hide_completion_if_unfocused))
+        searchentry.add_controller(focus)
 
-            self.aview.matched = [data_a, data_b]
-            self.albumfilter.refilter()
-            self.extensions.load_event('OnFilterAlbumView')
+        searchentry.connect('activate', self.on_entry_activate)
+        searchentry.connect('stop-search', self.on_stop_search)
 
-            if data_b == 'blm.!ARTIST!':
-                # Matched an artist: show albums
-                self.show_artist_page(data_a)
-                return False
-            elif exists(data_b):
-                # Matched a song: queue to playlist
-                sng = Song(filename=item[5])
-                self.aview.queue(sng)
+        # Sorting
+        sort_action = Gio.SimpleAction.new_stateful(
+            'sort-by', GLib.VariantType.new('s'), GLib.Variant('s', 'artist'))
+
+        def on_sort_changed(action, value):
+            action.set_state(value)
+            self.aview.set_sort_key(value.get_string())
+
+        sort_action.connect('change-state', on_sort_changed)
+        self.window.add_action(sort_action)
+
+        sort_menu = Gio.Menu()
+        for label, key in ((_('Artist'), 'artist'), (_('Album'), 'album'),
+                           (_('Year'), 'year')):
+            sort_menu.append(label, "win.sort-by::" + key)
+        sort_section = Gio.Menu()
+        sort_section.append_section(_('Order by'), sort_menu)
+
+        sort_button = Gtk.MenuButton(icon_name='view-sort-ascending-symbolic',
+                                     tooltip_text=_('Order by'),
+                                     menu_model=sort_section)
+        self.window.search_bar.append(sort_button)
+
+        # Bottom widgets: discs number and enabled filters
+        self.ftr_label = Gtk.Label()
+        self.ftr_label.add_css_class('dim-label')
+
+        self.ftr_flowbox = Gtk.Box(spacing=6)
+        self.ftr_scroll = Gtk.ScrolledWindow(
+            child=self.ftr_flowbox, hexpand=True,
+            vscrollbar_policy=Gtk.PolicyType.NEVER)
+
+        self.ftr_button = Gtk.Button.new_from_icon_name('edit-clear-all-symbolic')
+        self.ftr_button.add_css_class('flat')
+        self.ftr_button.set_tooltip_text(_('Delete all filters'))
+        self.ftr_button.connect('clicked', self.on_remove_everything)
+
+        self.cleaning_box = Gtk.Box(spacing=6, margin_start=12, margin_end=6,
+                                    margin_top=3, margin_bottom=3)
+        self.cleaning_box.append(self.ftr_label)
+        self.cleaning_box.append(self.ftr_scroll)
+        self.cleaning_box.append(self.ftr_button)
+        self.window.albums_box.append(Gtk.Separator())
+        self.window.albums_box.append(self.cleaning_box)
+        self.basic_alb = False
+
+        # Draw widgets
+        self.update_filter_infos()
+        self.extensions.connect('OnFilterAlbumView', self.update_filter_infos)
+
+        def do_filter(widget):
+            self.aview.matched = False
+            self.aview.refilter()
+            self.update_cleaningbar()
+            self.update_completion()
+
+        searchentry.connect('search-changed', do_filter)
+
+    # Filters
+
+    def on_remove_everything(self, wdg):
+        # First delete all filters
+        self.filter_class.selected_elements = {'genre': [],
+                                               'year': [],
+                                               'artist': []}
+        self.aview.remove_filter_data()
+        self.extensions.load_event('OnFilterAlbumView')
+
+        if self.searchentry.get_text() != '':
+            # It seems there's something in the searchbar, DELETE IT!!!!
+            self.searchentry.set_text('')
+
+        # Job done, updating widgets
+        self.update_cleaningbar()
+
+    def remove_filter(self, wdg, fk, fv):
+        # Remove a filter
+        if fk == 'year':
+            years = []
+            period = fv[:3]
+            i = 0
+            while i < 10:
+                years.append(str(period) + str(i))
+                i += 1
+            fv = years
+
+            for y in fv:
+                if y in self.filter_class.selected_elements[fk][0]:
+                    self.filter_class.selected_elements[fk][0].remove(y)
+            self.aview.remove_filter_data(fk)
+            if len(self.filter_class.selected_elements[fk][0]) > 0:
+                self.aview.add_filter_data(
+                    self.filter_class.selected_elements[fk][0], fk)
+            else:
+                self.filter_class.selected_elements[fk] = []
+        else:
+            self.filter_class.selected_elements[fk].remove(fv)
+            self.aview.remove_filter_data(fk, fv)
+
+        self.extensions.load_event('OnFilterAlbumView')
+
+    def update_filter_infos(self):
+        # Update filters
+        self.update_cleaningbar()
+
+        # Show every filters selected
+        if self.filter_class:
+            for wdg in self.filter_buttons:
+                self.ftr_flowbox.remove(wdg)
+            self.filter_buttons = []
+
+            lst_genre = self.filter_class.selected_elements['genre']
+            lst_year = self.filter_class.selected_elements['year']
+            lst_artist = self.filter_class.selected_elements['artist']
+
+            try:
+                y = []
+                for ry in lst_year[0]:
+                    ryn = str(ry[0:3]) + '0\'s'
+                    if ryn not in y:
+                        y.append(ryn)
+                lst_year = y
+            except IndexError:
+                pass
+
+            for fk, kd in (('genre', lst_genre), ('year', lst_year),
+                           ('artist', lst_artist)):
+                for fr in kd:
+                    # Show buttons
+                    if fk == 'genre':
+                        icon = 'folder-symbolic'
+                    elif fk == 'year':
+                        icon = 'x-office-calendar-symbolic'
+                    else:
+                        icon = 'avatar-default-symbolic'
+
+                    content = Adw.ButtonContent(icon_name=icon, label=str(fr))
+                    button = Gtk.Button(child=content)
+                    button.add_css_class('filter-chip')
+                    button.set_tooltip_text(_('Remove this filter'))
+                    button.connect('clicked', self.remove_filter, fk, str(fr))
+                    self.ftr_flowbox.append(button)
+                    self.filter_buttons.append(button)
+
+    def update_cleaningbar(self):
+        total_item = self.aview.get_visible_count()
+
+        # Update discs number
+        self.ftr_label.set_markup(ngettext('{0} disc', '{0} discs',
+                                           total_item).format(
+                                  '<b>' + str(total_item) + '</b>'))
+
+        # Activate or deactivate the button that deletes all filters
+        has_filters = (self.searchentry.get_text() != '' or
+                       len(self.filter_buttons) > 0)
+        self.ftr_button.set_sensitive(has_filters)
+
+    # Autocompletion
+
+    def completion_match(self, item):
+        text = self.searchentry.get_text().lower()
+        return text != '' and item.name.lower().startswith(text)
+
+    def entry_has_focus(self):
+        # The focus goes to the text widget inside the search entry
+        flags = self.searchentry.get_state_flags()
+        return bool(flags & Gtk.StateFlags.FOCUS_WITHIN)
+
+    def update_completion(self):
+        self.completion_filter.changed(Gtk.FilterChange.DIFFERENT)
+
+        if (len(self.searchentry.get_text()) > 1 and
+            self.completion_results.get_n_items() > 0 and
+            self.entry_has_focus()):
+            self.completion.set_size_request(
+                max(420, self.searchentry.get_width()), -1)
+            self.completion.popup()
+        else:
+            self.completion.popdown()
+
+    def hide_completion_if_unfocused(self):
+        if (not self.entry_has_focus() and
+            not self.completion_view.has_focus() and
+            self.completion_view.get_focus_child() is None):
+            self.completion.popdown()
+        return False
+
+    def on_entry_key_pressed(self, controller, keyval, keycode, state):
+        if keyval == Gdk.KEY_Down and self.completion.get_visible():
+            self.completion_view.grab_focus()
+            return True
+        return False
+
+    def on_entry_activate(self, entry):
+        if (self.completion.get_visible() and
+            self.completion_results.get_n_items() > 0):
+            self.matched(self.completion_results.get_item(0))
+
+    def on_stop_search(self, entry):
+        self.completion.popdown()
+        entry.set_text('')
+
+    def on_completion_activate(self, listview, position):
+        self.matched(self.completion_results.get_item(position))
+
+    def on_setup_completion(self, factory, list_item):
+        box = Gtk.Box(spacing=12)
+        picture = Gtk.Image(pixel_size=48)
+        picture.add_css_class('album-cover')
+        box.append(picture)
+
+        label = Gtk.Label(xalign=0, hexpand=True, use_markup=True,
+                          ellipsize=Pango.EllipsizeMode.END)
+        box.append(label)
+
+        infos = Gtk.Label(xalign=1, use_markup=True, justify=Gtk.Justification.RIGHT)
+        infos.add_css_class('dim-label')
+        infos.add_css_class('caption')
+        box.append(infos)
+
+        icon = Gtk.Image()
+        box.append(icon)
+        list_item.set_child(box)
+
+    def on_bind_completion(self, factory, list_item):
+        item = list_item.get_item()
+        picture, label, infos, icon = list(list_item.get_child())
+        picture.set_from_paintable(self.get_picture(item.picture, 48))
+        label.set_markup(item.markup)
+        infos.set_markup(item.infos)
+        icon.set_from_icon_name(item.icon)
+
+    def get_picture(self, filename, size):
+        """Return a picture from a file, or the default one."""
+        key = (filename, size)
+        if key not in self.pictures:
+            texture = None
+            if filename is not None and isfile(filename):
+                texture = load_texture(filename, size, size)
+            self.pictures[key] = texture or default_cover()
+        return self.pictures[key]
+
+    def matched(self, item):
+        data_a = item.name
+        data_b = item.add
+
+        self.completion.popdown()
+        self.aview.matched = [data_a, data_b]
+        self.aview.refilter()
+        self.extensions.load_event('OnFilterAlbumView')
+
+        if data_b == ARTIST:
+            # Matched an artist: show albums
+            self.show_artist_page(data_a)
+        elif exists(data_b):
+            # Matched a song: queue to playlist
+            sng = Song(filename=data_b)
+            self.aview.queue(sng)
+
+            # Go back to empty search
+            self.aview.matched = False
+            self.searchentry.set_text('')
+        else:
+            # Matched an album: load it in a panel
+            album = Album(data_b, data_a, self.songs_tree)
+            if hasattr(album, 'name'):
+                self.aview.on_album_matched(album)
 
                 # Go back to empty search
                 self.aview.matched = False
-                searchentry = widget.get_entry()
-                searchentry.set_text('')
-                return True
-            else:
-                # Matched an album: load it in a panel
-                album = Album(data_b, data_a, self.songs_tree)
-                if hasattr(album, 'name'):
-                    self.aview.on_album_matched(album)
-
-                    # Go back to empty search
-                    self.aview.matched = False
-                    searchentry = widget.get_entry()
-                    searchentry.set_text('')
-                    return True
-
-        ecomplet.connect('match-selected', matched)
-
-        searchentry = self.widgets[1].get_object('searchentry')
-        searchentry.set_completion(ecomplet)
-        searchentry.grab_focus()
-
-        # Bottom widgets box
-        bottomwidget = self.widgets[1].get_object('boxdown')
-
-        # Cleaning button
-        gtkpla = join(self.functions.datadir, 'glade', 'cleaningpopover.ui')
-        sortwin = gtk_builder()
-        sortwin.add_from_file(gtkpla)
-        hbox = sortwin.get_object('box-cleaning')
-
-        def on_remove_everything(wdg):
-            # First delete all filters
-            self.filter_class.selected_elements = {'genre': [],
-                                                   'year': [],
-                                                   'artist': []}
-            self.aview.remove_filter_data()
-            self.extensions.load_event('OnFilterAlbumView')
-
-            total_item = len(self.aview.albumview.get_model())
-            if self.basic_alb != total_item:
-                # It seems there's something in the searchbar, DELETE IT!!!!
-                searchentry.set_text('')
-
-            # Job done, updating widgets
-            self.update_cleaningbar()
-
-        self.ftr_button = sortwin.get_object('button')
-        self.ftr_button.set_tooltip_text(_('Delete all filters'))
-        self.ftr_button.connect('clicked', on_remove_everything)
-
-        hbox.set_hexpand(True)
-
-        self.ftr_label = sortwin.get_object('label')
-        self.ftr_scroll = sortwin.get_object('scroll')
-        self.ftr_scroll.set_hexpand(True)
-        self.ftr_flowbox = ButtonBox()
-        self.ftr_flowbox.set_layout(ButtonBoxStyle.START)
-        self.ftr_scroll.add(self.ftr_flowbox)
-        self.basic_alb = False
-
-        def remove_filter(wdg, fk, fv):
-            # Remove a filter
-            if fk == 'year':
-                years = []
-                period = fv[:3]
-                i = 0
-                while i < 10:
-                    years.append(str(period) + str(i))
-                    i += 1
-                fv = years
-
-                for y in fv:
-                    self.filter_class.selected_elements[fk][0].remove(y)
-                    self.aview.remove_filter_data(fk, y)
-                    self.extensions.load_event('OnFilterAlbumView')
-
-                for y in self.filter_class.selected_elements[fk]:
-                    if y not in fv:
-                        self.aview.add_filter_data(y, fk)
-                        self.extensions.load_event('OnFilterAlbumView')
-
-            else:
-                self.filter_class.selected_elements[fk].remove(fv)
-                self.aview.remove_filter_data(fk, fv)
-                self.extensions.load_event('OnFilterAlbumView')
-
-        def update_filter_infos():
-            # Update filters
-            self.update_cleaningbar()
-
-            # Show every filters selected
-            if self.filter_class:
-                for wdg in self.filter_buttons:
-                    wdg.hide()
-                    wdg.destroy()
-
-                lst_genre = self.filter_class.selected_elements['genre']
-                lst_year = self.filter_class.selected_elements['year']
-                lst_artist = self.filter_class.selected_elements['artist']
-
-                try:
-                    y = []
-                    for ry in lst_year[0]:
-                        ryn = str(ry[0:3]) + '0\'s'
-                        if ryn not in y:
-                            y.append(ryn)
-                    lst_year = y
-                except IndexError:
-                    pass
-
-                fe = [lst_genre, lst_year, lst_artist]
-                filters_enabled = []
-                i = 0
-                for kd in fe:
-                    fk = (lambda i:
-                            'genre' if i == 0 else
-                           ('year' if i == 1 else
-                            'artist'))(i)
-
-                    for fr in kd:
-                        # Show buttons
-                        gtkflw = join(self.functions.datadir, 'glade', 'flowbutton.ui')
-                        flowbutton = gtk_builder()
-                        flowbutton.add_from_file(gtkflw)
-
-                        button = flowbutton.get_object('button-element')
-                        img = flowbutton.get_object('image-element')
-                        label = flowbutton.get_object('label-element')
-                        button.set_tooltip_text(_('Remove this filter'))
-
-                        if fk == 'genre':
-                            img.set_from_icon_name('folder-symbolic', 1)
-                        elif fk == 'year':
-                            img.set_from_icon_name('x-office-calendar-symbolic', 1)
-                        else:
-                            img.set_from_icon_name('face-smile-symbolic', 1)
-
-                        label.set_markup('<small>' + str(fr) + '</small>')
-                        self.ftr_flowbox.add(button)
-                        self.ftr_flowbox.set_child_non_homogeneous(button, True)
-                        button.show_all()
-                        button.connect('clicked', remove_filter, fk, str(fr))
-                        self.filter_buttons.append(button)
-
-                    i += 1
-
-        # Draw widgets
-        update_filter_infos()
-        self.extensions.connect('OnFilterAlbumView', update_filter_infos)
-
-        bottomwidget.pack_start(hbox, True, True, 0)
-
-        # Sorting button
-        gtkpla = join(self.functions.datadir, 'glade', 'sortingpopover.ui')
-        sortwin = gtk_builder()
-        sortwin.add_from_file(gtkpla)
-        hbox = sortwin.get_object('box-sorting')
-
-        sortwin.get_object('label1').set_text(_('Order by:'))
-        sortwin.get_object('label1').set_xalign(0)
-
-        items = ListStore(int, str)
-        items.append([0, _('Artist')])
-        items.append([1, _('Album')])
-        items.append([2, _('Year')])
-
-        combobox = sortwin.get_object('combo1')
-        combobox.set_model(items)
-        combobox.set_size_request(100, -1)
-        renderer_text = CellRendererText()
-        renderer_text.props.ellipsize = EllipsizeMode.END
-        combobox.pack_start(renderer_text, True)
-        combobox.set_entry_text_column(1)
-        combobox.add_attribute(renderer_text, 'text', 1)
-
-        def on_combo_changed(widget):
-            item_id = widget.get_model()[widget.get_active_iter()][0]
-
-            albummodel = self.albumview.get_model().get_model()
-
-            if item_id == 0:
-                # Order by artists (by default)
-                albummodel.set_sort_column_id(2, SortType.ASCENDING)
-            elif item_id == 1:
-                # Order by albums
-                albummodel.set_sort_column_id(3, SortType.ASCENDING)
-            else:
-                # Order by years
-                albummodel.set_sort_column_id(7, SortType.ASCENDING)
-
-        combobox.set_active(0)
-        combobox.connect('changed', on_combo_changed)
-
-        bottomwidget.pack_start(hbox, False, False, 0)
-
-        def do_filter(widget):
-            self.albumfilter.refilter()
-            self.update_cleaningbar()
-            self.aview.matched = False
-
-        searchentry.connect('changed', do_filter)
-        self.searchentry = searchentry
-
-    def update_cleaningbar(self):
-        total_item = len(self.aview.albumview.get_model())
-
-        # Update discs number
-        self.ftr_label.set_markup(_('{0} discs').format('<b>' +
-                       str(total_item) + '</b>'))
-
-        # Activate or deactivate the button that deletes all filters
-        if not self.basic_alb:
-            self.basic_alb = total_item
-            self.ftr_button.set_sensitive(False)
-        else:
-            if self.basic_alb == total_item:
-                self.ftr_button.set_sensitive(False)
-            else:
-                self.ftr_button.set_sensitive(True)
+                self.searchentry.set_text('')
 
     def generate_autocompletion(self, artists, albums, songs_tree, ftr):
         self.filter_class = ftr
         self.songs_tree = songs_tree
+        self.pictures = {}
 
         albums_without_cover = []
         artists_without_picture = []
+        items = []
 
         # Launch autocompletion now that the songs tree is generated
-        def append_autocompletion(name, kind):#, serialization_model):
-            fnf = join(self.functions.datadir, 'image', 'logo_head_big.png')
-
+        def append_autocompletion(name, kind):
             if kind == 1:
                 # Artist
-                icon = 'face-smile-symbolic'
+                icon = 'avatar-default-symbolic'
 
                 pic = join(self.userconf.datadir, 'modules', 'explorer',
                            'artists', self.functions.get_hash(name, 'picture'))
-
-                try:
-                    if isfile(pic):
-                        pxbf = Pixbuf.new_from_file_at_scale(pic, 70, 70, True)
-                    else:
-                        pxbf = Pixbuf.new_from_file_at_scale(fnf, 70, 70, True)
-                        artists_without_picture.append(name)
-                except GLIBError:
-                    pxbf = Pixbuf.new_from_file_at_scale(fnf, 70, 70, True)
+                if not isfile(pic):
+                    artists_without_picture.append(name)
 
                 dname = '<b>' + self.functions.view_encode(name, 99) + '</b>'
 
+                nb_albums = len(self.songs_tree[name])
                 infos = ('<b>' + _('Artist') + '</b>\n' +
-                         _('%s albums in collection.' % ('<b>' +
-                         str(len(self.songs_tree[name])) + '</b>')))
+                         ngettext('{0} album in collection',
+                                  '{0} albums in collection',
+                                  nb_albums).format(nb_albums))
 
-                add = 'blm.!ARTIST!'
-                add_a = ''
-                add_b = ''
+                items.append(CompletionItem(name, dname, infos, icon, pic,
+                                            ARTIST))
             elif kind == 2:
                 # Album
                 icon = 'media-optical-symbolic'
@@ -366,10 +421,7 @@ class Search:
 
                 cover = join(self.userconf.datadir, 'modules', 'player',
                              'covers', self.functions.get_hash(name, artist))
-                if isfile(cover):
-                    pxbf = Pixbuf.new_from_file_at_scale(cover, 70, 70, True)
-                else:
-                    pxbf = Pixbuf.new_from_file_at_scale(fnf, 70, 70, True)
+                if not isfile(cover):
                     albums_without_cover.append([artist, name])
 
                 dname = ('<b>' + self.functions.view_encode(name, 99) +
@@ -383,26 +435,19 @@ class Search:
                     length += song[7]
 
                 hlgth = self.functions.human_length(length)
-                infos = (_('%s songs' % ('<b>' + str(songs) + '</b>')) + '\n' +
-                         _('Total playing time: %s.' % ('<i>' + hlgth + '</i>')
-                        ))
+                infos = (ngettext('{0} song', '{0} songs', songs).format(
+                             songs) + '\n' + hlgth)
 
-                self.cur_pxbf = pxbf
-
-                add = artist
-                add_a = ''
-                add_b = ''
+                self.cur_cover = cover
+                items.append(CompletionItem(name, dname, infos, icon, cover,
+                                            artist))
             elif kind == 3:
                 # Song
-                icon = 'media-record-symbolic'
+                icon = 'audio-x-generic-symbolic'
 
                 artist = name[1]
                 album = name[2]
-
-                add = name[8]
-                add_a = artist
-                add_b = album
-
+                filename = name[8]
                 name = name[0]
 
                 dname = ('<b>' + self.functions.view_encode(name, 99) +
@@ -412,42 +457,44 @@ class Search:
 
                 infos = '<b>' + _('Song') + '</b>'
 
-                pxbf = self.cur_pxbf
-
-            self.completion_model.append([pxbf, dname, infos, icon, name, add,
-                                          add_a, add_b])
-
-        self.completion_model.clear()
+                items.append(CompletionItem(name, dname, infos, icon,
+                                            self.cur_cover, filename, artist,
+                                            album))
 
         for a in artists:
-            append_autocompletion(a, 1)#, serialization_model)
+            append_autocompletion(a, 1)
 
         for a in albums:
-            append_autocompletion(a, 2)#, serialization_model)
+            append_autocompletion(a, 2)
 
             for sng in self.songs_tree[a[0]][a[1]]:
-                append_autocompletion(sng, 3)#, serialization_model)
+                append_autocompletion(sng, 3)
+
+        self.completion_model.splice(0, self.completion_model.get_n_items(),
+                                     items)
 
         # Retrieve album covers
         lastfm = LastFm()
         thread = Thread(group=None, target=lastfm.get_albums_pictures,
                         name='coverart',
-                        kwargs={'albums': albums_without_cover})
+                        kwargs={'albums': albums_without_cover}, daemon=True)
         thread.start()
 
         # Retrieve artist pictures
         thread = Thread(group=None, target=lastfm.get_artists_pictures,
                         name='coverart',
-                        kwargs={'artists': artists_without_picture})
+                        kwargs={'artists': artists_without_picture},
+                        daemon=True)
         thread.start()
 
+    # Artist page
+
     def show_artist_page(self, artist_name):
-        bdisplay = self.widgets[1].get_object('box_display')
+        stack = self.window.main_stack
 
         # Check if there's already a page opened
         if self.albumview_current is not None:
-            self.albumview_current.hide()
-            self.albumview_current.destroy()
+            stack.remove(self.albumview_current)
             self.albumview_current = None
 
         # Check if everything is ok
@@ -469,92 +516,77 @@ class Search:
 
             albums[albobj.year].append(albobj)
 
-            if albobj.genre not in art_genre:
+            if albobj.genre and albobj.genre not in art_genre:
                 art_genre.append(albobj.genre)
-            if albobj.year not in art_years:
+            if albobj.year and albobj.year not in art_years:
                 art_years.append(albobj.year)
 
-        # Hide current display
-        self.albumview_window.hide()
-
         # Show artist view
-        glade_artist = join(self.functions.datadir, 'glade', 'artistview.ui')
-        box = gtk_builder()
-        box.add_from_file(glade_artist)
-        mainbox = box.get_object('artistbox')
-        mainbox.set_hexpand(True)
+        mainbox = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=24,
+                          margin_top=24, margin_bottom=24, margin_start=24,
+                          margin_end=24)
+        page = Gtk.ScrolledWindow(child=mainbox,
+                                  hscrollbar_policy=Gtk.PolicyType.NEVER)
+        self.albumview_current = page
 
-        revealer = Revealer()
-        revealer.set_transition_type(RevealerTransitionType.CROSSFADE)
-        revealer.set_transition_duration(1000)
-        revealer.add(mainbox)
-        bdisplay.add(revealer)
-        self.albumview_current = mainbox
+        # Header: picture, name, genres and decades
+        header = Gtk.Box(spacing=18)
+        mainbox.append(header)
 
-        album_tree = self.aview.albums_tree
+        pic = join(self.userconf.datadir, 'modules', 'explorer',
+                   'artists', self.functions.get_hash(artist_name, 'picture'))
+        picture = Gtk.Picture(paintable=self.get_picture(pic, 130),
+                              width_request=130, height_request=130,
+                              content_fit=Gtk.ContentFit.CONTAIN)
+        picture.add_css_class('album-cover')
+        header.append(picture)
 
-        box.get_object('lbl_artist').set_markup('<span size="xx-large"><b>' +
-                                                artist_name + '</b></span>')
+        infos = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6,
+                        valign=Gtk.Align.CENTER, hexpand=True)
+        header.append(infos)
 
-        box.get_object('frame_popular_lbl').set_markup('<span size="x-large"><b>' +
-                                                       _('Popular songs') +
-                                                       '</b></span>')
-        box.get_object('frame_similar_lbl').set_markup('<span size="x-large"><b>' +
-                                                       _('Similar artists') +
-                                                       '</b></span>')
+        lbl_artist = Gtk.Label(label=artist_name, xalign=0, wrap=True)
+        lbl_artist.add_css_class('title-1')
+        infos.append(lbl_artist)
 
-        txt = ''
-        for gnr in art_genre:
-            txt += '<span size="large"><b>' + gnr + '</b></span>, '
-        box.get_object('lbl_genre').set_markup(txt[:-2])
+        lbl_genre = Gtk.Label(label=', '.join(art_genre), xalign=0,
+                              wrap=True)
+        lbl_genre.add_css_class('title-4')
+        infos.append(lbl_genre)
 
         dcds = []
-        txt = ''
         art_years.sort()
         for yr in art_years:
             decade = str(yr[:3]) + '0\'s'
             if decade not in dcds:
                 dcds.append(decade)
-        for yd in dcds:
-            txt += yd + ', '
-        box.get_object('lbl_year').set_markup(txt[:-2])
-
-        fnf = join(self.functions.datadir, 'image', 'logo_head_big.png')
-        pxbf_nopicture = Pixbuf.new_from_file_at_scale(fnf, 130, 130, True)
-        pic = join(self.userconf.datadir, 'modules', 'explorer',
-                   'artists', self.functions.get_hash(artist_name, 'picture'))
-        try:
-            if isfile(pic):
-                pxbf = Pixbuf.new_from_file_at_scale(pic, 200, 130, True)
-            else:
-                pxbf = pxbf_nopicture
-        except GLIBError:
-            pxbf = pxbf_nopicture
-
-        box.get_object('btn_artist_img').set_from_pixbuf(pxbf)
-
-        # Closing the widget
-        def on_close(wdg, parent_wdg):
-            parent_wdg.hide()
-            parent_wdg.destroy()
-            self.albumview_current = None
-
-            self.widgets[1].get_object('searchentry').set_text('')
-            self.albumview_window.show()
-            self.update_cleaningbar()
-
-        btn_close = box.get_object('btn_close')
-        btn_close.set_tooltip_text(_('Exit and go back to albums view'))
-        btn_close.connect('clicked', on_close, mainbox)
+        lbl_year = Gtk.Label(label=', '.join(dcds), xalign=0)
+        lbl_year.add_css_class('dim-label')
+        infos.append(lbl_year)
 
         # Play every albums
         def on_play_albums(wdg, albums):
-            for item in albums:
-                self.aview.queue(albums[item][0])
+            for item in sorted(albums):
+                for album in albums[item]:
+                    self.aview.queue(album)
 
-        btn_play = box.get_object('btn_play')
-        box.get_object('playlbl').set_text(_('Add all albums to playlist'))
+        btn_play = Gtk.Button(label=_('Add all albums to playlist'),
+                              halign=Gtk.Align.START, margin_top=6)
+        btn_play.add_css_class('pill')
+        btn_play.add_css_class('suggested-action')
         btn_play.connect('clicked', on_play_albums, albums)
+        infos.append(btn_play)
+
+        # Closing the widget
+        def on_close(*args):
+            self.close_artist_page()
+
+        btn_close = Gtk.Button.new_from_icon_name('window-close-symbolic')
+        btn_close.set_valign(Gtk.Align.START)
+        btn_close.add_css_class('circular')
+        btn_close.set_tooltip_text(_('Exit and go back to albums view'))
+        btn_close.connect('clicked', on_close)
+        header.append(btn_close)
 
         # Populate popular songs
         sql = SQLite()
@@ -564,188 +596,177 @@ class Search:
         songs = cur_nb.fetchall()
         sql.close()
 
-        # Functions to play or add to the playlist
-        def play(wdg, sng):
-            self.aview.play(sng)
+        if len(songs) > 0:
+            mainbox.append(self.section_title(_('Popular songs')))
 
-        def queue(wdg, sng):
-            self.aview.queue(sng)
+            parentw = Gtk.Grid(column_spacing=12, column_homogeneous=True)
+            mainbox.append(parentw)
 
-        if len(songs) == 0:
-            box.get_object('frame_popular').destroy()
-        else:
-            i = 0
-            a = -1
-            previous_column = 0
-
-            parentw = box.get_object('frame_popular_box')
-            parentw.set_column_spacing(5)
-
-            for sng in songs:
-                i += 1
-                a += 1
+            half = (len(songs) + 1) // 2
+            for i, sng in enumerate(songs):
                 song = Song(filename=sng[0])
+                if not hasattr(song, 'title'):
+                    continue
 
-                song_wdg = Box(spacing=0)
-                song_btr = Button()
-                song_btr.connect('clicked', play, song)
-                song_btr.set_relief(ReliefStyle.NONE)
-                song_btr_content = Box(spacing=0)
-                song_btr.add(song_btr_content)
-
-                song_ti = Label()
-                song_ti.set_markup('<b>' + self.functions.view_encode(song.title, 22)
-                                   + '</b>')
-                song_ti.set_alignment(0.0, 0.5)
-                song_ti.set_size_request(190, -1)
-                song_btr_content.pack_start(song_ti, False, False, 0)
-
-                length = self.functions.human_length(song.length)
-                song_le = Label()
-                song_le.set_markup('<span foreground="grey">' + length
-                                   + '</span>')
-                song_le.set_width_chars(5)
-                song_btr_content.pack_start(song_le, False, True, 0)
-
-                song_wdg.pack_start(song_btr, False, False, 0)
-
-                song_add = Button.new_from_icon_name('list-add-symbolic', 0)
-                song_add.set_property('relief', 2)
-                song_add.set_size_request(14, 14)
-                song_add.connect('clicked', queue, song)
-                song_wdg.pack_start(song_add, False, False, 0)
-
-                if i <= len(songs)/2:
-                    column = 0
-                    previous_column = 0
-                    row = a
-                else:
-                    if previous_column == 0:
-                        a = 0
-                    column = 1
-                    previous_column = 1
-                    row = a
-
-                parentw.attach(song_wdg, column, row, 1, 1)
+                column, row = (0, i) if i < half else (1, i - half)
+                parentw.attach(self.create_song_row(song), column, row, 1, 1)
 
         # Populate albums
-        parentw = box.get_object('frame_albums_box')
-        albumbox = FlowBox()
-        albumbox.set_homogeneous(True)
-        parentw.add(albumbox)
+        issues_nb = sum(len(albums[year]) for year in albums)
+        mainbox.append(self.section_title(
+            ngettext('{0} album', '{0} albums', issues_nb).format(issues_nb)))
 
-        fnf = join(self.functions.datadir, 'image', 'logo_head_big.png')
-        pxbf_nopicture = Pixbuf.new_from_file_at_scale(fnf, 150, 150, True)
+        albumbox = Gtk.FlowBox(homogeneous=True,
+                               selection_mode=Gtk.SelectionMode.NONE,
+                               max_children_per_line=10)
+        mainbox.append(albumbox)
 
-        issues_nb = 0
         for alb in sorted(albums.keys()):
-            years_issues = albums[alb]
-            for album in years_issues:
-                issues_nb += 1
-
+            for album in albums[alb]:
                 pic = join(self.userconf.datadir, 'modules', 'player',
                            'covers', self.functions.get_hash(album.name,
                                                              artist_name))
-                try:
-                    if isfile(pic):
-                        pxbf = Pixbuf.new_from_file_at_scale(pic, 150, 150, True)
-                    else:
-                        pxbf = pxbf_nopicture
-                except GLIBError:
-                    pxbf = pxbf_nopicture
 
                 # Album button
-                bbox = Box.new(Orientation.VERTICAL, 10)
-                img = Image().new_from_pixbuf(pxbf)
-                bbox.add(img)
+                bbox = Gtk.Box(orientation=Gtk.Orientation.VERTICAL,
+                               spacing=6)
+                img = Gtk.Picture(paintable=self.get_picture(pic, 150),
+                                  width_request=150, height_request=150,
+                                  content_fit=Gtk.ContentFit.CONTAIN)
+                img.add_css_class('album-cover')
+                bbox.append(img)
 
-                lbl1 = Label()
-                lbl1.set_markup('<b>' + self.functions.view_encode(album.name,
-                                                                   25) + '</b>')
-                bbox.add(lbl1)
+                lbl1 = Gtk.Label(label=album.name, max_width_chars=18,
+                                 ellipsize=Pango.EllipsizeMode.END)
+                lbl1.add_css_class('heading')
+                bbox.append(lbl1)
 
                 if album.year != '':
-                    lbl2 = Label()
-                    lbl2.set_markup('<span foreground="grey"><i>' + album.year +
-                                    '</i></span>')
-                    bbox.add(lbl2)
+                    lbl2 = Gtk.Label(label=album.year)
+                    lbl2.add_css_class('dim-label')
+                    bbox.append(lbl2)
 
-                btn = Button.new()
-                btn.set_relief(ReliefStyle.NONE)
-                btn.add(bbox)
-                albumbox.add(btn)
+                btn = Gtk.Button(child=bbox)
+                btn.add_css_class('flat')
+                btn.set_tooltip_text(album.name)
+                btn.connect('clicked', lambda wdg, alb=album:
+                            self.aview.show_album(alb, wdg))
+                albumbox.append(btn)
 
-                def on_click(wdg, alb):
-                    self.aview.on_selection_changed(self.aview.albumview, alb, wdg)
-                btn.connect('clicked', on_click, album)
+        # Populate similar artists, from Last.fm
+        similar_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL,
+                              spacing=12)
+        mainbox.append(similar_box)
 
-        box.get_object('frame_albums_lbl').set_markup('<span size="x-large"><b>' +
-                                                       _('{0} Albums').format(
-                                                       str(issues_nb)
-                                                       ) +
-                                                       '</b></span>')
+        def show_similar_artists(similar_artists):
+            if len(similar_artists) == 0 or page.get_parent() is None:
+                return False
 
-        # Populate similar artists
-        similar_artists = []
+            similar_box.append(self.section_title(_('Similar artists')))
 
-        api = LastFm()
-        apiresult = api.get_similar_artists(artist_name)
-        for item in apiresult:
-            if item in self.songs_tree:
-                similar_artists.append(item)
-
-        if len(similar_artists) == 0:
-            box.get_object('frame_similar').destroy()
-        else:
-            parentw = box.get_object('frame_similar_box')
-            artistsbox = FlowBox()
-            artistsbox.set_homogeneous(True)
-            parentw.add(artistsbox)
-
-            fnf = join(self.functions.datadir, 'image', 'logo_head_big.png')
-            pxbf_nopicture = Pixbuf.new_from_file_at_scale(fnf, 100, 50, True)
+            artistsbox = Gtk.FlowBox(homogeneous=True,
+                                     selection_mode=Gtk.SelectionMode.NONE,
+                                     max_children_per_line=10)
+            similar_box.append(artistsbox)
 
             for similar in similar_artists:
                 pic = join(self.userconf.datadir, 'modules', 'explorer',
                            'artists', self.functions.get_hash(similar,
                                                                'picture'))
-                try:
-                    if isfile(pic):
-                        pxbf = Pixbuf.new_from_file_at_scale(pic, 100, 50, True)
-                    else:
-                        pxbf = pxbf_nopicture
-                except GLIBError:
-                    pxbf = pxbf_nopicture
 
                 albums_count = len(self.songs_tree[similar])
 
                 # Artist button
-                bbox = Box.new(Orientation.VERTICAL, 10)
-                img = Image().new_from_pixbuf(pxbf)
-                bbox.add(img)
+                bbox = Gtk.Box(orientation=Gtk.Orientation.VERTICAL,
+                               spacing=6)
+                img = Gtk.Picture(paintable=self.get_picture(pic, 100),
+                                  width_request=100, height_request=100,
+                                  content_fit=Gtk.ContentFit.CONTAIN)
+                img.add_css_class('album-cover')
+                bbox.append(img)
 
-                lbl1 = Label()
-                lbl1.set_markup('<b>' + self.functions.view_encode(similar, 15) + '</b>')
-                bbox.add(lbl1)
+                lbl1 = Gtk.Label(label=similar, max_width_chars=15,
+                                 ellipsize=Pango.EllipsizeMode.END)
+                lbl1.add_css_class('heading')
+                bbox.append(lbl1)
 
-                if album.year != '':
-                    lbl2 = Label()
-                    lbl2.set_markup('<span foreground="grey"><i>' +
-                                    _('{0} albums').format(str(albums_count)) +
-                                    '</i></span>')
-                    bbox.add(lbl2)
+                lbl2 = Gtk.Label(label=ngettext('{0} album', '{0} albums',
+                                                albums_count).format(
+                                                    albums_count))
+                lbl2.add_css_class('dim-label')
+                bbox.append(lbl2)
 
-                btn = Button.new()
-                btn.set_relief(ReliefStyle.NONE)
-                btn.add(bbox)
-                artistsbox.add(btn)
+                btn = Gtk.Button(child=bbox)
+                btn.add_css_class('flat')
+                btn.connect('clicked', lambda wdg, artist=similar:
+                            self.show_artist_page(artist))
+                artistsbox.append(btn)
 
-                def on_similar_click(wdg, similar_artist):
-                    on_close(btn_close, mainbox)
-                    self.show_artist_page(similar_artist)
+            return False
 
-                btn.connect('clicked', on_similar_click, similar)
+        def get_similar_artists():
+            similar_artists = []
+
+            api = LastFm()
+            apiresult = api.get_similar_artists(artist_name)
+            for item in apiresult:
+                if item in self.songs_tree:
+                    similar_artists.append(item)
+
+            GLib.idle_add(show_similar_artists, similar_artists)
+
+        Thread(group=None, target=get_similar_artists, name='similar',
+               daemon=True).start()
 
         # Display everything
-        revealer.show_all()
-        revealer.set_reveal_child(True)
+        stack.add_named(page, 'artist')
+        stack.set_visible_child(page)
+
+    def close_artist_page(self):
+        stack = self.window.main_stack
+        stack.set_visible_child_name('albums')
+
+        if self.albumview_current is not None:
+            page = self.albumview_current
+            self.albumview_current = None
+            # Remove the page once the transition is over
+            GLib.timeout_add(stack.get_transition_duration() + 50,
+                             lambda: stack.remove(page) or False)
+
+        self.searchentry.set_text('')
+        self.update_cleaningbar()
+
+    def section_title(self, text):
+        label = Gtk.Label(label=text, xalign=0)
+        label.add_css_class('title-3')
+        return label
+
+    def create_song_row(self, song):
+        song_wdg = Gtk.Box(spacing=0)
+
+        song_btr = Gtk.Button(hexpand=True)
+        song_btr.add_css_class('flat')
+        song_btr.connect('clicked', lambda wdg: self.aview.play(song))
+        song_btr_content = Gtk.Box(spacing=6)
+        song_btr.set_child(song_btr_content)
+
+        song_ti = Gtk.Label(label=song.title, xalign=0, hexpand=True,
+                            ellipsize=Pango.EllipsizeMode.END)
+        song_btr_content.append(song_ti)
+
+        song_le = Gtk.Label(label=self.functions.human_length(song.length))
+        song_le.add_css_class('dim-label')
+        song_le.add_css_class('numeric')
+        song_btr_content.append(song_le)
+
+        song_wdg.append(song_btr)
+
+        song_add = Gtk.Button.new_from_icon_name('list-add-symbolic')
+        song_add.add_css_class('flat')
+        song_add.set_valign(Gtk.Align.CENTER)
+        song_add.set_tooltip_text(_('Add to playlist'))
+        song_add.connect('clicked', lambda wdg: self.aview.queue(song))
+        song_wdg.append(song_add)
+
+        return song_wdg
+

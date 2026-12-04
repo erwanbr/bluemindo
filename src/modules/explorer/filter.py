@@ -1,7 +1,5 @@
-# -*- coding: utf-8 -*-
-
 # Bluemindo: Ergonomic and modern music player designed for audiophiles.
-# Copyright (C) 2007-2020  Erwan Briand
+# Copyright (C) 2007-2026  Erwan Briand
 
 # This program is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
@@ -16,294 +14,259 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 from gettext import gettext as _
-from gi.repository.Gtk import (ToggleButton, Notebook, VButtonBox, Image,
-                               IconSize, ScrolledWindow, VBox, Label, HBox,
-                               STYLE_CLASS_SUGGESTED_ACTION, ButtonBoxStyle,
-                               Box, Orientation, ReliefStyle, Toolbar, ToolItem,
-                               Button, Builder as gtk_builder, Popover,
-                               STYLE_CLASS_SUGGESTED_ACTION, ListStore,
-                               CellRendererText, TreeViewColumn, SelectionMode,
-                               CellRendererPixbuf)
-from gi.repository.Gio import ThemedIcon
-from gi.repository.Pango import EllipsizeMode
-from gi.repository.GdkPixbuf import Pixbuf
-from gi.repository.GLib import Error as GLIBError
 from os.path import join, isfile
 from typing import List
 
-from common.functions import Functions
-from common.config import ConfigLoader
+from gi.repository import Gio, GObject, Gtk, Pango
 
-from models.album import Album
+from bluemindo.common.functions import Functions, default_cover, load_texture
+from bluemindo.common.config import ConfigLoader
+
+from bluemindo.models.album import Album
+
+FILTER_KINDS = ('genre', 'year', 'artist')
+
+
+class FilterItem(GObject.Object):
+    """A genre, a decade or an artist that can filter albums."""
+
+    __gtype_name__ = 'BluemindoFilterItem'
+
+    def __init__(self, picture, name, count, value):
+        super().__init__()
+        self.picture = picture
+        self.name = name
+        self.count = count
+        self.value = value
+
 
 class Filter:
-    def __init__(self, widgets, aview, extensions):
-        self.widgets = widgets
+    def __init__(self, window, aview, extensions):
+        self.window = window
         self.aview = aview
         self.extensions = extensions
 
         self.functions = Functions()
         self.userconf = ConfigLoader()
 
-        self.max_album_session = None
-
         self.list_artist = []
         self.list_year = []
         self.list_genre = []
         self.pause_update = False
 
-        self.opened_popup = {'genre': None,
-                             'year': None,
-                             'artist': None}
-
         self.selected_elements = {'genre': [],
                                   'year': [],
                                   'artist': []}
 
-        def show_popup_wdw(widget, filterkind):
-            if self.opened_popup[filterkind] is not None:
-                return
-
-            popup = Popover.new(widget)
-            self.opened_popup[filterkind] = popup
-
-            if filterkind == 'artist':
-                popup.set_size_request(350, 500)
-            else:
-                popup.set_size_request(250, 500)
-
-            gtkpla = join(self.functions.datadir, 'glade', 'popupfilter.ui')
-            wdwobj = gtk_builder()
-            wdwobj.add_from_file(gtkpla)
-            box_wdw = wdwobj.get_object('box_wdw')
-
-            def on_tree_selection_changed(tree_selection, filterkind):
-                if self.pause_update:
-                    return
-
-                rows = []
-                tree_model, selected_rows = tree_selection.get_selected_rows()
-
-                if len(selected_rows) > 0:
-                    for row in selected_rows:
-                        element = tree_model[row][3]
-
-                        if filterkind == 'year':
-                            years = []
-                            period = element[:3]
-                            i = 0
-                            while i < 10:
-                                years.append(str(period) + str(i))
-                                i += 1
-
-                            if len(rows) > 0:
-                                for year in years:
-                                    rows[0].append(year)
-                            else:
-                                rows.append(years)
-                        else:
-                            rows.append(element)
-
-                for item in self.selected_elements[filterkind]:
-                    if item not in rows:
-                        # Remove this filter from the view
-                        self.selected_elements[filterkind].remove(item)
-                        self.aview.remove_filter_data(filterkind, item)
-                        self.extensions.load_event('OnFilterAlbumView')
-                    else:
-                        # Item is already in the filter, ignore it
-                        rows.remove(item)
-
-                if len(selected_rows) > 0:
-                    for row in rows:
-                        # Add the filter to the view
-                        if row not in self.selected_elements[filterkind]:
-                            self.selected_elements[filterkind].append(row)
-                            self.aview.add_filter_data(row, filterkind)
-                            self.extensions.load_event('OnFilterAlbumView')
-
-            def erase_all_filter(widget, tree_selection, filterkind, popup):
-                tree_selection.unselect_all()
-
-                for itemtodelete in self.aview.filter_data[filterkind]:
-                    if isinstance(itemtodelete, List):
-                        for item in itemtodelete:
-                            self.selected_elements[filterkind].remove(item)
-                            self.aview.remove_filter_data(filterkind, item)
-                    else:
-                        self.selected_elements[filterkind].remove(itemtodelete)
-                        self.aview.remove_filter_data(filterkind, itemtodelete)
-
-                    self.extensions.load_event('OnFilterAlbumView')
-                    self.last_years_list = []
-
-                popup.popdown()
-
-            # Draw popup widgets
-            tree_model = ListStore(Pixbuf, str, int, str)
-            tree_store = wdwobj.get_object('treeview')
-            tree_store.set_model(tree_model)
-            tree_store.set_headers_visible(False)
-            tree_selection = tree_store.get_selection()
-            tree_selection.set_mode(SelectionMode.MULTIPLE)
-            tree_selection.connect('changed',
-                                    on_tree_selection_changed,
-                                    filterkind)
-            markupcell1 = CellRendererText()
-            markupcell = CellRendererText()
-            pixbufcell = CellRendererPixbuf()
-
-            column = TreeViewColumn()
-            pixbufcell.set_padding(0, 5)
-            column.pack_start(pixbufcell, True)
-            column.add_attribute(pixbufcell, 'pixbuf', 0)
-            tree_store.append_column(column)
-
-            if filterkind != 'artist':
-                column.set_visible(False)
-
-            column = TreeViewColumn()
-            markupcell1.set_padding(0, 5)
-            column.pack_start(markupcell1, True)
-            column.add_attribute(markupcell1, 'markup', 1)
-
-            column.set_expand(True)
-            tree_store.append_column(column)
-
-            column = TreeViewColumn()
-            markupcell.set_alignment(0.5, 0.5)
-            markupcell.set_padding(0, 5)
-            column.pack_start(markupcell, False)
-            column.add_attribute(markupcell, 'markup', 2)
-            column.set_expand(False)
-            tree_store.append_column(column)
-
-            self.pause_update = True
-            tree_selection = tree_store.get_selection()
-            for element in (lambda filterkind:
-                                self.list_genre if filterkind == 'genre' else
-                               (self.list_year if filterkind == 'year' else
-                                self.list_artist))(filterkind):
-                eiter = tree_model.append([element[0],
-                                           '<b>' + element[1] + '</b>',
-                                           element[2], element[3]])
-
-                filt_elem = self.selected_elements[filterkind]
-
-                if filterkind == 'year' and len(filt_elem) > 0:
-                    y = []
-                    for ry in self.selected_elements[filterkind][0]:
-                        ryn = str(ry[0:3]) + '0\'s'
-                        if ryn not in y:
-                            y.append(ryn)
-                    filt_elem = y
-
-                if element[3] in filt_elem:
-                    tree_selection.select_iter(eiter)
-            self.pause_update = False
-
-            def search_tooltip(smodel, scolumn, skey, siter):
-                content = smodel.get_value(siter, scolumn)
-                if skey.lower() in content.lower():
-                    return False
-                else:
-                    return True
-
-            tree_store.set_search_column(3)
-            tree_store.set_search_equal_func(search_tooltip)
-
-            btn_erase = wdwobj.get_object('btn_erase')
-            btn_erase.connect('clicked', erase_all_filter,
-                              tree_selection, filterkind, popup)
-
-            def on_popup_close(popover, filterkind):
-                self.opened_popup[filterkind] = None
-
-                # Change togglebutton appearnce (to make filters visible)
-                btn = (lambda filterkind:
-                            self.btn_genre if filterkind == 'genre' else
-                           (self.btn_year if filterkind == 'year' else
-                            self.btn_artist))(filterkind)
-
-                btn.handler_block(self.btn_handlers[filterkind])
-                if len(self.selected_elements[filterkind]) == 0:
-                    btn.set_active(False)
-                else:
-                    btn.set_active(True)
-                btn.handler_unblock(self.btn_handlers[filterkind])
-
-            popup.connect('closed', on_popup_close, filterkind)
-            popup.add(box_wdw)
-            popup.show_all()
-
         # Draw filter buttons
-        self.btn_handlers = {'genre': None, 'year': None, 'artist': None}
+        self.buttons = {}
+        self.models = {}
+        self.selections = {}
+        labels = {'genre': _('Genre'), 'year': _('Year'),
+                  'artist': _('Artist')}
 
-        sortwidget = self.widgets[1].get_object('sorting')
-        gtkpla = join(self.functions.datadir, 'glade', 'filterbuttons.ui')
-        sortwin = gtk_builder()
-        sortwin.add_from_file(gtkpla)
-        hbox = sortwin.get_object('box-filter')
+        for filterkind in FILTER_KINDS:
+            button = Gtk.MenuButton(label=labels[filterkind],
+                                    always_show_arrow=True)
+            button.set_popover(self.create_popover(filterkind))
+            self.window.filter_box.append(button)
+            self.buttons[filterkind] = button
 
-        self.btn_genre = sortwin.get_object('filter_genre')
-        lbl_genre = sortwin.get_object('lblg')
-        lbl_genre.set_text(_('Genre'))
-        self.btn_handlers['genre'] = self.btn_genre.connect('toggled',
-                                                            show_popup_wdw,
-                                                            'genre')
-
-        self.btn_year = sortwin.get_object('filter_year')
-        lbl_year = sortwin.get_object('lbly')
-        lbl_year.set_text(_('Year'))
-        self.btn_handlers['year'] = self.btn_year.connect('clicked',
-                                                          show_popup_wdw,
-                                                          'year')
-
-        self.btn_artist = sortwin.get_object('filter_artists')
-        lbl_artist = sortwin.get_object('lbla')
-        lbl_artist.set_text(_('Artist'))
-        self.btn_handlers['artist'] = self.btn_artist.connect('clicked',
-                                                              show_popup_wdw,
-                                                              'artist')
-
-        sortwidget.add(hbox)
         self.extensions.connect('OnFilterAlbumView', self.filter_infos)
 
+    def create_popover(self, filterkind):
+        """Create the popover listing the elements of a filter."""
+        model = Gio.ListStore(item_type=FilterItem)
+        self.models[filterkind] = model
+
+        search = Gtk.SearchEntry(placeholder_text=_('Search'))
+
+        def search_match(item):
+            return search.get_text().lower() in item.name.lower()
+
+        search_filter = Gtk.CustomFilter.new(search_match)
+        search.connect('search-changed', lambda entry: search_filter.changed(
+            Gtk.FilterChange.DIFFERENT))
+
+        filtered = Gtk.FilterListModel(model=model, filter=search_filter)
+        selection = Gtk.MultiSelection(model=filtered)
+        selection.connect('selection-changed', self.on_selection_changed,
+                          filterkind)
+        self.selections[filterkind] = selection
+
+        factory = Gtk.SignalListItemFactory()
+        factory.connect('setup', self.on_setup_row, filterkind)
+        factory.connect('bind', self.on_bind_row)
+
+        listview = Gtk.ListView(model=selection, factory=factory)
+        listview.add_css_class('navigation-sidebar')
+
+        btn_erase = Gtk.Button(label=_('Clear'))
+        btn_erase.connect('clicked', self.erase_all_filter, filterkind)
+
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        box.append(search)
+        box.append(Gtk.ScrolledWindow(
+            child=listview, vexpand=True,
+            hscrollbar_policy=Gtk.PolicyType.NEVER,
+            min_content_height=420,
+            min_content_width=320 if filterkind == 'artist' else 220))
+        box.append(btn_erase)
+
+        popover = Gtk.Popover(child=box)
+        popover.connect('show', lambda popover: search.grab_focus())
+        return popover
+
+    def on_setup_row(self, factory, list_item, filterkind):
+        box = Gtk.Box(spacing=12)
+        if filterkind == 'artist':
+            picture = Gtk.Image(pixel_size=40)
+            picture.add_css_class('album-cover')
+            box.append(picture)
+
+        label = Gtk.Label(xalign=0, hexpand=True,
+                          ellipsize=Pango.EllipsizeMode.END)
+        label.add_css_class('heading')
+        box.append(label)
+
+        count = Gtk.Label()
+        count.add_css_class('dim-label')
+        count.add_css_class('numeric')
+        box.append(count)
+
+        list_item.set_child(box)
+
+    def on_bind_row(self, factory, list_item):
+        item = list_item.get_item()
+        widgets = list(list_item.get_child())
+        if len(widgets) == 3:
+            widgets[0].set_from_paintable(item.picture)
+        widgets[-2].set_text(item.name)
+        widgets[-1].set_text(str(item.count))
+
+    def on_selection_changed(self, selection, position, n_items, filterkind):
+        if self.pause_update:
+            return
+
+        # Get the selected elements, including the ones hidden by the search
+        visible = selection.get_model()
+        visible_values = [visible.get_item(i).value
+                          for i in range(visible.get_n_items())]
+        selected_values = [value for value in self.selected_values(filterkind)
+                           if value not in visible_values]
+        for i in range(visible.get_n_items()):
+            if selection.is_selected(i):
+                selected_values.append(visible.get_item(i).value)
+
+        rows = []
+        for element in selected_values:
+            if filterkind == 'year':
+                years = []
+                period = element[:3]
+                i = 0
+                while i < 10:
+                    years.append(str(period) + str(i))
+                    i += 1
+
+                if len(rows) > 0:
+                    for year in years:
+                        rows[0].append(year)
+                else:
+                    rows.append(years)
+            else:
+                rows.append(element)
+
+        for item in list(self.selected_elements[filterkind]):
+            if item not in rows:
+                # Remove this filter from the view
+                self.selected_elements[filterkind].remove(item)
+                self.aview.remove_filter_data(filterkind, item)
+                self.extensions.load_event('OnFilterAlbumView')
+            else:
+                # Item is already in the filter, ignore it
+                rows.remove(item)
+
+        for row in rows:
+            # Add the filter to the view
+            if row not in self.selected_elements[filterkind]:
+                self.selected_elements[filterkind].append(row)
+                self.aview.add_filter_data(row, filterkind)
+                self.extensions.load_event('OnFilterAlbumView')
+
+    def erase_all_filter(self, widget, filterkind):
+        self.pause_update = True
+        self.selections[filterkind].unselect_all()
+        self.pause_update = False
+
+        for itemtodelete in list(self.aview.filter_data[filterkind]):
+            if isinstance(itemtodelete, List):
+                for item in itemtodelete:
+                    self.selected_elements[filterkind].remove(item)
+                    self.aview.remove_filter_data(filterkind, item)
+            elif filterkind == 'year':
+                self.selected_elements[filterkind] = []
+                self.aview.remove_filter_data(filterkind)
+            else:
+                self.selected_elements[filterkind].remove(itemtodelete)
+                self.aview.remove_filter_data(filterkind, itemtodelete)
+
+        self.extensions.load_event('OnFilterAlbumView')
+        self.buttons[filterkind].popdown()
+
+    def selected_values(self, filterkind):
+        """Return the values selected in a filter list."""
+        filt_elem = self.selected_elements[filterkind]
+
+        if filterkind == 'year' and len(filt_elem) > 0:
+            y = []
+            for ry in self.selected_elements[filterkind][0]:
+                ryn = str(ry[0:3]) + '0\'s'
+                if ryn not in y:
+                    y.append(ryn)
+            filt_elem = y
+
+        return filt_elem
+
     def filter_infos(self):
-        # Update button sensitivity when filter management is made
-        for fk in ['genre', 'year', 'artist']:
-            btn = (lambda filterkind:
-                        self.btn_genre if filterkind == 'genre' else
-                       (self.btn_year if filterkind == 'year' else
-                        self.btn_artist))(fk)
+        # Update buttons and lists when filter management is made
+        self.pause_update = True
+
+        for fk in FILTER_KINDS:
+            btn = self.buttons[fk]
+            selected = self.selected_values(fk)
 
             if fk == 'year':
-                if (len(self.selected_elements[fk]) > 0 and
-                    len(self.selected_elements[fk][0]) > 0):
-                    btn.handler_block(self.btn_handlers[fk])
-                    btn.set_active(True)
-                    btn.handler_unblock(self.btn_handlers[fk])
-                else:
-                    btn.handler_block(self.btn_handlers[fk])
-                    btn.set_active(False)
-                    btn.handler_unblock(self.btn_handlers[fk])
-                continue
-
-            btn.handler_block(self.btn_handlers[fk])
-            if len(self.selected_elements[fk]) > 0:
-                btn.set_active(True)
+                active = (len(self.selected_elements[fk]) > 0 and
+                          len(self.selected_elements[fk][0]) > 0)
             else:
-                btn.set_active(False)
-            btn.handler_unblock(self.btn_handlers[fk])
+                active = len(self.selected_elements[fk]) > 0
+
+            if active:
+                btn.add_css_class('accent')
+            else:
+                btn.remove_css_class('accent')
+
+            # Synchronize the selection of the list
+            selection = self.selections[fk]
+            visible = selection.get_model()
+            for i in range(visible.get_n_items()):
+                should_select = visible.get_item(i).value in selected
+                if should_select != selection.is_selected(i):
+                    if should_select:
+                        selection.select_item(i, False)
+                    else:
+                        selection.unselect_item(i)
+
+        self.pause_update = False
 
     def launch(self, albums_tree, songs_tree, aview):
         self.albums_tree = albums_tree
         self.songs_tree = songs_tree
         self.aview = aview
 
-        self.widgets_periods = []
-        self.widgets_genre = []
-        self.widgets_genre_todisable = None
+        self.list_artist = []
+        self.list_year = []
+        self.list_genre = []
 
         album_data = {}
 
@@ -316,8 +279,7 @@ class Filter:
         stats_artists = {}
         data_artists = []
 
-        fnf = join(self.functions.datadir, 'image', 'logo_head_big.png')
-        pxbf_nopicture = Pixbuf.new_from_file_at_scale(fnf, 48, 48, True)
+        pxbf_nopicture = default_cover()
 
         # Gather data
         for item in self.albums_tree:
@@ -366,13 +328,9 @@ class Filter:
 
         # Populate genre page
         data_genre.sort()
-        for genre in data_genre :
-            self.list_genre.append([
-                pxbf_nopicture,
-                self.functions.view_encode(genre),
-                stats_genre[genre],
-                genre
-            ])
+        for genre in data_genre:
+            self.list_genre.append(FilterItem(pxbf_nopicture, genre,
+                                              stats_genre[genre], genre))
 
         # Process years
         data_year.sort()
@@ -395,35 +353,30 @@ class Filter:
                 sorted_data_stats[txt] = sta
 
         # Populate year page
-        i = 0
         for year in sorted_data_time:
-            self.list_year.append([
-                pxbf_nopicture,
-                str(year),
-                sorted_data_stats[year],
-                year
-            ])
+            self.list_year.append(FilterItem(pxbf_nopicture, str(year),
+                                             sorted_data_stats[year], year))
 
         # Populate artists page
-        data_artists.sort()
-        for artist in data_artists :
+        data_artists.sort(key=str.lower)
+        for artist in data_artists:
             pic = join(self.userconf.datadir, 'modules', 'explorer',
                        'artists', self.functions.get_hash(artist, 'picture'))
 
-            try:
-                if isfile(pic):
-                    pxbf = Pixbuf.new_from_file_at_scale(pic, 48, 48, True)
-                else:
-                    pxbf = pxbf_nopicture
-            except GLIBError:
-                pxbf = pxbf_nopicture
+            pxbf = None
+            if isfile(pic):
+                pxbf = load_texture(pic, 48, 48)
 
-            self.list_artist.append([
-                pxbf,
-                self.functions.view_encode(artist),
-                stats_artists[artist],
-                artist
-            ])
+            self.list_artist.append(FilterItem(pxbf or pxbf_nopicture, artist,
+                                               stats_artists[artist], artist))
+
+        self.pause_update = True
+        for filterkind, elements in (('genre', self.list_genre),
+                                     ('year', self.list_year),
+                                     ('artist', self.list_artist)):
+            model = self.models[filterkind]
+            model.splice(0, model.get_n_items(), elements)
+        self.pause_update = False
 
         self.aview.generate_filter_data(album_data)
         self.extensions.load_event('OnFilterAlbumView')

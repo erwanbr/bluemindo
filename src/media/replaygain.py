@@ -1,7 +1,5 @@
-# -*- coding: utf-8 -*-
-
 # Bluemindo: Ergonomic and modern music player designed for audiophiles.
-# Copyright (C) 2007-2020  Erwan Briand
+# Copyright (C) 2007-2026  Erwan Briand
 
 # This program is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
@@ -17,14 +15,16 @@
 
 from re import compile as re_compile
 from os.path import join
-from os import walk, system
+from glob import glob, escape as glob_escape
+from os import walk
+from subprocess import run
 from mutagen import File as mutagen_file
 from shutil import which as shutil_which
 
 class ReplayGain(object):
 
     def check_albums_needing_process(self, folder):
-        fileregxp = re_compile('.+\.(flac|ogg|oga|mp3)$')
+        fileregxp = re_compile(r'.+\.(flac|ogg|oga|mp3)$')
 
         process_albums = list()
         albums_format = {}
@@ -70,13 +70,16 @@ class ReplayGain(object):
         return missing
 
     def process_album(self, folder, albums_format):
-        if albums_format[folder] == 'flac':
-            command = 'metaflac --add-replay-gain *.flac'
-        elif albums_format[folder] == '.ogg' or albums_format[folder] == '.oga':
-            command = 'vorbisgain -a *' + albums_format[folder]
+        extension = albums_format[folder].lstrip('.')
+        files = sorted(glob(join(glob_escape(folder), '*.' + extension)))
+        if len(files) == 0:
+            return
+
+        if extension == 'flac':
+            command = ['metaflac', '--add-replay-gain']
+        elif extension in ('ogg', 'oga'):
+            command = ['vorbisgain', '-a']
         else:
-            command = 'mp3gain -a *.mp3'
+            command = ['mp3gain', '-a']
 
-        system('cd "' + folder + '" && ' + command)
-
-
+        run(command + files, cwd=folder, check=False)

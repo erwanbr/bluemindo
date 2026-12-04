@@ -1,7 +1,5 @@
-# -*- coding: utf-8 -*-
-
 # Bluemindo: Ergonomic and modern music player designed for audiophiles.
-# Copyright (C) 2007-2020  Erwan Briand
+# Copyright (C) 2007-2026  Erwan Briand
 
 # This program is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
@@ -16,8 +14,7 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 from os.path import join, isdir, isfile, expanduser, exists
-from os import listdir, makedirs, environ, removedirs
-from pickle import dump
+from os import makedirs, environ
 import configparser
 
 class ConfigLoader(object):
@@ -90,11 +87,10 @@ class ConfigLoader(object):
                          'replaygain_mode': 'auto'
                          # Available ReplayGain modes are: auto, album, track.
                         },
-            'Window':   {'y':               10,
-                         'x':               10,
-                         'height':          740,
+            'Window':   {'height':          740,
                          'width':           1100,
-                         # Last saved position and size of the window.
+                         'maximized':       int(False),
+                         # Last saved size of the window.
                          'dark_theme':      int(False)
                          # True to enable GTK dark theme
                         }
@@ -104,8 +100,6 @@ class ConfigLoader(object):
         if isfile(config_file):
             # Load global Bluemindo configuration file
             self.config.read(config_file)
-        else:
-            self.config.write(open(config_file, 'w'))
 
         # Create or update global Bluemindo configuration file
         for module in default_configuration:
@@ -118,13 +112,17 @@ class ConfigLoader(object):
                     self.config.set(module, key, str(option[key]))
 
         # Save configuration file
-        self.config.write(open(config_file, 'w'))
+        self.save()
 
         # Store the Bluemindo key for the Last.fm API
         # Don't use it, create your own here: http://www.lastfm.fr/api/account
         self.lastfm_key = 'MjZjOTgyYzk4NTVkZjcxMTIwMTgzY2UzZmJiNmI5ODA='
 
     def update_key(self, module, key, value):
-        config_file = join(self.confdir, 'bluemindo.cfg')
         self.config.set(module, key, value)
-        self.config.write(open(config_file, 'w'))
+        self.save()
+
+    def save(self):
+        config_file = join(self.confdir, 'bluemindo.cfg')
+        with open(config_file, 'w') as file_:
+            self.config.write(file_)

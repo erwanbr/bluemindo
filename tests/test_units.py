@@ -1,0 +1,159 @@
+"""Tests for the parts of Bluemindo that do not need a display.
+
+They run against an installed tree: PYTHONPATH must point to its
+share/bluemindo directory, and BLUEMINDO_GRESOURCE to the built
+bluemindo.gresource file (needed by the modules that use templates).
+"""
+
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+
+GRESOURCE = os.environ.get('BLUEMINDO_GRESOURCE')
+
+
+def run_python(code, env=None):
+    """Run a snippet in its own process, so that the singletons are fresh."""
+    environ = os.environ.copy()
+    if env is not None:
+        environ.update(env)
+    return subprocess.run([sys.executable, '-c', code],
+                          capture_output=True, text=True, env=environ)
+
+
+def base_env(tmp):
+    return {'HOME': tmp,
+            'XDG_CONFIG_HOME': os.path.join(tmp, 'config'),
+            'XDG_DATA_HOME': os.path.join(tmp, 'data')}
+
+
+class ConfigMigrationTest(unittest.TestCase):
+    def test_old_dark_theme_is_migrated(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            confdir = os.path.join(tmp, 'config', 'bluemindo')
+            os.makedirs(confdir)
+            conffile = os.path.join(confdir, 'bluemindo.cfg')
+            with open(conffile, 'w', encoding='utf-8') as file_:
+                file_.write('[Window]\ndark_theme = 0\n')
+
+            result = run_python(
+                'from bluemindo.common.config import ConfigLoader\n'
+                'print(ConfigLoader().config["Window"]["theme"])',
+                base_env(tmp))
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(result.stdout.strip(), 'light')
+
+            with open(conffile, encoding='utf-8') as file_:
+                content = file_.read()
+            self.assertIn('theme = light', content)
+            self.assertNotIn('dark_theme', content)
+
+
+class CurrentSongTest(unittest.TestCase):
+    def test_json_and_legacy_formats(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            datadir = os.path.join(tmp, 'data', 'bluemindo')
+            os.makedirs(datadir)
+            filename = os.path.join(datadir, 'current-playing')
+            code = ('from bluemindo.main import read_current_song\n'
+                    'print(read_current_song(%r))' % filename)
+            env = base_env(tmp)
+
+            with open(filename, 'w', encoding='utf-8') as file_:
+                json.dump({'title': 'A - B', 'artist': 'C', 'album': 'D'},
+                          file_)
+            result = run_python(code, env)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("'title': 'A - B'", result.stdout)
+            self.assertIn("'album': 'D'", result.stdout)
+
+            with open(filename, 'w', encoding='utf-8') as file_:
+                file_.write('Old Title - Old Artist (from: Old Album)')
+            result = run_python(code, env)
+            self.assertIn("'album': 'Old Album'", result.stdout)
+
+            with open(filename, 'w', encoding='utf-8') as file_:
+                file_.write('garbage')
+            result = run_python(code, env)
+            self.assertIn('None', result.stdout)
+
+
+class PlaylistTest(unittest.TestCase):
+    def test_names_and_atomic_write(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            env = base_env(tmp)
+            env['BLUEMINDO_GRESOURCE'] = GRESOURCE or ''
+            code = r'''
+import os
+import gi
+gi.require_version('Gtk', '4.0')
+from gi.repository import Gio
+
+resource = os.environ.get('BLUEMINDO_GRESOURCE')
+if resource:
+    Gio.Resource.load(resource)._register()
+
+from types import SimpleNamespace
+from bluemindo.modules.playlist.playlists import Playlists
+
+playlists = Playlists()
+assert playlists.create_new_playlist('Mix ete')
+assert playlists.create_new_playlist('../evil') is False
+assert playlists.create_new_playlist('.hidden') is False
+
+playlists.write_playlist('Mix ete',
+                         [SimpleNamespace(filename='/music/a.flac')])
+assert playlists.load_playlist('Mix ete') == ['/music/a.flac']
+assert not [f for f in os.listdir(playlists.datadir) if f.endswith('.tmp')]
+
+playlists.delete_playlist('Mix ete')
+assert playlists.get_playlists() == []
+print('ok')
+'''
+            result = run_python(code, env)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn('ok', result.stdout)
+
+
+class FlatpakTest(unittest.TestCase):
+    def test_marker_detection(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            marker = os.path.join(tmp, 'flatpak-info')
+            open(marker, 'w', encoding='utf-8').close()
+            code = ('from bluemindo.common.functions import is_flatpak\n'
+                    'print(is_flatpak(%r))\n'
+                    'print(is_flatpak(%r))'
+                    % (marker, os.path.join(tmp, 'absent')))
+            result = run_python(code, base_env(tmp))
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(result.stdout.split(), ['True', 'False'])
+
+
+class ReplayGainTest(unittest.TestCase):
+    def test_process_album_reports_failure(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            album = os.path.join(tmp, 'album')
+            os.makedirs(album)
+            open(os.path.join(album, '01.flac'), 'w').close()
+            code = r'''
+from types import SimpleNamespace
+import bluemindo.media.replaygain as module
+
+def fake_run(command, **kwargs):
+    assert kwargs.get('stdin') is not None
+    return SimpleNamespace(returncode=1, stdout='', stderr='boom')
+
+module.run = fake_run
+print(module.ReplayGain().process_album(%r, {%r: '.flac'}))
+''' % (album, album)
+            result = run_python(code, base_env(tmp))
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn('(False', result.stdout)
+            self.assertIn('boom', result.stdout)
+
+
+if __name__ == '__main__':
+    unittest.main()

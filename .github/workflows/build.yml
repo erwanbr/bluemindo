@@ -1,9 +1,8 @@
 name: build
 
+# Manual only while the project is in early development
 on:
-  push:
-    branches: [gtk4, main]
-  pull_request:
+  workflow_dispatch:
 
 jobs:
   build:

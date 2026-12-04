@@ -1,0 +1,143 @@
+# -*- coding: utf-8 -*-
+
+# Bluemindo: Ergonomic and modern music player designed for audiophiles.
+# Copyright (C) 2007-2020  Erwan Briand
+
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation version 3 of the License.
+
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <http://www.gnu.org/licenses/>.
+
+from common.sqlite import SQLite
+from models.song import Song
+
+class Album:
+    """ Album() object """
+
+    kind = 'album'
+
+    def __init__(self, artist_name, album_name, songs_tree):
+        """Initialization of the Album() model class.
+
+        Usage:
+         alb = Album('Artist', 'Album name', songs_tree)
+        """
+
+        self.__is_loaded = False
+
+        # Try to load an Album() object with the artist, name and the tree.
+        try:
+            alb = songs_tree[artist_name][album_name]
+        except KeyError:
+            return self.__is_loaded
+
+        self.__is_loaded = True
+
+        alb.sort(key=lambda item: item[6])
+
+        self.name = album_name
+        self.artist = artist_name
+        self.tracks = []
+        self.statistics = self.__get_statistics()
+        self.artists_statistics = self.__get_statistics('artists')
+
+        trcks = {}
+        for sng in alb:
+            if sng[9] == '':         discn = 1
+            else:                    discn = int(str(sng[9]).split('/')[0])
+
+            if discn not in trcks:     trcks[discn] = []
+
+            #self.tracks.append(Song(title=sng[0],
+            trcks[discn].append(Song(title=sng[0],
+                                     artist=sng[1],
+                                     album=sng[2],
+                                     comment=sng[3],
+                                     genre=sng[4],
+                                     year=sng[5],
+                                     track=sng[6],
+                                     length=sng[7],
+                                     filename=sng[8],
+                                     discnumber=sng[9]
+                              ))
+
+        for trcks_album in sorted(trcks):
+            for trcks_song in trcks[trcks_album]:
+                self.tracks.append(trcks_song)
+
+        self.year = sng[5]
+        self.genre = sng[4]
+
+    def __get_statistics(self, kind='albums'):
+        if self.__is_loaded:
+            if kind == 'albums':
+                data = self.name
+            else:
+                data = self.artist
+
+            sql = SQLite()
+            cur_nb = sql.execute('select tracks from stats_' + kind + ' where ' +
+                                 kind[:-1] + '=:data', {'data': data})
+            song = cur_nb.fetchone()
+
+            if song is not None:
+                times_played = song[0]
+            else:
+                times_played = 0
+
+            sql.close()
+            return times_played
+        else:
+            raise Exception('[Album] object was not loaded.')
+
+    def increment_statistics(self):
+        if self.__is_loaded:
+            sql_insert = [
+                'insert into stats_albums (album, artist, tracks) values (?, ?, ?)',
+                [self.name, self.artist, int(self.statistics + 1)]
+            ]
+
+            sql_update = [
+                'update stats_albums set tracks=:value where album=:album and '
+                'artist=:artist',
+                {'album': self.name, 'artist': self.artist,
+                 'value': int(self.statistics + 1)}
+            ]
+
+            sql = SQLite()
+            if self.statistics == 0:
+                sql.execute(sql_insert[0], sql_insert[1])
+            else:
+                sql.execute(sql_update[0], sql_update[1])
+
+            self.statistics = int(self.statistics + 1)
+
+            # Increment artist stats
+            sql_insert = [
+                'insert into stats_artists (artist, tracks) values (?, ?)',
+                [self.artist, int(self.artists_statistics + 1)]
+            ]
+
+            sql_update = [
+                'update stats_artists set tracks=:value where artist=:artist',
+                {'artist': self.artist, 'value': int(self.artists_statistics + 1)}
+            ]
+
+            sql = SQLite()
+            if self.artists_statistics == 0:
+                sql.execute(sql_insert[0], sql_insert[1])
+            else:
+                sql.execute(sql_update[0], sql_update[1])
+
+            self.artists_statistics = int(self.artists_statistics + 1)
+
+            sql.close()
+        else:
+            raise Exception('[Album] object was not loaded.')

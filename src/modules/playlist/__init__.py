@@ -485,13 +485,13 @@ class Playlist:
             self.combobox.set_selected(0)
 
     def save_playlist_button(self, widget):
-        user_entry = self.save_entry.get_text()
+        user_entry = self.save_entry.get_text().strip()
         user_entry = user_entry.replace('\\', '-')
         user_entry = user_entry.replace('/', '-')
         user_entry = user_entry.replace('*', '-')
         user_entry = user_entry.replace('|', '-')
 
-        if len(user_entry) > 0:
+        if len(user_entry) > 0 and not user_entry.startswith('.'):
             rtn_value = self.playlists_mgmnt.create_new_playlist(user_entry)
 
             if rtn_value:

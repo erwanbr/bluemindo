@@ -14,7 +14,7 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 from os.path import join, isdir, isfile, exists
-from os import makedirs, listdir, remove
+from os import makedirs, listdir, remove, replace
 
 from bluemindo.common.config import ConfigLoader
 config = ConfigLoader()
@@ -29,56 +29,80 @@ class Playlists:
         if not isdir(self.datadir):
             makedirs(self.datadir)
 
+    def playlist_path(self, name):
+        """Return the file of a playlist, or None for an unsafe name."""
+        name = str(name).strip()
+
+        if (name in ('', '.', '..') or name.startswith('.') or
+                '/' in name or '\\' in name or '\0' in name):
+            return None
+
+        return join(self.datadir, name + '.m3u8')
+
     # This function returns the list of all Bluemindo's saved playlists
     def get_playlists(self):
-        dir_list = listdir(self.datadir)
-
         files = []
-        for filename in dir_list:
-            if filename.endswith('.m3u8'):
-                pretty = filename.split('.m3u8')
-                files.append(pretty[0])
+        for filename in listdir(self.datadir):
+            if filename.endswith('.m3u8') and not filename.startswith('.'):
+                files.append(filename[:-len('.m3u8')])
 
         return files
 
     # This function creates a new playlist
     def create_new_playlist(self, name):
-        filename = join(self.datadir, str(name) + '.m3u8')
+        filename = self.playlist_path(name)
 
-        if not exists(filename):
-            playlist_file = open(filename, 'w')
-            playlist_file.close()
-            return True
+        if filename is None or exists(filename):
+            return False
+
+        with open(filename, 'w', encoding='utf-8'):
+            pass
+
+        return True
 
     # This function deletes a playlist
     def delete_playlist(self, name):
-        playlist_file = join(self.datadir, name + '.m3u8')
+        filename = self.playlist_path(name)
 
-        if isfile(playlist_file):
-            remove(playlist_file)
+        if filename is not None and isfile(filename):
+            remove(filename)
 
     # This function loads a playlist
     def load_playlist(self, name):
-        playlist_file = open(join(self.datadir, name + '.m3u8'), 'r')
-        songs = playlist_file.readlines()
-        playlist_file.close()
+        filename = self.playlist_path(name)
 
-        clean_songs = []
-        for song in songs:
-            clean_songs.append(song.replace('\n', ''))
+        if filename is None or not isfile(filename):
+            return []
 
-        return clean_songs
+        with open(filename, 'r', encoding='utf-8') as playlist_file:
+            songs = playlist_file.readlines()
+
+        return [song.rstrip('\r\n') for song in songs if song.strip()]
 
     # This function writes a playlist
     def write_playlist(self, name, songs):
-        playlist_file = open(join(self.datadir, str(name) + '.m3u8'), 'w')
+        filename = self.playlist_path(name)
 
+        if filename is None:
+            return
+
+        lines = []
         for song in songs:
             if hasattr(song, 'filename'):
-                playlist_file.write(song.filename + '\n')
+                lines.append(song.filename)
             elif hasattr(song, 'tracks'):
                 # An album: M3U only knows files, so write its tracks
-                for track in song.tracks:
-                    playlist_file.write(track.filename + '\n')
+                lines.extend(track.filename for track in song.tracks)
 
-        playlist_file.close()
+        # Write to a temporary file first: a crash must not truncate an
+        # existing playlist.
+        temporary = filename + '.tmp'
+        try:
+            with open(temporary, 'w', encoding='utf-8') as playlist_file:
+                for line in lines:
+                    playlist_file.write(line + '\n')
+            replace(temporary, filename)
+        finally:
+            if exists(temporary):
+                remove(temporary)
+

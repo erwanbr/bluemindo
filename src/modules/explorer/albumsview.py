@@ -30,6 +30,9 @@ from bluemindo.models.album import Album
 
 COVER_SIZE = 150
 
+# Textures kept in memory for the covers that are not visible
+COVER_CACHE_SIZE = 256
+
 
 class AlbumItem(GObject.Object):
     """An album shown in the albums view."""
@@ -42,6 +45,8 @@ class AlbumItem(GObject.Object):
     genre = GObject.Property(type=str, default='')
     year = GObject.Property(type=str, default='')
     paintable = GObject.Property(type=Gdk.Paintable)
+    cover_file = GObject.Property(type=str, default='')
+    cover_loaded = GObject.Property(type=bool, default=False)
 
 
 class AlbumsView:
@@ -57,6 +62,7 @@ class AlbumsView:
         self.album_nf = []
         self.sort_key = 'artist'
         self.cover_loader = ThreadPoolExecutor(max_workers=4)
+        self.cover_cache = {}
 
         # Create the albums model, filtered and sorted
         self.albummodel = Gio.ListStore(item_type=AlbumItem)
@@ -199,9 +205,19 @@ class AlbumsView:
             GObject.BindingFlags.SYNC_CREATE)
         self.cells[item.album_id] = box
 
+        if not item.cover_loaded and item.cover_file:
+            self.load_cover(item, item.cover_file)
+
     def on_unbind_cell(self, factory, list_item):
         item = list_item.get_item()
         list_item.binding.unbind()
+
+        # Release the texture of the cells that leave the screen: the
+        # cache keeps the most recent ones, so scrolling back is cheap.
+        if item.cover_file:
+            item.paintable = None
+            item.cover_loaded = False
+
         if self.cells.get(item.album_id) is list_item.get_child():
             del self.cells[item.album_id]
 
@@ -248,6 +264,7 @@ class AlbumsView:
         self.album_nf = []
         self.cover_loader.shutdown(wait=False, cancel_futures=True)
         self.cover_loader = ThreadPoolExecutor(max_workers=4)
+        self.cover_cache = {}
 
         album_id = 0
         items = []
@@ -263,14 +280,17 @@ class AlbumsView:
 
             item = AlbumItem(name=album, artist=artist, album_id=album_id,
                              year=self.albums[album_id].year,
-                             genre=self.albums[album_id].genre,
-                             paintable=nocover)
+                             genre=self.albums[album_id].genre)
             items.append(item)
 
             cover = join(bdir, self.functions.get_hash(album, artist))
             if isfile(cover):
-                self.load_cover(item, cover)
+                # Decoded when the cell is bound, so that a large library
+                # does not load every cover at startup.
+                item.cover_file = cover
             else:
+                item.paintable = nocover
+                item.cover_loaded = True
                 self.album_nf.append([cover, item, None])
 
             album_id += 1
@@ -304,12 +324,29 @@ class AlbumsView:
 
     def load_cover(self, item, cover):
         """Load the cover of an album in a thread, then show it."""
+        cached = self.cover_cache.get(cover)
+        if cached is not None:
+            self.set_item_cover(item, cover, cached)
+            return
+
         def load():
             texture = load_texture(cover, COVER_SIZE, COVER_SIZE)
-            if texture is not None:
-                GLib.idle_add(item.set_property, 'paintable', texture)
+            GLib.idle_add(self.set_item_cover, item, cover, texture)
 
         self.cover_loader.submit(load)
+
+    def set_item_cover(self, item, cover, texture):
+        """Show a loaded cover and remember it for the next cells."""
+        item.cover_file = cover
+        item.paintable = texture or default_cover()
+        item.cover_loaded = True
+
+        if texture is not None:
+            self.cover_cache[cover] = texture
+            if len(self.cover_cache) > COVER_CACHE_SIZE:
+                self.cover_cache.pop(next(iter(self.cover_cache)))
+
+        return False
 
     def set_album_cover(self, album_obj, filename):
         """Use a picture file as the cover of an album."""
@@ -318,6 +355,7 @@ class AlbumsView:
         album_file = join(datadir, 'modules', 'player', 'covers', hash_a)
 
         copyfile(filename, album_file)
+        self.cover_cache.pop(album_file, None)
 
         if getattr(self, 'search', None) is not None:
             self.search.invalidate_picture(album_file)

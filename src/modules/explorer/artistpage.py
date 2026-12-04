@@ -25,6 +25,7 @@ from bluemindo.common.sqlite import SQLite
 from bluemindo.common.webservices import LastFm
 from bluemindo.models.album import Album
 from bluemindo.models.song import Song
+from bluemindo.widgets import CoverPicture, cover_from_template
 
 
 @Gtk.Template(resource_path='/fr/erwanbriand/Bluemindo/modules/explorer/'
@@ -55,6 +56,10 @@ class ArtistPage(Adw.NavigationPage):
 
         self.functions = Functions()
         self.userconf = ConfigLoader()
+
+        # The header picture comes from the template as a Gtk.Picture:
+        # swap it for the widget that draws rounded corners.
+        self.picture = cover_from_template(self.picture, Gtk.ContentFit.COVER)
 
         songs_tree = self.aview.songs_tree
 
@@ -151,10 +156,10 @@ class ArtistPage(Adw.NavigationPage):
         """Return a flat button with a picture and two lines of text."""
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
 
-        img = Gtk.Picture(paintable=paintable, width_request=size,
-                          height_request=size,
-                          content_fit=Gtk.ContentFit.COVER,
-                          halign=Gtk.Align.CENTER)
+        img = CoverPicture(paintable=paintable, width_request=size,
+                           height_request=size,
+                           content_fit=Gtk.ContentFit.COVER,
+                           halign=Gtk.Align.CENTER)
         img.add_css_class('album-cover')
         box.append(img)
 

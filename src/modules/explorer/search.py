@@ -27,6 +27,7 @@ from bluemindo.models.song import Song
 from bluemindo.models.album import Album
 
 from bluemindo.modules.explorer.artistpage import ArtistPage
+from bluemindo.widgets import CoverPicture
 
 ARTIST = 'blm.!ARTIST!'
 
@@ -330,7 +331,7 @@ class Search:
 
     def on_setup_completion(self, factory, list_item):
         box = Gtk.Box(spacing=12)
-        picture = Gtk.Image(pixel_size=48)
+        picture = CoverPicture(width_request=48, height_request=48)
         picture.add_css_class('album-cover')
         box.append(picture)
 
@@ -350,7 +351,7 @@ class Search:
     def on_bind_completion(self, factory, list_item):
         item = list_item.get_item()
         picture, label, infos, icon = list(list_item.get_child())
-        picture.set_from_paintable(self.get_picture(item.picture, 48))
+        picture.set_paintable(self.get_picture(item.picture, 48))
         label.set_markup(item.markup)
         infos.set_markup(item.infos)
         icon.set_from_icon_name(item.icon)

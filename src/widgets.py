@@ -1,0 +1,134 @@
+# Bluemindo: Ergonomic and modern music player designed for audiophiles.
+# Copyright (C) 2007-2026  Erwan Briand
+
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation version 3 of the License.
+
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <http://www.gnu.org/licenses/>.
+
+import gi
+gi.require_version('Gdk', '4.0')
+gi.require_version('Graphene', '1.0')
+gi.require_version('Gsk', '4.0')
+gi.require_version('Gtk', '4.0')
+
+from gi.repository import Gdk, Graphene, GObject, Gsk, Gtk
+
+# Radius of the rounded corners, in pixels (same as the old CSS rule)
+COVER_RADIUS = 6.0
+
+
+class CoverPicture(Gtk.Widget):
+    """Draw a paintable with rounded corners.
+
+    Gtk.Picture does not clip its content to the CSS border radius, so the
+    corners of the album covers stay square. This widget draws the texture
+    itself, inside a Gsk.RoundedRect clip.
+    """
+
+    __gtype_name__ = 'BluemindoCoverPicture'
+
+    paintable = GObject.Property(type=Gdk.Paintable, default=None)
+    content_fit = GObject.Property(type=Gtk.ContentFit,
+                                   default=Gtk.ContentFit.CONTAIN)
+
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        self.connect('notify::paintable', lambda *args: self.queue_draw())
+        self.connect('notify::content-fit', lambda *args: self.queue_draw())
+
+    def set_paintable(self, paintable):
+        self.props.paintable = paintable
+
+    def get_paintable(self):
+        return self.props.paintable
+
+    def do_measure(self, orientation, for_size):
+        # The size always comes from the width_request/height_request set by
+        # the caller, like the Gtk.Picture it replaces.
+        return 0, 0, -1, -1
+
+    def do_snapshot(self, snapshot):
+        paintable = self.props.paintable
+        if paintable is None:
+            return
+
+        width = self.get_width()
+        height = self.get_height()
+        if width <= 0 or height <= 0:
+            return
+
+        intrinsic_width = paintable.get_intrinsic_width()
+        intrinsic_height = paintable.get_intrinsic_height()
+
+        if intrinsic_width <= 0 or intrinsic_height <= 0:
+            bounds = Graphene.Rect().init(0, 0, width, height)
+            clip_width, clip_height = width, height
+        elif self.props.content_fit == Gtk.ContentFit.COVER:
+            # Fill the whole widget, cropping the overflowing parts
+            scale = max(width / intrinsic_width, height / intrinsic_height)
+            drawn_width = intrinsic_width * scale
+            drawn_height = intrinsic_height * scale
+            bounds = Graphene.Rect().init(
+                (width - drawn_width) / 2, (height - drawn_height) / 2,
+                drawn_width, drawn_height)
+            clip_width, clip_height = width, height
+        else:
+            # Keep the whole picture, with margins on the shorter side
+            scale = min(width / intrinsic_width, height / intrinsic_height)
+            drawn_width = intrinsic_width * scale
+            drawn_height = intrinsic_height * scale
+            bounds = Graphene.Rect().init(
+                (width - drawn_width) / 2, (height - drawn_height) / 2,
+                drawn_width, drawn_height)
+            clip_width, clip_height = drawn_width, drawn_height
+
+        radius = min(COVER_RADIUS, clip_width / 2, clip_height / 2)
+        rounded = Gsk.RoundedRect()
+        rounded.init_from_rect(
+            Graphene.Rect().init(bounds.origin.x, bounds.origin.y,
+                                 clip_width, clip_height), radius)
+
+        snapshot.push_rounded_clip(rounded)
+        if isinstance(paintable, Gdk.Texture):
+            snapshot.append_texture(paintable, bounds)
+        else:
+            snapshot.translate(
+                Graphene.Point().init(bounds.origin.x, bounds.origin.y))
+            paintable.snapshot(snapshot, bounds.size.width,
+                               bounds.size.height)
+        snapshot.pop()
+
+
+def cover_from_template(picture, content_fit=Gtk.ContentFit.CONTAIN):
+    """Replace a Gtk.Picture created by a GtkBuilder template.
+
+    The blueprint compiler validates the widget types against the
+    introspection data, so a Python-defined widget cannot be used directly
+    in a .blp file. The templates keep a Gtk.Picture and it is swapped for
+    a CoverPicture when the template is instantiated.
+    """
+    parent = picture.get_parent()
+    width_request, height_request = picture.get_size_request()
+    cover = CoverPicture(width_request=width_request,
+                         height_request=height_request,
+                         content_fit=content_fit)
+    cover.add_css_class('album-cover')
+    cover.set_halign(picture.get_halign())
+    cover.set_valign(picture.get_valign())
+
+    if isinstance(parent, Gtk.Button):
+        parent.set_child(cover)
+    else:
+        previous = picture.get_prev_sibling()
+        picture.unparent()
+        parent.insert_child_after(cover, previous)
+
+    return cover

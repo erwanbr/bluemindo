@@ -21,6 +21,7 @@ from gi.repository.GLib import markup_escape_text
 
 from bluemindo.common.config import ConfigLoader
 from bluemindo.common.functions import Functions, default_cover, load_texture
+from bluemindo.widgets import cover_from_template
 
 
 @Gtk.Template(resource_path='/fr/erwanbriand/Bluemindo/modules/explorer/'
@@ -47,6 +48,10 @@ class AlbumPopover(Gtk.Popover):
 
         self.functions = Functions()
         self.userconf = ConfigLoader()
+
+        # The template holds a Gtk.Picture: swap it for the widget that
+        # draws the cover with rounded corners.
+        self.cover_picture = cover_from_template(self.cover_picture)
 
         album = album_obj.name
         artist = album_obj.artist

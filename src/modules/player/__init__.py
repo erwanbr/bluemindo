@@ -25,6 +25,7 @@ from bluemindo.common.config import ConfigLoader
 from bluemindo.media.gstreamer import GStreamer
 from bluemindo.modules.player.lyrics import LyricsDownloader
 from bluemindo.modules.player.mpris import MPRIS
+from bluemindo.widgets import CoverPicture
 
 
 class Player:
@@ -89,8 +90,9 @@ class Player:
         bar = self.window.bottom_bar
 
         # Cover button, showing the player popover
-        self.player_button_img = Gtk.Image(paintable=default_cover(),
-                                           pixel_size=40)
+        self.player_button_img = CoverPicture(paintable=default_cover(),
+                                              width_request=40,
+                                              height_request=40)
         self.player_button_img.add_css_class('album-cover')
 
         self.player_event = Gtk.MenuButton(child=self.player_button_img,
@@ -129,8 +131,8 @@ class Player:
                       margin_top=6, margin_bottom=6, margin_start=6,
                       margin_end=6, width_request=360)
 
-        self.player_img = Gtk.Picture(width_request=200, height_request=200,
-                                      content_fit=Gtk.ContentFit.CONTAIN)
+        self.player_img = CoverPicture(width_request=200, height_request=200,
+                                       content_fit=Gtk.ContentFit.CONTAIN)
         self.player_img.add_css_class('album-cover')
         box.append(self.player_img)
 
@@ -229,7 +231,7 @@ class Player:
         self.player_scalab.set_text('00:00')
         self.player_sca.set_value(0)
 
-        self.player_button_img.set_from_paintable(default_cover())
+        self.player_button_img.set_paintable(default_cover())
         self.player_event.set_sensitive(False)
         self.player_sca.set_sensitive(False)
 
@@ -357,7 +359,7 @@ class Player:
         cover = join(bdir, self.functions.get_hash(album, artist))
         texture = load_texture(cover, 200, 200) if isfile(cover) else None
 
-        self.player_button_img.set_from_paintable(texture or default_cover())
+        self.player_button_img.set_paintable(texture or default_cover())
         self.player_img.set_paintable(texture or default_cover())
         self.player_event.set_sensitive(True)
 

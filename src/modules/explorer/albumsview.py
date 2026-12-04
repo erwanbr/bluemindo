@@ -24,6 +24,7 @@ from gi.repository import Gdk, Gio, GLib, GObject, Gtk, Pango
 from bluemindo.common.functions import Functions, default_cover, load_texture
 from bluemindo.common.config import ConfigLoader
 from bluemindo.modules.explorer.albumpopover import AlbumPopover
+from bluemindo.widgets import CoverPicture
 
 from bluemindo.models.album import Album
 
@@ -163,9 +164,8 @@ class AlbumsView:
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6,
                       margin_top=6, margin_bottom=6, margin_start=6,
                       margin_end=6)
-        picture = Gtk.Picture(content_fit=Gtk.ContentFit.CONTAIN,
-                              can_shrink=True, width_request=COVER_SIZE,
-                              height_request=COVER_SIZE)
+        picture = CoverPicture(width_request=COVER_SIZE,
+                               height_request=COVER_SIZE)
         picture.add_css_class('album-cover')
         box.append(picture)
 

@@ -44,6 +44,7 @@ install_data(
   '__init__.py',
   'main.py',
   'window.py',
+  'widgets.py',
   'extensionsloader.py',
   'common/__init__.py',
   'common/config.py',

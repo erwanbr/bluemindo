@@ -19,9 +19,47 @@ from glob import glob, escape as glob_escape
 from os import walk
 from subprocess import run
 from mutagen import File as mutagen_file
+from mutagen.apev2 import APEv2, error as APEError
 from shutil import which as shutil_which
 
 class ReplayGain(object):
+
+    def has_replaygain(self, filename, mutagen_info):
+        """Return True if the file already carries a ReplayGain gain.
+
+        Some formats expose the gain on the stream info. For MP3, the
+        attribute exists but is None when the file has no tag, so its
+        value matters, not only its presence.
+        """
+        gain = getattr(mutagen_info.info, 'track_gain', None)
+        if gain is not None:
+            return True
+
+        tags = mutagen_info.tags
+        if tags is not None:
+            for key in ('REPLAYGAIN_TRACK_GAIN',
+                        'TXXX:REPLAYGAIN_TRACK_GAIN'):
+                try:
+                    if tags[key]:
+                        return True
+                except (KeyError, TypeError):
+                    pass
+
+            try:
+                if len(tags.getall('PRIV:PeakValue')) > 0:
+                    return True
+            except AttributeError:
+                pass
+
+        # mp3gain stores its ReplayGain values in an APEv2 tag, which
+        # mutagen does not expose through MP3.tags.
+        if filename.lower().endswith('.mp3'):
+            try:
+                return 'REPLAYGAIN_TRACK_GAIN' in APEv2(filename)
+            except (APEError, OSError):
+                pass
+
+        return False
 
     def check_albums_needing_process(self, folder):
         fileregxp = re_compile(r'.+\.(flac|ogg|oga|mp3)$')
@@ -31,28 +69,12 @@ class ReplayGain(object):
         for (dir_, rep, files) in walk(folder):
             for file_ in files:
                 if fileregxp.match(file_):
-                    mutagen_info = mutagen_file(join(dir_, file_))
-                    has_gain = False
+                    filename = join(dir_, file_)
+                    mutagen_info = mutagen_file(filename)
+                    if mutagen_info is None:
+                        continue
 
-                    try:
-                        mutagen_info.info.track_gain
-                        has_gain = True
-                    except AttributeError:
-                        pass
-
-                    try:
-                        mutagen_info['REPLAYGAIN_TRACK_GAIN'][0]
-                        has_gain = True
-                    except KeyError:
-                        pass
-
-                    try:
-                        if len(mutagen_info.tags.getall('PRIV:PeakValue')) > 0:
-                            has_gain = True
-                    except AttributeError:
-                        pass
-
-                    if not has_gain:
+                    if not self.has_replaygain(filename, mutagen_info):
                         process_albums.append(dir_)
                         albums_format[dir_] = file_[-4:]
                         break

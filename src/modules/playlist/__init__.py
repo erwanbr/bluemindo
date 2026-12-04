@@ -274,9 +274,23 @@ class Playlist:
 
     def on_drop(self, target, value, x, y, list_item):
         origin = value
+        total = self.liststore.get_n_items()
         destination = list_item.get_position()
-        if origin == destination or origin < 0:
+
+        # The model can have changed while the drag was in progress: do
+        # not trust either position blindly, otherwise GListStore.insert()
+        # fails its assertion and the dragged item is lost.
+        if (not isinstance(origin, int) or
+                not isinstance(destination, int) or
+                origin < 0 or destination < 0 or
+                origin >= total or destination >= total or
+                origin == destination):
             return False
+
+        # The item is removed before being inserted again: when it comes
+        # from above the drop target, the target has moved one row up.
+        if origin < destination:
+            destination -= 1
 
         item = self.liststore.get_item(origin)
         self.liststore.remove(origin)

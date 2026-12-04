@@ -107,8 +107,8 @@ class Explorer:
 
             self.rescan_action = self.window.add_window_action(
                 'rescan', repopulate, ['F5', '<primary>r'])
-            self.window.add_window_action('choose-folder',
-                                          self.choose_folder)
+            self.choose_folder_action = self.window.add_window_action(
+                'choose-folder', self.choose_folder)
             self.window.choose_folder_button.connect('clicked',
                                                      self.choose_folder)
 
@@ -160,6 +160,7 @@ class Explorer:
         # Freeze user interface and help the user waiting for the job
         self.scanning = True
         self.set_sensitive(False)
+        self.choose_folder_action.set_enabled(False)
 
         if force_scan:
             msg = _('Searching for albums')
@@ -310,6 +311,7 @@ class Explorer:
         # Show original GUI
         self.scanning = False
         self.set_sensitive(True)
+        self.choose_folder_action.set_enabled(True)
         self.window.main_stack.set_visible_child_name('albums')
 
         return False

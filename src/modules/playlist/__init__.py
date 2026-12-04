@@ -88,6 +88,7 @@ class Playlist:
         self.extensions.connect('AskPreviousSong', self.ask_previous_song)
         self.extensions.connect('AskNextSong', self.ask_next_song)
         self.extensions.connect('HasStartedSong', self.song_started)
+        self.extensions.connect('SetRepeat', self.set_repeat)
 
     # Acquire the songs tree
     def acquire_tree(self, st):
@@ -298,6 +299,21 @@ class Playlist:
             self.config['repeat'] = widget.get_active()
             self.userconf.update_key('Playlist', 'repeat',
                                      str(int(self.config['repeat'])))
+            self.extensions.load_event('OnRepeatChanged',
+                                       self.config['repeat'])
+
+    def set_repeat(self, value):
+        """Enable or disable repeat mode, from MPRIS for instance."""
+        value = bool(value)
+
+        if hasattr(self, 'repeat_btn'):
+            # The button updates the configuration and notifies through
+            # its `toggled` handler.
+            self.repeat_btn.set_active(value)
+        elif value != self.config['repeat']:
+            self.config['repeat'] = value
+            self.userconf.update_key('Playlist', 'repeat', str(int(value)))
+            self.extensions.load_event('OnRepeatChanged', value)
 
     def shuffle_playlist(self, wdg):
         items = list(self.liststore)

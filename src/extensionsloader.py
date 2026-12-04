@@ -69,6 +69,14 @@ class ExtensionsLoader(object):
             # When a new album is queued to the playlist.
             # Args: an Album() object
 
+            'SetRepeat': list(),
+            # Ask the playlist to enable or disable repeat mode.
+            # Args: a boolean
+
+            'OnRepeatChanged': list(),
+            # Repeat mode changed.
+            # Args: a boolean
+
             ############
             # PLAYBACK #
             ############

@@ -58,10 +58,10 @@ INTROSPECTION = """
       <arg name="Position" type="x"/>
     </signal>
     <property name="PlaybackStatus" type="s" access="read"/>
-    <property name="LoopStatus" type="s" access="read"/>
+    <property name="LoopStatus" type="s" access="readwrite"/>
     <property name="Rate" type="d" access="read"/>
     <property name="Metadata" type="a{sv}" access="read"/>
-    <property name="Volume" type="d" access="read"/>
+    <property name="Volume" type="d" access="readwrite"/>
     <property name="Position" type="x" access="read"/>
     <property name="MinimumRate" type="d" access="read"/>
     <property name="MaximumRate" type="d" access="read"/>
@@ -114,6 +114,7 @@ class MPRIS:
         self.extensions.connect('HasStartedSong', update_data)
         self.extensions.connect('OnPlayPressed', play_pressed)
         self.extensions.connect('OnPlaybackStopped', self.on_playback_stopped)
+        self.extensions.connect('OnRepeatChanged', self.on_repeat_changed)
 
     def on_playback_stopped(self):
         """Mirror a real stop (end of album, error, user stop)."""
@@ -127,7 +128,8 @@ class MPRIS:
         for iface in self.interfaces.values():
             connection.register_object(OBJECT_PATH, iface,
                                        self.on_method_call,
-                                       self.on_get_property, None)
+                                       self.on_get_property,
+                                       self.on_set_property)
 
     # Methods
 
@@ -153,8 +155,11 @@ class MPRIS:
             position = self.get_position() + offset
             self.seek(max(0, position))
         elif method == 'SetPosition' and self.song is not None:
-            position = parameters.unpack()[1]
-            self.seek(position)
+            track_id, position = parameters.unpack()
+            # The specification says to ignore the request when the track
+            # id is not the track being played.
+            if track_id == self.get_track_id():
+                self.seek(position)
 
         invocation.return_value(None)
 
@@ -188,22 +193,64 @@ class MPRIS:
                     'as', ['audio/flac', 'audio/ogg', 'audio/mpeg']),
             }
 
+        has_song = self.song is not None
+        repeat = bool(int(config.config['Playlist']['repeat']))
+
         return {
             'PlaybackStatus': GLib.Variant('s', self.playing),
-            'LoopStatus': GLib.Variant('s', 'Playlist'),
+            'LoopStatus': GLib.Variant('s',
+                                       'Playlist' if repeat else 'None'),
             'Rate': GLib.Variant('d', 1.0),
             'Metadata': GLib.Variant('a{sv}', self.get_metadata()),
-            'Volume': GLib.Variant('d', 1.0),
+            'Volume': GLib.Variant('d', self.get_volume()),
             'Position': GLib.Variant('x', self.get_position()),
             'MinimumRate': GLib.Variant('d', 1.0),
             'MaximumRate': GLib.Variant('d', 1.0),
-            'CanGoNext': GLib.Variant('b', True),
-            'CanGoPrevious': GLib.Variant('b', True),
+            'CanGoNext': GLib.Variant('b', has_song),
+            'CanGoPrevious': GLib.Variant('b', has_song),
             'CanPlay': GLib.Variant('b', True),
             'CanPause': GLib.Variant('b', True),
-            'CanSeek': GLib.Variant('b', True),
+            'CanSeek': GLib.Variant('b', has_song),
             'CanControl': GLib.Variant('b', True),
         }
+
+    def get_volume(self):
+        """Return the volume of the pipeline, from 0.0 to 1.0."""
+        player = self.player.gst.getplayer()
+        if player is None:
+            return 1.0
+        return float(player.get_property('volume'))
+
+    def on_set_property(self, connection, sender, path, interface, prop,
+                        value):
+        """Handle the writable MPRIS properties."""
+        if interface != INTERFACE_P_NAME:
+            return False
+
+        if prop == 'Volume':
+            player = self.player.gst.getplayer()
+            if player is None:
+                return False
+
+            volume = max(0.0, min(1.0, float(value.unpack())))
+            player.set_property('volume', volume)
+            self.launch_dbus_signal(INTERFACE_P_NAME, ['Volume'])
+            return True
+
+        if prop == 'LoopStatus':
+            status = value.unpack()
+            if status not in ('None', 'Playlist'):
+                # Bluemindo has no repeat-one mode
+                return False
+
+            self.extensions.load_event('SetRepeat', status == 'Playlist')
+            return True
+
+        return False
+
+    def on_repeat_changed(self, value):
+        if self.connection is not None:
+            self.launch_dbus_signal(INTERFACE_P_NAME, ['LoopStatus'])
 
     def on_get_property(self, connection, sender, path, interface, prop):
         return self.get_properties(interface).get(prop)
@@ -220,6 +267,13 @@ class MPRIS:
             'PropertiesChanged',
             GLib.Variant('(sa{sv}as)', (interface, changed, [])))
 
+    def get_track_id(self):
+        if self.song is None:
+            return '/org/mpris/MediaPlayer2/TrackList/NoTrack'
+
+        return ('/fr/erwanbriand/Bluemindo/Track/' +
+                functions.get_hash(self.song.filename, 'track'))
+
     def get_metadata(self):
         if self.song is None:
             return {'mpris:trackid': GLib.Variant(
@@ -227,17 +281,18 @@ class MPRIS:
 
         song = self.song
         metadata = {
-            'mpris:trackid': GLib.Variant(
-                'o', '/fr/erwanbriand/Bluemindo/Track/' +
-                functions.get_hash(song.filename, 'track')),
+            'mpris:trackid': GLib.Variant('o', self.get_track_id()),
             'xesam:album': GLib.Variant('s', song.album),
             'xesam:albumArtist': GLib.Variant('as', [song.artist]),
             'xesam:artist': GLib.Variant('as', [song.artist]),
             'xesam:title': GLib.Variant('s', song.title),
-            'mpris:length': GLib.Variant('x', int(song.length * 1000000)),
             'xesam:url': GLib.Variant(
                 's', Gio.File.new_for_path(song.filename).get_uri()),
         }
+
+        if song.length:
+            metadata['mpris:length'] = GLib.Variant(
+                'x', int(song.length * 1000000))
 
         try:
             metadata['xesam:trackNumber'] = GLib.Variant(

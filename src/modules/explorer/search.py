@@ -14,7 +14,7 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 from gettext import gettext as _, ngettext
-from threading import Thread
+from threading import Event, Thread
 from os.path import join, isfile, exists
 
 from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk, Pango
@@ -64,6 +64,7 @@ class Search:
         self.filter_class = None
         self.filter_buttons = []
         self.pictures = {}
+        self.download_stop = None
         self.default_picture = default_cover()
         self.songs_tree = {}
 
@@ -372,6 +373,8 @@ class Search:
             texture = load_texture(filename, size, size)
             if texture is not None:
                 self.pictures[key] = texture
+                if len(self.pictures) > 256:
+                    self.pictures.pop(next(iter(self.pictures)))
                 return texture
 
         return self.default_picture
@@ -503,18 +506,25 @@ class Search:
         self.completion_model.splice(0, self.completion_model.get_n_items(),
                                      items)
 
+        # The view can be rebuilt while a previous download is running:
+        # ask it to stop before starting the new one.
+        if self.download_stop is not None:
+            self.download_stop.set()
+        self.download_stop = Event()
+
         # Retrieve album covers
         lastfm = LastFm()
         thread = Thread(group=None, target=lastfm.get_albums_pictures,
                         name='coverart',
-                        kwargs={'albums': albums_without_cover}, daemon=True)
+                        kwargs={'albums': albums_without_cover,
+                                'stop': self.download_stop}, daemon=True)
         thread.start()
 
         # Retrieve artist pictures
         thread = Thread(group=None, target=lastfm.get_artists_pictures,
                         name='coverart',
-                        kwargs={'artists': artists_without_picture},
-                        daemon=True)
+                        kwargs={'artists': artists_without_picture,
+                                'stop': self.download_stop}, daemon=True)
         thread.start()
 
     # Artist page

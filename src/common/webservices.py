@@ -253,11 +253,13 @@ class LastFm(WebServices):
         self.set_cached_data('similar-artists', artist_name, artists_list)
         return artists_list
 
-    def get_artists_pictures(self, artists):
+    def get_artists_pictures(self, artists, stop=None):
         """Get a picture for all artists."""
         if len(artists) > 0:
             print ('[ARTIST_PICTURES] downloading %d artists' % len(artists))
             for artist in artists:
+                if stop is not None and stop.is_set():
+                    return
                 self.get_artist_picture(artist)
                 sleep(2)
 
@@ -303,11 +305,13 @@ class LastFm(WebServices):
         else:
             return artist_file
 
-    def get_albums_pictures(self, albums):
+    def get_albums_pictures(self, albums, stop=None):
         """Get a picture for all albums."""
         if len(albums) > 0:
             print ('[ALBUM_PICTURES] downloading %d albums' % len(albums))
             for album in albums:
+                if stop is not None and stop.is_set():
+                    return
                 self.get_album_picture(album[0], album[1])
                 sleep(2)
 

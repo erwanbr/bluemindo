@@ -164,7 +164,7 @@ class Configuration:
         if state:
             style_manager.set_color_scheme(Adw.ColorScheme.FORCE_DARK)
         else:
-            style_manager.set_color_scheme(Adw.ColorScheme.DEFAULT)
+            style_manager.set_color_scheme(Adw.ColorScheme.FORCE_LIGHT)
 
         # Save option
         config.update_key('Window', 'dark_theme', str(int(state)))

@@ -184,7 +184,9 @@ class BluemindoApplication(Adw.Application):
         if bool(int(config.config['Window']['dark_theme'])):
             style_manager.set_color_scheme(Adw.ColorScheme.FORCE_DARK)
         else:
-            style_manager.set_color_scheme(Adw.ColorScheme.DEFAULT)
+            # "Dark mode" is a boolean: when it is off, use the light
+            # theme even if the desktop itself is dark.
+            style_manager.set_color_scheme(Adw.ColorScheme.FORCE_LIGHT)
 
         # Load Bluemindo modules: they connect themselves to the signals
         self.extensions = ExtensionsLoader()

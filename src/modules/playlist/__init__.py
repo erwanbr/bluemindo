@@ -598,7 +598,6 @@ class Playlist:
                                                current_item_data)
                 # The element is an album.
                 else:
-                    self.extensions.load_event('OnAbortPlayback')
                     sng = current_item_data.tracks[0]
                     sng.rg_mode_guess = 'album'
                     self.playlist_current = [item, item_identifier, 0]

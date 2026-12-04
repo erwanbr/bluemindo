@@ -44,9 +44,11 @@ class Player:
         def start_playback(window):
             # Create GStreamer instance
             self.gst = GStreamer()
-            self.gst.set_playback('gapless')
-            self.gst.player.connect('about-to-finish', self.song_nearly_ended)
+            self.gst.set_playback(self.next_pressed,
+                                  self.on_queued_song_started,
+                                  self.on_abort_playback)
             self.gst.stop()
+            self.queued_songs = []
 
             self.current_song = False
             self.current_album = False
@@ -67,7 +69,7 @@ class Player:
 
         self.extensions.connect('OnSongsTreeCreated', acquire_tree)
         self.extensions.connect('OnBluemindoStarted', start_playback)
-        self.extensions.connect('OnPlayNewSong', self.on_play_new_song)
+        self.extensions.connect('OnPlayNewSong', self.on_play_new_song_asked)
         self.extensions.connect('OnPlayNewAlbum', self.on_play_new_album)
         self.extensions.connect('OnAbortPlayback', self.on_abort_playback)
 
@@ -182,12 +184,14 @@ class Player:
             self.extensions.load_event('AskPreviousSong', self.current_song)
 
     def stop_pressed(self, wdg=None):
-        # Aborting playback
-        self.gst.stop()
+        # Aborting playback (at the end of the song if it is ending)
+        if self.gst.stop() == 'DEFERRED':
+            return
 
         # Update global vars
         self.current_song = False
         self.current_album = False
+        self.queued_songs = []
 
         # Update file
         current_playing = join(self.userconf.datadir, 'current-playing')
@@ -251,26 +255,45 @@ class Player:
     def on_abort_playback(self):
         self.stop_pressed(None)
 
+    def on_play_new_song_asked(self, song):
+        # A song from the playlist (its albums included), the search or the
+        # drunk mode: the playlist walks the albums by itself.
+        if getattr(song, 'rg_mode_guess', None) == 'album':
+            self.current_album = False
+        self.on_play_new_song(song)
+
     def on_play_new_song(self, song):
         # Guess ReplayGain mode
         if hasattr(song, 'rg_mode_guess') and song.rg_mode_guess == 'album':
-            self.gst.change_rg_mode('album')
+            rg_mode = 'album'
+        elif not self.current_album:
+            rg_mode = 'track'
+        elif song in self.current_album.tracks:
+            rg_mode = 'album'
         else:
-            if not self.current_album:
-                self.gst.change_rg_mode('track')
-            else:
-                if song in self.current_album.tracks:
-                    self.gst.change_rg_mode('album')
-                else:
-                    self.current_album = False
-                    self.gst.change_rg_mode('track')
+            self.current_album = False
+            rg_mode = 'track'
 
-        # Play the song
-        self.gst.playpause(song.filename)
+        # Play the song, right now or after the current one (gapless)
+        status = self.gst.playpause(song.filename, rg_mode)
 
         # Update global vars
         self.current_song = song
 
+        if status == 'QUEUED':
+            # The user interface is updated when the song starts
+            self.queued_songs.append(song)
+        else:
+            self.queued_songs = []
+            self.song_started(song)
+
+    def on_queued_song_started(self, filename):
+        if len(self.queued_songs) > 0:
+            song = self.queued_songs.pop(0)
+            if song.filename == filename:
+                self.song_started(song)
+
+    def song_started(self, song):
         # Update user interface
         self.btn_playpause.set_icon_name('media-playback-pause-symbolic')
         self.btn_playpause.set_tooltip_text(_('Pause'))
@@ -320,9 +343,6 @@ class Player:
     def on_play_new_album(self, album):
         self.current_album = album
         self.on_play_new_song(album.tracks[0])
-
-    def song_nearly_ended(self, *args):
-        GLib.idle_add(self.next_pressed, True)
 
     def show_player(self, popover):
         # Show the lyrics

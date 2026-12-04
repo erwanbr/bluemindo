@@ -87,8 +87,16 @@ class BluemindoWindow(Adw.ApplicationWindow):
         return toast
 
     def on_close_request(self, window):
-        # Backup window width and height
-        width, height = self.get_default_size()
+        # Backup window width and height. get_default_size() only returns
+        # the size that was set at startup: GTK does not update it when
+        # the user resizes the window.
+        if self.is_maximized() or self.is_fullscreen():
+            # Keep the last normal size, not the maximized one.
+            width, height = self.get_default_size()
+        else:
+            width, height = self.get_width(), self.get_height()
+            if width <= 0 or height <= 0:
+                width, height = self.get_default_size()
         config.config.set('Window', 'width', str(width))
         config.config.set('Window', 'height', str(height))
         config.config.set('Window', 'maximized',

@@ -319,6 +319,9 @@ class AlbumsView:
 
         copyfile(filename, album_file)
 
+        if getattr(self, 'search', None) is not None:
+            self.search.invalidate_picture(album_file)
+
         for item in self.albummodel:
             if item.artist == album_obj.artist and item.name == album_obj.name:
                 self.load_cover(item, album_file)

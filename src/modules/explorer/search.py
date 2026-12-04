@@ -63,6 +63,7 @@ class Search:
         self.filter_class = None
         self.filter_buttons = []
         self.pictures = {}
+        self.default_picture = default_cover()
         self.songs_tree = {}
 
         self.albumview_window = self.aview.wdw_albumview
@@ -355,14 +356,30 @@ class Search:
         icon.set_from_icon_name(item.icon)
 
     def get_picture(self, filename, size):
-        """Return a picture from a file, or the default one."""
+        """Return a picture from a file, or the default one.
+
+        Only existing pictures are cached: covers and artist pictures can
+        be downloaded in the background while Bluemindo is running, and
+        caching the default picture would hide them until the next rescan.
+        """
         key = (filename, size)
-        if key not in self.pictures:
-            texture = None
-            if filename is not None and isfile(filename):
-                texture = load_texture(filename, size, size)
-            self.pictures[key] = texture or default_cover()
-        return self.pictures[key]
+        texture = self.pictures.get(key)
+        if texture is not None:
+            return texture
+
+        if filename is not None and isfile(filename):
+            texture = load_texture(filename, size, size)
+            if texture is not None:
+                self.pictures[key] = texture
+                return texture
+
+        return self.default_picture
+
+    def invalidate_picture(self, filename):
+        """Forget the cached textures of a picture that was replaced."""
+        for key in list(self.pictures):
+            if key[0] == filename:
+                del self.pictures[key]
 
     def matched(self, item):
         data_a = item.name

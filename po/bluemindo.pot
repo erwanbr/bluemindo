@@ -351,7 +351,16 @@ msgstr ""
 #: src/modules/explorer/configuration.py:82
 msgid ""
 "ReplayGain loudness normalization avoids the common problem of having to "
-"manually adjust volume levels between tracks."
+"manually adjust volume levels between tracks. For MP3 files, the gain is "
+"applied to the file itself (mp3gain), not only stored in tags."
+msgstr ""
+
+#: src/modules/explorer/configuration.py
+msgid "Analysis in progress…"
+msgstr ""
+
+#: src/modules/explorer/configuration.py
+msgid "⚠ Some albums could not be analysed. Check the logs for details."
 msgstr ""
 
 #: src/modules/explorer/configuration.py:92

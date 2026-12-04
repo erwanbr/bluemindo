@@ -25,6 +25,10 @@ On Debian:
 An album is processed only if at least one of its files has no
 ReplayGain value; the files that already have one are left untouched.
 
+For MP3 files, mp3gain applies the gain to the audio itself (it keeps an
+undo tag), so those files are modified; FLAC and Ogg Vorbis files only
+receive tags.
+
 Project site:
  * http://bluemindo.codingteam.net
 

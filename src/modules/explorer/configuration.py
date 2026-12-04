@@ -15,6 +15,7 @@
 
 from gettext import gettext as _
 from threading import Thread
+from traceback import print_exc
 
 from gi.repository import Adw, Gio, GLib, GObject, Gtk
 
@@ -32,6 +33,8 @@ class Configuration:
         self.window = window
         self.rgain = ReplayGain()
         self.analyzing = False
+        self.analysis_stop = False
+        self.analysis_text = ''
 
         action = Gio.SimpleAction.new('preferences', None)
         action.connect('activate', self.on_open_config)
@@ -86,7 +89,9 @@ class Configuration:
             title=_('Normalize loudness'),
             description=_('ReplayGain loudness normalization avoids the '
                           'common problem of having to manually adjust '
-                          'volume levels between tracks.'))
+                          'volume levels between tracks. For MP3 files, the '
+                          'gain is applied to the file itself (mp3gain), not '
+                          'only stored in tags.'))
         page.add(group)
 
         rg_row = Adw.SwitchRow(title=_('Activate'))
@@ -122,6 +127,8 @@ class Configuration:
                   'packages: metaflac, vorbisgain, mp3gain.'))
         elif self.analyzing:
             check_btn.set_sensitive(False)
+            analysis_row.set_subtitle(self.analysis_text or
+                                      _('Analysis in progress…'))
 
         check_btn.connect('clicked', self.on_replaygain_analysis,
                           analysis_row)
@@ -129,33 +136,91 @@ class Configuration:
         dialog.present(self.window)
 
     def on_replaygain_analysis(self, widget, row):
+        if self.analyzing:
+            return
+
         self.analyzing = True
+        self.analysis_stop = False
+        self.analysis_text = _('Checking files… Please wait.')
         widget.set_sensitive(False)
-        row.set_subtitle(_('Checking files… Please wait.'))
+        row.set_subtitle(self.analysis_text)
 
         spinner = Adw.Spinner()
         row.add_suffix(spinner)
 
-        def launch():
-            folder = config.config['Explorer']['folder']
-            albums_to_process, albums_format = (
-                self.rgain.check_albums_needing_process(folder))
-            total = len(albums_to_process)
+        stop_btn = Gtk.Button(label=_('Stop'), valign=Gtk.Align.CENTER)
+        row.add_suffix(stop_btn)
 
-            for album in albums_to_process:
-                GLib.idle_add(row.set_subtitle,
-                              _('Processing %(count)d albums… Time for a '
-                                'coffee!') % {'count': total})
-                self.rgain.process_album(album, albums_format)
-                total -= 1
+        # The preferences dialog can be closed while the analysis is
+        # running: the thread must never touch destroyed widgets.
+        alive = {'value': True}
 
-            def done():
-                self.analyzing = False
-                row.remove(spinner)
+        def detach(*args):
+            alive['value'] = False
+
+        dialog = row.get_ancestor(Adw.PreferencesDialog)
+        if dialog is not None:
+            dialog.connect('closed', detach)
+
+        def stop_analysis(*args):
+            self.analysis_stop = True
+            stop_btn.set_sensitive(False)
+
+        stop_btn.connect('clicked', stop_analysis)
+
+        def update_subtitle(text):
+            self.analysis_text = text
+            if alive['value']:
+                row.set_subtitle(text)
+            return False
+
+        def set_text(text):
+            # Called from the analysis thread: go through the main loop.
+            GLib.idle_add(update_subtitle, text)
+
+        def done(failures):
+            self.analyzing = False
+            if not alive['value']:
+                return False
+
+            row.remove(spinner)
+            row.remove(stop_btn)
+            widget.set_sensitive(True)
+
+            if failures:
+                row.set_subtitle(_('⚠ Some albums could not be analysed. '
+                                   'Check the logs for details.'))
+            else:
                 row.set_subtitle(_('✔ Files are ready. Listen up!'))
-                widget.set_sensitive(True)
 
-            GLib.idle_add(done)
+            return False
+
+        def launch():
+            failures = 0
+
+            try:
+                folder = config.config['Explorer']['folder']
+                albums_to_process, albums_format = (
+                    self.rgain.check_albums_needing_process(folder))
+                total = len(albums_to_process)
+
+                for album in albums_to_process:
+                    if self.analysis_stop:
+                        break
+
+                    set_text(_('Processing %(count)d albums… Time for a '
+                               'coffee!') % {'count': total})
+                    ok, details = self.rgain.process_album(album,
+                                                           albums_format)
+                    if not ok:
+                        failures += 1
+                        print('[REPLAYGAIN] %s: %s' % (album, details))
+                    total -= 1
+            except Exception:
+                print_exc()
+                failures = failures or 1
+            finally:
+                GLib.idle_add(done, failures)
 
         thread = Thread(group=None, target=launch, name='replaygain',
                         args=(), daemon=True)

@@ -17,7 +17,7 @@ from re import compile as re_compile
 from os.path import join
 from glob import glob, escape as glob_escape
 from os import walk
-from subprocess import run
+from subprocess import DEVNULL, run
 from mutagen import File as mutagen_file
 from mutagen.apev2 import APEv2, error as APEError
 from shutil import which as shutil_which
@@ -92,16 +92,29 @@ class ReplayGain(object):
         return missing
 
     def process_album(self, folder, albums_format):
+        """Analyze an album and return (success, error message)."""
         extension = albums_format[folder].lstrip('.')
         files = sorted(glob(join(glob_escape(folder), '*.' + extension)))
         if len(files) == 0:
-            return
+            return True, ''
 
         if extension == 'flac':
             command = ['metaflac', '--add-replay-gain']
         elif extension in ('ogg', 'oga'):
             command = ['vorbisgain', '-a']
         else:
-            command = ['mp3gain', '-a']
+            # mp3gain changes the audio itself. -k lowers the gain instead
+            # of asking about clipping, so the tool never waits for an
+            # answer on stdin.
+            command = ['mp3gain', '-a', '-k']
 
-        run(command + files, cwd=folder, check=False)
+        result = run(command + files, cwd=folder, stdin=DEVNULL,
+                     capture_output=True, text=True, check=False)
+
+        if result.returncode != 0:
+            details = (result.stderr or result.stdout).strip().splitlines()
+            if details:
+                return False, details[-1]
+            return False, 'exit code %d' % result.returncode
+
+        return True, ''

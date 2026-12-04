@@ -60,6 +60,14 @@ class BluemindoWindow(Adw.ApplicationWindow):
         if bool(int(config.config['Window']['maximized'])):
             self.maximize()
 
+        # Load the application stylesheet from the GResource
+        provider = Gtk.CssProvider()
+        provider.load_from_resource('/fr/erwanbriand/Bluemindo/style.css')
+        display = Gdk.Display.get_default()
+        if display is not None:
+            Gtk.StyleContext.add_provider_for_display(
+                display, provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+
         self.loading_page.set_paintable(
             Gdk.Texture.new_from_resource(BLUEMINDO_PICTURE))
 

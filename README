@@ -1,6 +1,30 @@
 Bluemindo trunk
 Ergonomic and modern music player designed for audiophiles.
 
+ ************
+   REPLAYGAIN
+ ************
+
+Loudness normalization is applied during playback by GStreamer:
+Bluemindo inserts the rgvolume and rglimiter elements (from
+gst-plugins-good) in the audio pipeline, and the preferences choose
+whether it is enabled and whether the album or the track gain is used.
+Files that already carry ReplayGain tags are normalized without any
+extra tool.
+
+Computing the missing tags from the preferences ("Analyze music
+files") is optional, and needs the analyzer of each format present in
+the music folder:
+ * metaflac    for FLAC
+ * vorbisgain  for Ogg Vorbis
+ * mp3gain     for MP3
+
+On Debian:
+  # apt install metaflac vorbisgain mp3gain
+
+An album is processed only if at least one of its files has no
+ReplayGain value; the files that already have one are left untouched.
+
 Project site:
  * http://bluemindo.codingteam.net
 

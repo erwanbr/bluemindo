@@ -14,7 +14,8 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 from urllib.parse import quote as urllib_quote
-from re import findall as re_findall, sub as re_sub, compile as re_compile
+from html import unescape as html_unescape
+from re import search as re_search, sub as re_sub
 from os.path import isfile, join
 from unicodedata import normalize
 
@@ -62,84 +63,76 @@ class LyricsDownloader:
         # Return the lyrics
         return lyrics
 
-class LyricsMode(WebServices):
+def html_to_text(html):
+    """Return the text of a piece of HTML, with its line breaks."""
+    # The line breaks are the <br> tags, not the ones of the HTML source
+    text = re_sub(r'\s+', ' ', html)
+    text = re_sub(r'(?i)<br\s*/?>', '\n', text)
+    text = re_sub(r'(?s)<.*?>', '', text)
+    text = re_sub(r'[ \t\xa0]+', ' ', html_unescape(text))
+    # Remove the spaces at the start of the lines, then the blank lines
+    # around the lyrics
+    text = '\n'.join(line.strip() for line in text.split('\n'))
+    return re_sub(r'\n{3,}', '\n\n', text).strip()
+
+
+def url_name(txt, separator):
+    """Return a name as written in the URLs of the lyrics websites."""
+    txt = clean_txt(txt).lower()
+    # The websites drop the leading "The" of the bands
+    if txt.startswith('the ') and len(txt) > 4:
+        txt = txt[4:]
+    txt = normalize('NFD', txt).encode('ascii', 'ignore').decode('ascii')
+    return urllib_quote(txt.replace(' ', separator))
+
+
+class LyricsWebsite(WebServices):
+    """A website that gives lyrics in a block of its pages."""
+
+    # Regular expression matching the block of lyrics
+    lyrics_block = None
+
+    def get_url(self, title, artist):
+        raise NotImplementedError
+
+    def get_lyrics(self, title, artist):
+        try:
+            page = self.get_html(self.get_url(title, artist))
+        except OSError:
+            # Not found (HTTP 404 included) or network error
+            return None
+
+        page = page.decode('utf-8', 'replace')
+        match = re_search(self.lyrics_block, page)
+        if match is None:
+            return None
+
+        lyrics = html_to_text(match.group(1))
+        return lyrics if lyrics != '' else None
+
+
+class LyricsMode(LyricsWebsite):
     """Wrapper for LyricsMode.com."""
 
-    def get_lyrics(self, title, artist):
-        lyrics = ''
+    lyrics_block = r'(?s)<div[^>]*\bid="lyrics_text"[^>]*>(.*?)</div>'
 
-        artist = clean_txt(artist)
-        artist = artist.replace(' ', '_').lower()
-        artist = normalize('NFD', artist).encode('ascii', 'ignore')
+    def get_url(self, title, artist):
+        artist = url_name(artist, '_')
+        return 'https://www.lyricsmode.com/lyrics/%s/%s/%s.html' % (
+            artist[0], artist, url_name(title, '_'))
 
-        title = clean_txt(title)
-        title = title.replace(' ', '_').lower()
-        title = normalize('NFD', title).encode('ascii', 'ignore')
 
-        url = ('https://www.lyricsmode.com/lyrics/%s/%s/%s.html' % (
-               urllib_quote(artist.decode('utf-8'))[0],
-               urllib_quote(artist.decode('utf-8')),
-               urllib_quote(title.decode('utf-8'))))
-
-        try:
-            page = self.get_html(url)
-        except OSError:
-            page = ''
-
-        clean_reg = re_compile('<.*?>')
-        for txt in re_findall('(?s)<div id="lyrics_text" ' +
-                              'class="js-new-text-select" ' +
-                              'style="position: relative;">(.*?)' +
-                              '<div class="lm-explanation-button-list js-' +
-                              'annotation-button hide">', str(page)):
-            txt = txt[30:]
-            txt = re_sub(clean_reg, '', txt)
-            txt = txt.replace('\\\'', "'")
-            txt = txt.replace('\\n', '\n')
-
-            lyrics = txt
-
-        if lyrics != '':
-            return lyrics
-        else:
-            return None
-
-class AZLyrics(WebServices):
+class AZLyrics(LyricsWebsite):
     """Wrapper for AZLyrics.com"""
 
-    def get_lyrics(self, title, artist):
-        lyrics = ''
+    lyrics_block = (r'(?s)<!-- Usage of azlyrics\.com content by any '
+                    r'third-party lyrics provider is prohibited by our '
+                    r'licensing agreement\. Sorry about that\. -->(.*?)</div>')
 
-        artist = clean_txt(artist)
-        artist = artist.replace(' ', '').lower()
-        artist = normalize('NFD', artist).encode('ascii', 'ignore')
+    def get_url(self, title, artist):
+        artist = url_name(artist, '')
 
-        title = clean_txt(title)
-        title = title.replace(' ', '').lower()
-        title = normalize('NFD', title).encode('ascii', 'ignore')
-
-        url = ('https://www.azlyrics.com/lyrics/%s/%s.html' % (
-               urllib_quote(artist.decode('utf-8')),
-               urllib_quote(title.decode('utf-8'))))
-
-        try:
-            page = self.get_html(url)
-        except OSError:
-            page = ''
-
-        clean_reg = re_compile('<.*?>')
-        for txt in re_findall('(?s)<!-- Usage of azlyrics.com content by any ' +
-                              'third-party lyrics provider is prohibited by ' +
-                              'our licensing agreement. Sorry about that. ' +
-                              '-->(.*?)</div>', str(page)):
-            txt = re_sub(clean_reg, '', txt)
-            txt = txt.replace('\\\'', "'")
-            txt = txt.replace('\\n', '\n')
-            txt = txt.replace('\\r', '')
-
-            lyrics = txt
-
-        if lyrics != '':
-            return lyrics
-        else:
-            return None
+        # Only letters and digits in the URLs
+        artist = re_sub('[^a-z0-9]', '', artist)
+        title = re_sub('[^a-z0-9]', '', url_name(title, ''))
+        return 'https://www.azlyrics.com/lyrics/%s/%s.html' % (artist, title)

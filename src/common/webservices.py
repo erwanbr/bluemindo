@@ -16,7 +16,7 @@
 from os.path import join, exists
 from os import makedirs
 from base64 import b64decode
-from urllib.request import urlopen, urlretrieve
+from urllib.request import Request, urlopen
 from urllib.parse import quote
 from threading import Lock
 from time import time, sleep
@@ -30,6 +30,21 @@ from bluemindo.common.functions import Functions
 # Network timeout, in seconds
 TIMEOUT = 15
 
+# Some websites refuse the default user agent of Python
+USER_AGENT = 'Bluemindo/2.0'
+
+
+def open_url(url):
+    """Open an URL with the user agent of Bluemindo."""
+    request = Request(url, headers={'User-Agent': USER_AGENT})
+    return urlopen(request, timeout=TIMEOUT)
+
+
+def urlretrieve(url, filename):
+    """Download an URL into a file."""
+    with open_url(url) as req, open(filename, 'wb') as file_:
+        file_.write(req.read())
+
 class WebServices(object):
     """A class to handles many WebServices."""
 
@@ -40,7 +55,7 @@ class WebServices(object):
     def get_xml(self, url):
         """This function downloads a file and returns an ElementTree object."""
         try:
-            with urlopen(url, timeout=TIMEOUT) as req:
+            with open_url(url) as req:
                 content = req.read()
         except OSError:
             # Network error (offline, timeout, HTTP error…)
@@ -53,7 +68,7 @@ class WebServices(object):
 
     def get_html(self, url):
         """This function downloads a file and returns its content."""
-        with urlopen(url, timeout=TIMEOUT) as req:
+        with open_url(url) as req:
             content = req.read()
 
         return content

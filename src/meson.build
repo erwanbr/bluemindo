@@ -47,6 +47,7 @@ install_data(
   'widgets.py',
   'extensionsloader.py',
   'common/__init__.py',
+  'common/activities.py',
   'common/config.py',
   'common/functions.py',
   'common/sqlite.py',

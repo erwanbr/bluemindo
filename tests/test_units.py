@@ -157,3 +157,28 @@ print(module.ReplayGain().process_album(%r, {%r: '.flac'}))
 
 if __name__ == '__main__':
     unittest.main()
+
+class ActivityManagerTest(unittest.TestCase):
+    def test_lifecycle(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            code = r'''
+import gi
+gi.require_version('GLib', '2.0')
+from gi.repository import GLib
+from bluemindo.common.activities import ActivityManager
+
+manager = ActivityManager.get_default()
+a = manager.start('Task A', 'detail')
+print(len(manager.activities))
+manager.update(a, detail='50 %', fraction=0.5)
+loop = GLib.MainLoop(); GLib.timeout_add(100, loop.quit); loop.run()
+print(a.props.detail, a.props.fraction)
+manager.finish(a)
+loop = GLib.MainLoop(); GLib.timeout_add(100, loop.quit); loop.run()
+print(len(manager.activities))
+'''
+            result = run_python(code, base_env(tmp))
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn('1', result.stdout.split())
+            self.assertIn('50 %', result.stdout)
+            self.assertTrue(result.stdout.strip().endswith('0'))

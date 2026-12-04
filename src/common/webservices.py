@@ -256,14 +256,16 @@ class LastFm(WebServices):
         self.set_cached_data('similar-artists', artist_name, artists_list)
         return artists_list
 
-    def get_artists_pictures(self, artists, stop=None):
+    def get_artists_pictures(self, artists, stop=None, progress=None):
         """Get a picture for all artists."""
         if len(artists) > 0:
             log.info('[ARTIST_PICTURES] downloading %d artists', len(artists))
-            for artist in artists:
+            for index, artist in enumerate(artists, 1):
                 if stop is not None and stop.is_set():
                     return
                 self.get_artist_picture(artist)
+                if progress is not None:
+                    progress(index, len(artists))
                 sleep(2)
 
     def get_artist_picture(self, artist_name):
@@ -308,14 +310,16 @@ class LastFm(WebServices):
         else:
             return artist_file
 
-    def get_albums_pictures(self, albums, stop=None):
+    def get_albums_pictures(self, albums, stop=None, progress=None):
         """Get a picture for all albums."""
         if len(albums) > 0:
             log.info('[ALBUM_PICTURES] downloading %d albums', len(albums))
-            for album in albums:
+            for index, album in enumerate(albums, 1):
                 if stop is not None and stop.is_set():
                     return
                 self.get_album_picture(album[0], album[1])
+                if progress is not None:
+                    progress(index, len(albums))
                 sleep(2)
 
     def get_album_picture(self, artist_name, album_name):

@@ -17,6 +17,7 @@ from gi.repository import Adw, Gdk, Gio, Gtk
 
 from bluemindo.common.config import ConfigLoader
 from bluemindo.common.functions import BLUEMINDO_PICTURE
+from bluemindo.widgets import ActivitiesButton
 
 config = ConfigLoader()
 
@@ -73,6 +74,9 @@ class BluemindoWindow(Adw.ApplicationWindow):
 
         # Typing anywhere in the window starts a search
         self.search_entry.set_key_capture_widget(self)
+
+        self.activities_button = ActivitiesButton()
+        self.header_bar.pack_end(self.activities_button)
 
         self.connect('close-request', self.on_close_request)
 

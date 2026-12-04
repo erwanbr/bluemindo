@@ -27,6 +27,7 @@ from bluemindo.modules.explorer.filter import Filter
 from bluemindo.modules.explorer.configuration import Configuration
 
 from bluemindo.common.functions import Functions
+from bluemindo.common.activities import ActivityManager
 from bluemindo.common.config import ConfigLoader
 
 from bluemindo.models.song import Song
@@ -40,12 +41,18 @@ class LoadingPageProgress(ScanProgress):
     def __init__(self, window):
         self.window = window
         self.pulsing = False
+        self.activity = None
+        self.activities = ActivityManager.get_default()
 
     def set_text(self, text):
         GLib.idle_add(self.window.loading_label.set_text, text)
+        if self.activity is not None:
+            self.activities.update(self.activity, detail=text)
 
     def set_fraction(self, fraction):
         GLib.idle_add(self.window.loading_progress.set_fraction, fraction)
+        if self.activity is not None:
+            self.activities.update(self.activity, fraction=fraction)
 
     def pulse(self):
         def pb_pulse():
@@ -91,6 +98,7 @@ class Explorer:
     def __init__(self, extensionsloader):
         self.extensions = extensionsloader
         self.module = {'name': 'Explorer'}
+        self.scan_activity = None
 
         self.functions = Functions()
         self.userconf = ConfigLoader()
@@ -189,6 +197,10 @@ class Explorer:
         self.window.main_stack.set_visible_child_name('loading')
 
         progress = LoadingPageProgress(self.window)
+        progress.activity = ActivityManager.get_default().start(
+            _('Scanning the music library'), detail=info)
+        self.scan_activity = progress.activity
+
         if not force_scan:
             progress.pulse()
 
@@ -236,11 +248,16 @@ class Explorer:
         except Exception as exc:
             log.exception('Could not build the albums view')
             self.on_scan_failed(exc)
+        else:
+            if self.scan_activity is not None:
+                ActivityManager.get_default().finish(self.scan_activity)
 
         return False
 
     def on_scan_failed(self, error):
         """Unfreeze the interface after a failed scan."""
+        if self.scan_activity is not None:
+            ActivityManager.get_default().finish(self.scan_activity)
         self.scanning = False
         self.set_sensitive(True)
 

@@ -22,6 +22,7 @@ from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk, Pango
 
 from bluemindo.common.sqlite import SQLite
 from bluemindo.common.functions import Functions
+from bluemindo.common.activities import ActivityManager
 from bluemindo.common.config import ConfigLoader
 from bluemindo.common.webservices import LastFm
 from bluemindo.modules.explorer.musicdb import MusicDatabase
@@ -60,6 +61,7 @@ class Playlist:
 
         self.functions = Functions()
         self.userconf = ConfigLoader()
+        self.activities = ActivityManager.get_default()
 
         self.config = {}
         rpt = self.userconf.config['Playlist']['repeat']
@@ -769,7 +771,17 @@ class Playlist:
 
             if not self.is_in_similar_thread:
                 self.is_in_similar_thread = True
-                thread = Thread(group=None, target=download_similars,
+                activity = self.activities.start(
+                    _('Looking for similar songs'),
+                    detail=song.title + ' — ' + song.artist)
+
+                def run_similars():
+                    try:
+                        download_similars()
+                    finally:
+                        self.activities.finish(activity)
+
+                thread = Thread(group=None, target=run_similars,
                                 name='similars', args=(), daemon=True)
                 thread.start()
 

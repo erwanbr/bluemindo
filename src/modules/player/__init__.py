@@ -22,6 +22,7 @@ from threading import Thread
 
 from gi.repository import Adw, GLib, Gtk, Pango
 
+from bluemindo.common.activities import ActivityManager
 from bluemindo.common.functions import Functions, default_cover, load_texture
 from bluemindo.common.config import ConfigLoader
 from bluemindo.media.gstreamer import GStreamer
@@ -30,6 +31,7 @@ from bluemindo.modules.player.mpris import MPRIS
 from bluemindo.widgets import CoverPicture
 
 log = logging.getLogger(__name__)
+activities = ActivityManager.get_default()
 
 
 class Player:
@@ -386,10 +388,16 @@ class Player:
         # Download lyrics
         self.lyrics_searched = None
 
+        lyrics_activity = activities.start(
+            _('Looking for lyrics'), detail=title + ' — ' + artist)
+
         def download_lyrics():
-            self.lyrics_downloader.get_lyrics(title, artist)
-            self.lyrics_searched = song.filename
-            GLib.idle_add(self.update_lyrics)
+            try:
+                self.lyrics_downloader.get_lyrics(title, artist)
+                self.lyrics_searched = song.filename
+                GLib.idle_add(self.update_lyrics)
+            finally:
+                activities.finish(lyrics_activity)
 
         thread = Thread(group=None, target=download_lyrics, name='lyrics',
                         daemon=True)

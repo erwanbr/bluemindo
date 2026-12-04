@@ -19,6 +19,7 @@ from os.path import join, isfile, exists
 
 from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk, Pango
 
+from bluemindo.common.activities import ActivityManager
 from bluemindo.common.functions import Functions, default_cover, load_texture
 from bluemindo.common.config import ConfigLoader
 from bluemindo.common.webservices import LastFm
@@ -65,6 +66,7 @@ class Search:
         self.filter_buttons = []
         self.pictures = {}
         self.download_stop = None
+        self.activities = ActivityManager.get_default()
         self.default_picture = default_cover()
         self.songs_tree = {}
 
@@ -511,21 +513,49 @@ class Search:
         if self.download_stop is not None:
             self.download_stop.set()
         self.download_stop = Event()
+        stop_event = self.download_stop
+        self.download_cancel = Gio.Cancellable()
+        self.download_cancel.connect(lambda *args: stop_event.set())
 
-        # Retrieve album covers
         lastfm = LastFm()
-        thread = Thread(group=None, target=lastfm.get_albums_pictures,
-                        name='coverart',
-                        kwargs={'albums': albums_without_cover,
-                                'stop': self.download_stop}, daemon=True)
-        thread.start()
 
-        # Retrieve artist pictures
-        thread = Thread(group=None, target=lastfm.get_artists_pictures,
-                        name='coverart',
-                        kwargs={'artists': artists_without_picture,
-                                'stop': self.download_stop}, daemon=True)
-        thread.start()
+        if len(albums_without_cover) > 0:
+            activity = self.activities.start(
+                _('Downloading album covers'),
+                detail='0 / %d' % len(albums_without_cover),
+                cancellable=self.download_cancel)
+
+            def download_albums():
+                try:
+                    lastfm.get_albums_pictures(
+                        albums_without_cover, stop=self.download_stop,
+                        progress=lambda done, total: self.activities.update(
+                            activity, detail='%d / %d' % (done, total),
+                            fraction=done / total))
+                finally:
+                    self.activities.finish(activity)
+
+            Thread(group=None, target=download_albums, name='coverart',
+                   daemon=True).start()
+
+        if len(artists_without_picture) > 0:
+            activity = self.activities.start(
+                _('Downloading artist pictures'),
+                detail='0 / %d' % len(artists_without_picture),
+                cancellable=self.download_cancel)
+
+            def download_artists():
+                try:
+                    lastfm.get_artists_pictures(
+                        artists_without_picture, stop=self.download_stop,
+                        progress=lambda done, total: self.activities.update(
+                            activity, detail='%d / %d' % (done, total),
+                            fraction=done / total))
+                finally:
+                    self.activities.finish(activity)
+
+            Thread(group=None, target=download_artists, name='coverart',
+                   daemon=True).start()
 
     # Artist page
 

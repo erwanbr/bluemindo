@@ -21,10 +21,12 @@ from gi.repository import Adw, Gio, GLib, GObject, Gtk
 
 from bluemindo.media.replaygain import ReplayGain
 from bluemindo.common.config import ConfigLoader
+from bluemindo.common.activities import ActivityManager
 from bluemindo.common.functions import is_flatpak
 from bluemindo.common.theme import THEMES, apply_theme
 config = ConfigLoader()
 log = logging.getLogger(__name__)
+activities = ActivityManager.get_default()
 
 DRUNK_MODES = ['similar', 'random']
 REPLAYGAIN_MODES = ['auto', 'album', 'track']
@@ -37,6 +39,7 @@ class Configuration:
         self.analyzing = False
         self.analysis_stop = False
         self.analysis_text = ''
+        self.rg_activity = None
 
         action = Gio.SimpleAction.new('preferences', None)
         action.connect('activate', self.on_open_config)
@@ -150,6 +153,9 @@ class Configuration:
         self.analyzing = True
         self.analysis_stop = False
         self.analysis_text = _('Checking files… Please wait.')
+        self.rg_activity = activities.start(
+            _('Analysing loudness'), detail=self.analysis_text,
+            cancel_callback=self.request_stop_analysis)
         widget.set_sensitive(False)
         row.set_subtitle(self.analysis_text)
 
@@ -178,6 +184,7 @@ class Configuration:
 
         def update_subtitle(text):
             self.analysis_text = text
+            activities.update(self.rg_activity, detail=text)
             if alive['value']:
                 row.set_subtitle(text)
             return False
@@ -188,6 +195,9 @@ class Configuration:
 
         def done(failures):
             self.analyzing = False
+            if self.rg_activity is not None:
+                activities.finish(self.rg_activity)
+                self.rg_activity = None
             if not alive['value']:
                 return False
 
@@ -211,6 +221,7 @@ class Configuration:
                 albums_to_process, albums_format = (
                     self.rgain.check_albums_needing_process(folder))
                 total = len(albums_to_process)
+                initial = total
 
                 for album in albums_to_process:
                     if self.analysis_stop:
@@ -224,6 +235,9 @@ class Configuration:
                         failures += 1
                         log.error('[REPLAYGAIN] %s: %s', album, details)
                     total -= 1
+                    activities.update(
+                        self.rg_activity,
+                        fraction=((initial - total) / initial) if initial else -1)
             except Exception:
                 log.exception('ReplayGain analysis failed')
                 failures = failures or 1
@@ -240,6 +254,9 @@ class Configuration:
         # Apply the theme right away and save the option
         apply_theme(value)
         config.update_key('Window', 'theme', value)
+
+    def request_stop_analysis(self):
+        self.analysis_stop = True
 
     def on_switch(self, widget, param, group, key):
         state = widget.get_active()

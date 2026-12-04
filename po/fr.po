@@ -600,6 +600,46 @@ msgstr "Bluemindo nécessite GTK 4.10 ou une version plus récente."
 msgid "Bluemindo requires libadwaita 1.6 or newer."
 msgstr "Bluemindo nécessite libadwaita 1.6 ou une version plus récente."
 
+#: src/common/activities.py src/widgets.py src/modules/explorer/__init__.py
+msgid "Background tasks"
+msgstr "Tâches de fond"
+
+#: src/common/activities.py src/widgets.py src/modules/explorer/__init__.py
+msgid "No background task"
+msgstr "Aucune tâche en fond"
+
+#: src/common/activities.py src/widgets.py src/modules/explorer/__init__.py
+msgid "Cancel"
+msgstr "Annuler"
+
+#: src/common/activities.py src/widgets.py src/modules/explorer/__init__.py
+msgid "Cancelling…"
+msgstr "Annulation…"
+
+#: src/common/activities.py src/widgets.py src/modules/explorer/__init__.py
+msgid "Scanning the music library"
+msgstr "Analyse de la bibliothèque"
+
+#: src/common/activities.py src/widgets.py src/modules/explorer/__init__.py
+msgid "Downloading album covers"
+msgstr "Téléchargement des pochettes"
+
+#: src/common/activities.py src/widgets.py src/modules/explorer/__init__.py
+msgid "Downloading artist pictures"
+msgstr "Téléchargement des portraits d'artistes"
+
+#: src/common/activities.py src/widgets.py src/modules/explorer/__init__.py
+msgid "Looking for lyrics"
+msgstr "Recherche des paroles"
+
+#: src/common/activities.py src/widgets.py src/modules/explorer/__init__.py
+msgid "Analysing loudness"
+msgstr "Analyse du volume"
+
+#: src/common/activities.py src/widgets.py src/modules/explorer/__init__.py
+msgid "Looking for similar songs"
+msgstr "Recherche de morceaux similaires"
+
 #~ msgid "Exit and go back to albums view"
 #~ msgstr "Quitter et revenir à la vue des albums"
 

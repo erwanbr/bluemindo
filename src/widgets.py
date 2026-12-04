@@ -18,8 +18,13 @@ gi.require_version('Gdk', '4.0')
 gi.require_version('Graphene', '1.0')
 gi.require_version('Gsk', '4.0')
 gi.require_version('Gtk', '4.0')
+gi.require_version('Pango', '1.0')
 
-from gi.repository import Gdk, Graphene, GObject, Gsk, Gtk
+from gettext import gettext as _
+
+from gi.repository import Gdk, Graphene, GObject, Gsk, Gtk, Pango
+
+from bluemindo.common.activities import ActivityManager
 
 # Radius of the rounded corners, in pixels (same as the old CSS rule)
 COVER_RADIUS = 6.0
@@ -149,3 +154,130 @@ def cover_from_template(picture, content_fit=Gtk.ContentFit.CONTAIN):
         parent.insert_child_after(cover, previous)
 
     return cover
+
+
+class ActivitiesButton(Gtk.MenuButton):
+    """Header button listing the background tasks that are running."""
+
+    __gtype_name__ = 'BluemindoActivitiesButton'
+
+    def __init__(self):
+        super().__init__()
+
+        self.manager = ActivityManager.get_default()
+        self.rows = {}
+        self.empty_label = Gtk.Label(label=_('No background task'))
+        self.empty_label.add_css_class('dim-label')
+        self.empty_label.add_css_class('caption')
+        self.empty_label.set_margin_top(6)
+        self.empty_label.set_margin_bottom(6)
+
+        self.popover_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL,
+                                   spacing=12, margin_top=12,
+                                   margin_bottom=12, margin_start=12,
+                                   margin_end=12)
+        self.popover_box.append(self.empty_label)
+
+        scroll = Gtk.ScrolledWindow(child=self.popover_box,
+                                    propagate_natural_height=True,
+                                    min_content_width=360,
+                                    max_content_height=420,
+                                    hscrollbar_policy=Gtk.PolicyType.NEVER)
+        self.set_popover(Gtk.Popover(child=scroll))
+
+        self.add_css_class('flat')
+        self.set_tooltip_text(_('Background tasks'))
+
+        self.spinner = Gtk.Spinner()
+        self.count_label = Gtk.Label()
+        box = Gtk.Box(spacing=6)
+        box.append(self.spinner)
+        box.append(self.count_label)
+        self.set_child(box)
+
+        self.manager.connect('activity-added', self.on_activity_added)
+        self.manager.connect('activity-removed', self.on_activity_removed)
+        self.manager.connect('activity-changed', self.on_activity_changed)
+
+        self.set_visible(False)
+
+    def on_activity_added(self, manager, activity):
+        if self.empty_label.get_parent() is not None:
+            self.popover_box.remove(self.empty_label)
+
+        row = self.create_row(activity)
+        self.popover_box.append(row)
+        self.update_indicator()
+
+    def on_activity_removed(self, manager, activity):
+        widgets = self.rows.pop(id(activity), None)
+        if widgets is not None:
+            self.popover_box.remove(widgets[0])
+
+        if not self.manager.activities:
+            if self.empty_label.get_parent() is None:
+                self.popover_box.append(self.empty_label)
+
+        self.update_indicator()
+
+    def on_activity_changed(self, manager, activity):
+        self.update_row(activity)
+
+    def update_indicator(self):
+        tasks = self.manager.activities
+        self.set_visible(bool(tasks))
+
+        if tasks:
+            self.spinner.start()
+            self.count_label.set_text(str(len(tasks)))
+        else:
+            self.spinner.stop()
+            self.count_label.set_text('')
+
+    def create_row(self, activity):
+        row = Gtk.Box(spacing=8)
+
+        text = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2,
+                       hexpand=True)
+        title = Gtk.Label(xalign=0, wrap=True, max_width_chars=30,
+                          wrap_mode=Pango.WrapMode.WORD_CHAR)
+        title.add_css_class('heading')
+        detail = Gtk.Label(xalign=0, ellipsize=Pango.EllipsizeMode.END)
+        detail.add_css_class('dim-label')
+        detail.add_css_class('caption')
+        progress = Gtk.ProgressBar(margin_top=2)
+        text.append(title)
+        text.append(detail)
+        text.append(progress)
+        row.append(text)
+
+        cancel = None
+        if activity.cancellable is not None or activity._cancel_callback:
+            cancel = Gtk.Button(icon_name='process-stop-symbolic',
+                                valign=Gtk.Align.CENTER)
+            cancel.add_css_class('flat')
+            cancel.set_tooltip_text(_('Cancel'))
+            cancel.connect('clicked', self.on_cancel, activity, cancel)
+            row.append(cancel)
+
+        self.rows[id(activity)] = (row, title, detail, progress, cancel)
+        self.update_row(activity)
+        return row
+
+    def update_row(self, activity):
+        widgets = self.rows.get(id(activity))
+        if widgets is None:
+            return
+
+        row, title, detail, progress, cancel = widgets
+        title.set_text(activity.props.title)
+        detail.set_text(activity.props.detail)
+
+        fraction = activity.props.fraction
+        progress.set_visible(fraction >= 0)
+        if fraction >= 0:
+            progress.set_fraction(fraction)
+
+    def on_cancel(self, button, activity, cancel_button):
+        cancel_button.set_sensitive(False)
+        self.manager.cancel(activity)

@@ -124,20 +124,31 @@ class BluemindoApplication(Adw.Application):
         return action
 
     def do_handle_local_options(self, options):
-        options = options.end().unpack()
+        # Do not call options.end() here: GLib owns this VariantDict and
+        # may still use it after this virtual method returns.
+        known = tuple(REMOTE_OPTIONS) + ('current', 'current-cover',
+                                         'current-lyrics', 'bluemindo')
+        given = {name for name in known if options.contains(name)}
 
-        if 'bluemindo' in options:
+        if 'bluemindo' in given:
             print(DOLPHIN)
             return 0
 
-        if any(key.startswith('current') for key in options):
-            print_current_song(options)
+        if any(key.startswith('current') for key in given):
+            print_current_song(given)
             return 0
 
-        remote = [REMOTE_OPTIONS[key] for key in options
+        remote = [REMOTE_OPTIONS[key] for key in given
                   if key in REMOTE_OPTIONS]
         if remote:
-            # Send the request to the running Bluemindo
+            # Send the request to the running Bluemindo. Check the name
+            # first: register() would run the whole startup of a new
+            # instance (modules, theme, GStreamer...) just to print
+            # "not running".
+            if not self.is_running():
+                print(_('Bluemindo is not running.'))
+                return 0
+
             self.register(None)
             if not self.get_is_remote():
                 print(_('Bluemindo is not running.'))
@@ -147,6 +158,21 @@ class BluemindoApplication(Adw.Application):
             return 0
 
         return -1
+
+    def is_running(self):
+        """Return True if another Bluemindo owns the application name."""
+        try:
+            bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+            result = bus.call_sync(
+                'org.freedesktop.DBus', '/org/freedesktop/DBus',
+                'org.freedesktop.DBus', 'NameHasOwner',
+                GLib.Variant('(s)', (self.get_application_id(),)),
+                GLib.VariantType.new('(b)'), Gio.DBusCallFlags.NONE,
+                -1, None)
+        except GLib.Error:
+            return False
+
+        return result.unpack()[0]
 
     def do_startup(self):
         Adw.Application.do_startup(self)

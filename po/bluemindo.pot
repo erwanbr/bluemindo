@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: bluemindo\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 12:22+0100\n"
+"POT-Creation-Date: 2026-12-04 12:49+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -66,7 +66,7 @@ msgstr ""
 msgid "Album covers, artist pictures and lyrics"
 msgstr ""
 
-#: data/fr.erwanbriand.Bluemindo.metainfo.xml.in:52
+#: data/fr.erwanbriand.Bluemindo.metainfo.xml.in:53
 msgid "Port to GTK 4 and libadwaita."
 msgstr ""
 
@@ -118,64 +118,68 @@ msgstr ""
 msgid "File not found."
 msgstr ""
 
-#: src/window.blp:41
+#: src/window.blp:52
 msgid "Show playlist"
 msgstr ""
 
-#: src/window.blp:53
+#: src/window.blp:64
 msgid "Previous"
 msgstr ""
 
-#: src/window.blp:59
+#: src/window.blp:70
 msgid "Stop"
 msgstr ""
 
-#: src/window.blp:65 src/modules/explorer/albumpopover.blp:84
-#: src/modules/player/__init__.py:199 src/modules/player/__init__.py:232
+#: src/window.blp:76 src/modules/explorer/albumpopover.blp:95
+#: src/modules/player/__init__.py:216 src/modules/player/__init__.py:249
 msgid "Play"
 msgstr ""
 
-#: src/window.blp:71
+#: src/window.blp:82
 msgid "Next"
 msgstr ""
 
-#: src/window.blp:84
+#: src/window.blp:95
 msgid "Main menu"
 msgstr ""
 
-#: src/window.blp:99
+#: src/window.blp:110
 msgid "Search artists, albums and songs"
 msgstr ""
 
-#: src/window.blp:116 src/modules/explorer/__init__.py:168
+#: src/window.blp:134 src/modules/explorer/__init__.py:168
 msgid "Checking for new albums"
 msgstr ""
 
-#: src/window.blp:143
+#: src/window.blp:161
 msgid "Welcome to Bluemindo"
 msgstr ""
 
-#: src/window.blp:144
+#: src/window.blp:162
 msgid "Bluemindo needs to know where your music is to list your albums."
 msgstr ""
 
-#: src/window.blp:147
+#: src/window.blp:165
 msgid "Choose music folder…"
 msgstr ""
 
-#: src/window.blp:183
+#: src/window.blp:181
+msgid "Albums"
+msgstr ""
+
+#: src/window.blp:208
 msgid "Rescan music library"
 msgstr ""
 
-#: src/window.blp:188
+#: src/window.blp:213
 msgid "Change music folder…"
 msgstr ""
 
-#: src/window.blp:195
+#: src/window.blp:220
 msgid "Preferences"
 msgstr ""
 
-#: src/window.blp:200
+#: src/window.blp:225
 msgid "About Bluemindo"
 msgstr ""
 
@@ -231,36 +235,66 @@ msgid ""
 "albums to put in order."
 msgstr ""
 
-#: src/modules/explorer/__init__.py:193
+#: src/modules/explorer/__init__.py:196
 msgid "Constructing user interface"
 msgstr ""
 
-#: src/modules/explorer/__init__.py:195
+#: src/modules/explorer/__init__.py:198
 msgid "Please wait just a few seconds while we create the user interface…"
 msgstr ""
 
 #: src/modules/explorer/albumpopover.blp:26
-#: src/modules/explorer/albumpopover.py:157
+#: src/modules/explorer/albumpopover.py:160
 msgid "Change the cover picture of this album"
 msgstr ""
 
-#: src/modules/explorer/albumpopover.blp:93
-#: src/modules/explorer/albumpopover.py:136 src/modules/explorer/search.py:767
+#: src/modules/explorer/albumpopover.blp:62 src/modules/player/__init__.py:144
+msgid "Show the artist"
+msgstr ""
+
+#: src/modules/explorer/albumpopover.blp:104
+#: src/modules/explorer/albumpopover.py:139
+#: src/modules/explorer/artistpage.py:142
 msgid "Add to playlist"
 msgstr ""
 
-#: src/modules/explorer/albumpopover.py:88
+#: src/modules/explorer/albumpopover.py:91
 #, python-brace-format
 msgid "Disc {0}"
 msgstr ""
 
-#: src/modules/explorer/albumpopover.py:109
+#: src/modules/explorer/albumpopover.py:112
+#: src/modules/explorer/artistpage.py:125
 msgid "Play this song"
 msgstr ""
 
-#: src/modules/explorer/albumpopover.py:153
+#: src/modules/explorer/albumpopover.py:156
 msgid "Pictures"
 msgstr ""
+
+#: src/modules/explorer/artistpage.blp:40
+msgid "Back"
+msgstr ""
+
+#: src/modules/explorer/artistpage.blp:100
+msgid "Add all albums to playlist"
+msgstr ""
+
+#: src/modules/explorer/artistpage.blp:120
+msgid "Popular songs"
+msgstr ""
+
+#: src/modules/explorer/artistpage.blp:167
+msgid "Similar artists"
+msgstr ""
+
+#: src/modules/explorer/artistpage.py:191
+#: src/modules/explorer/artistpage.py:215
+#, python-brace-format
+msgid "{0} album"
+msgid_plural "{0} albums"
+msgstr[0] ""
+msgstr[1] ""
 
 #. Widgets for user interface
 #: src/modules/explorer/configuration.py:47
@@ -316,7 +350,7 @@ msgstr ""
 msgid "Automatic"
 msgstr ""
 
-#: src/modules/explorer/configuration.py:93 src/modules/explorer/search.py:125
+#: src/modules/explorer/configuration.py:93 src/modules/explorer/search.py:133
 msgid "Album"
 msgstr ""
 
@@ -359,12 +393,12 @@ msgstr ""
 msgid "Genre"
 msgstr ""
 
-#: src/modules/explorer/filter.py:65 src/modules/explorer/search.py:126
+#: src/modules/explorer/filter.py:65 src/modules/explorer/search.py:134
 msgid "Year"
 msgstr ""
 
-#: src/modules/explorer/filter.py:66 src/modules/explorer/search.py:125
-#: src/modules/explorer/search.py:408
+#: src/modules/explorer/filter.py:66 src/modules/explorer/search.py:133
+#: src/modules/explorer/search.py:420
 msgid "Artist"
 msgstr ""
 
@@ -403,80 +437,57 @@ msgid ""
 "tags."
 msgstr ""
 
-#: src/modules/explorer/search.py:129 src/modules/explorer/search.py:132
+#: src/modules/explorer/search.py:137 src/modules/explorer/search.py:140
 msgid "Order by"
 msgstr ""
 
-#: src/modules/explorer/search.py:147
+#: src/modules/explorer/search.py:155
 msgid "Delete all filters"
 msgstr ""
 
-#: src/modules/explorer/search.py:252
+#: src/modules/explorer/search.py:264
 msgid "Remove this filter"
 msgstr ""
 
 #. Update discs number
-#: src/modules/explorer/search.py:261
+#: src/modules/explorer/search.py:273
 #, python-brace-format
 msgid "{0} disc"
 msgid_plural "{0} discs"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/modules/explorer/search.py:409
+#: src/modules/explorer/search.py:421
 #, python-brace-format
 msgid "{0} album in collection"
 msgid_plural "{0} albums in collection"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/modules/explorer/search.py:438
+#: src/modules/explorer/search.py:450
 #, python-brace-format
 msgid "{0} song"
 msgid_plural "{0} songs"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/modules/explorer/search.py:458
+#: src/modules/explorer/search.py:470
 msgid "Song"
 msgstr ""
 
-#: src/modules/explorer/search.py:573
-msgid "Add all albums to playlist"
-msgstr ""
-
-#: src/modules/explorer/search.py:587
-msgid "Exit and go back to albums view"
-msgstr ""
-
-#: src/modules/explorer/search.py:600
-msgid "Popular songs"
-msgstr ""
-
-#: src/modules/explorer/search.py:617 src/modules/explorer/search.py:693
-#, python-brace-format
-msgid "{0} album"
-msgid_plural "{0} albums"
-msgstr[0] ""
-msgstr[1] ""
-
-#: src/modules/explorer/search.py:665
-msgid "Similar artists"
-msgstr ""
-
-#: src/modules/player/__init__.py:88
+#: src/modules/player/__init__.py:94
 msgid "Lyrics"
 msgstr ""
 
-#: src/modules/player/__init__.py:147
+#: src/modules/player/__init__.py:161
 msgid "Looking for lyrics…"
 msgstr ""
 
-#: src/modules/player/__init__.py:151
+#: src/modules/player/__init__.py:165
 msgid "No lyrics found."
 msgstr ""
 
-#: src/modules/player/__init__.py:235 src/modules/player/__init__.py:276
+#: src/modules/player/__init__.py:252 src/modules/player/__init__.py:314
 msgid "Pause"
 msgstr ""
 

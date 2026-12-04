@@ -16,7 +16,7 @@
 from gettext import gettext as _
 from os.path import isfile, join
 
-from gi.repository import Gtk, Pango
+from gi.repository import GLib, Gtk, Pango
 from gi.repository.GLib import markup_escape_text
 
 from bluemindo.common.config import ConfigLoader
@@ -33,6 +33,7 @@ class AlbumPopover(Gtk.Popover):
     cover_button = Gtk.Template.Child()
     cover_picture = Gtk.Template.Child()
     album_label = Gtk.Template.Child()
+    artist_button = Gtk.Template.Child()
     artist_label = Gtk.Template.Child()
     details_label = Gtk.Template.Child()
     play_button = Gtk.Template.Child()
@@ -59,6 +60,8 @@ class AlbumPopover(Gtk.Popover):
 
         self.album_label.set_text(album)
         self.artist_label.set_text(artist)
+        self.artist_button.set_action_target_value(GLib.Variant('s', artist))
+        self.artist_button.connect('clicked', lambda wdg: self.popdown())
 
         details = [markup_escape_text(info) for info in (year, genre) if info]
         details.append('<i>' + total_time.strip() + '</i>')

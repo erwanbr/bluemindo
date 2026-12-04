@@ -41,6 +41,10 @@ class Player:
         self.current_album = False
         self.scale_timer_id = None
 
+        # The song heard: current_song is already the next one when the
+        # next song is queued (gapless playback)
+        self.playing_song = False
+
         def start_playback(window):
             # Create GStreamer instance
             self.gst = GStreamer()
@@ -95,7 +99,7 @@ class Player:
 
         # Title and artist
         labels = Gtk.Box(orientation=Gtk.Orientation.VERTICAL,
-                         valign=Gtk.Align.CENTER, width_request=220)
+                         valign=Gtk.Align.CENTER, width_request=120)
         self.player_title = Gtk.Label(xalign=0, max_width_chars=28,
                                       ellipsize=Pango.EllipsizeMode.END)
         self.player_title.add_css_class('heading')
@@ -132,9 +136,17 @@ class Player:
         box.append(self.player_popup_title)
         self.player_popup_album = Gtk.Label(wrap=True, justify=Gtk.Justification.CENTER)
         box.append(self.player_popup_album)
-        self.player_popup_artist = Gtk.Label(wrap=True, justify=Gtk.Justification.CENTER)
+        self.player_popup_artist = Gtk.Label(
+            wrap=True, justify=Gtk.Justification.CENTER)
         self.player_popup_artist.add_css_class('dim-label')
-        box.append(self.player_popup_artist)
+        self.player_popup_artist_btn = Gtk.Button(
+            child=self.player_popup_artist, halign=Gtk.Align.CENTER,
+            tooltip_text=_('Show the artist'),
+            action_name='win.show-artist')
+        self.player_popup_artist_btn.add_css_class('flat')
+        self.player_popup_artist_btn.connect(
+            'clicked', lambda wdg: self.player_pop.popdown())
+        box.append(self.player_popup_artist_btn)
 
         self.lyrics_stack = Gtk.Stack(vexpand=True, height_request=300)
         lyrics_tview = Gtk.TextView(editable=False, cursor_visible=False,
@@ -190,6 +202,7 @@ class Player:
 
         # Update global vars
         self.current_song = False
+        self.playing_song = False
         self.current_album = False
         self.queued_songs = []
 
@@ -294,6 +307,8 @@ class Player:
                 self.song_started(song)
 
     def song_started(self, song):
+        self.playing_song = song
+
         # Update user interface
         self.btn_playpause.set_icon_name('media-playback-pause-symbolic')
         self.btn_playpause.set_tooltip_text(_('Pause'))
@@ -337,6 +352,10 @@ class Player:
                         daemon=True)
         thread.start()
 
+        # Keep the player popover up to date
+        if self.player_pop.get_visible():
+            self.show_player(self.player_pop)
+
         # Send notification to extensions about this new song
         self.extensions.load_event('HasStartedSong', song)
 
@@ -346,30 +365,32 @@ class Player:
 
     def show_player(self, popover):
         # Show the lyrics
-        title = self.current_song.title
-        artist = self.current_song.artist
-        album = self.current_song.album
+        title = self.playing_song.title
+        artist = self.playing_song.artist
+        album = self.playing_song.album
 
         self.player_popup_title.set_text(title)
         self.player_popup_album.set_markup(
             '<i>' + GLib.markup_escape_text(album) + '</i>')
         self.player_popup_artist.set_text(artist)
+        self.player_popup_artist_btn.set_action_target_value(
+            GLib.Variant('s', artist))
 
         self.update_lyrics()
 
     def update_lyrics(self):
-        if not self.current_song:
+        if not self.playing_song:
             return False
 
-        lyrics = self.lyrics_downloader.get_lyrics(self.current_song.title,
-                                                   self.current_song.artist,
+        lyrics = self.lyrics_downloader.get_lyrics(self.playing_song.title,
+                                                   self.playing_song.artist,
                                                    True)
 
         # Show only the widgets needed
         if lyrics is not None:
             self.lyrics_stack.set_visible_child_name('lyrics')
             self.lyrics_buffer.set_text(lyrics)
-        elif self.lyrics_searched == self.current_song.filename:
+        elif self.lyrics_searched == self.playing_song.filename:
             self.lyrics_stack.set_visible_child_name('none')
             self.lyrics_buffer.set_text('')
         else:

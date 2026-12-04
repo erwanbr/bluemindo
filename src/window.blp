@@ -16,6 +16,17 @@ template $BluemindoWindow: Adw.ApplicationWindow {
     }
   }
 
+  // Very narrow: the player bar already shows the song
+  Adw.Breakpoint {
+    condition ("max-width: 480sp")
+
+    setters {
+      split_view.collapsed: true;
+      window_title.visible: false;
+      search_bar.orientation: vertical;
+    }
+  }
+
   content: Adw.ToastOverlay toast_overlay {
     child: Adw.OverlaySplitView split_view {
       min-sidebar-width: 280;
@@ -99,14 +110,21 @@ template $BluemindoWindow: Adw.ApplicationWindow {
             placeholder-text: _("Search artists, albums and songs");
           }
 
-          Box filter_box {
-            styles [
-              "linked",
-            ]
+          // Filters and sorting stay on one line when the search bar is
+          // stacked
+          Box filters_row {
+            spacing: 6;
+
+            Box filter_box {
+              styles [
+                "linked",
+              ]
+            }
           }
         }
 
         content: Stack main_stack {
+          hhomogeneous: false;
           transition-type: crossfade;
 
           StackPage {
@@ -158,8 +176,15 @@ template $BluemindoWindow: Adw.ApplicationWindow {
           StackPage {
             name: "albums";
 
-            child: Box albums_box {
-              orientation: vertical;
+            child: Adw.NavigationView navigation_view {
+              Adw.NavigationPage {
+                title: _("Albums");
+                tag: "albums";
+
+                child: Box albums_box {
+                  orientation: vertical;
+                };
+              }
             };
           }
         };

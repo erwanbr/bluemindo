@@ -19,13 +19,14 @@ from os.path import join, isfile, exists
 
 from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk, Pango
 
-from bluemindo.common.sqlite import SQLite
 from bluemindo.common.functions import Functions, default_cover, load_texture
 from bluemindo.common.config import ConfigLoader
 from bluemindo.common.webservices import LastFm
 
 from bluemindo.models.song import Song
 from bluemindo.models.album import Album
+
+from bluemindo.modules.explorer.artistpage import ArtistPage
 
 ARTIST = 'blm.!ARTIST!'
 
@@ -65,7 +66,14 @@ class Search:
         self.songs_tree = {}
 
         self.albumview_window = self.aview.wdw_albumview
-        self.albumview_current = None
+        # Pages of artists
+        window.navigation_view.connect('popped', self.on_navigation_popped)
+
+        show_artist = Gio.SimpleAction.new('show-artist',
+                                           GLib.VariantType.new('s'))
+        show_artist.connect('activate', lambda action, value:
+                            self.show_artist_page(value.get_string()))
+        window.add_action(show_artist)
 
         searchentry = self.window.search_entry
         self.searchentry = searchentry
@@ -131,7 +139,7 @@ class Search:
         sort_button = Gtk.MenuButton(icon_name='view-sort-ascending-symbolic',
                                      tooltip_text=_('Order by'),
                                      menu_model=sort_section)
-        self.window.search_bar.append(sort_button)
+        self.window.filters_row.append(sort_button)
 
         # Bottom widgets: discs number and enabled filters
         self.ftr_label = Gtk.Label()
@@ -161,6 +169,10 @@ class Search:
         self.extensions.connect('OnFilterAlbumView', self.update_filter_infos)
 
         def do_filter(widget):
+            # Typing a new search goes back to the albums
+            if self.entry_has_focus() and widget.get_text() != '':
+                self.close_artist_page()
+
             self.aview.matched = False
             self.aview.refilter()
             self.update_cleaningbar()
@@ -490,283 +502,27 @@ class Search:
     # Artist page
 
     def show_artist_page(self, artist_name):
-        stack = self.window.main_stack
-
-        # Check if there's already a page opened
-        if self.albumview_current is not None:
-            stack.remove(self.albumview_current)
-            self.albumview_current = None
-
-        # Check if everything is ok
-        songs_tree = self.aview.songs_tree
-        if artist_name not in songs_tree:
+        """Push the page of an artist over the albums."""
+        if artist_name not in self.aview.songs_tree:
             return False
 
-        # Get the Album objects for every discs of this artist
-        art_genre = []
-        art_years = []
+        navigation = self.window.navigation_view
+        page = navigation.find_page('artist:' + artist_name)
+        if page is not None:
+            # Already in the history: go back to it
+            navigation.pop_to_page(page)
+        else:
+            navigation.push(ArtistPage(self, artist_name))
 
-        albums = {}
-        albs = songs_tree[artist_name]
-        for alb in albs:
-            albobj = Album(artist_name, alb, songs_tree)
-
-            if albobj.year not in albums:
-                albums[albobj.year] = []
-
-            albums[albobj.year].append(albobj)
-
-            if albobj.genre and albobj.genre not in art_genre:
-                art_genre.append(albobj.genre)
-            if albobj.year and albobj.year not in art_years:
-                art_years.append(albobj.year)
-
-        # Show artist view
-        mainbox = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=24,
-                          margin_top=24, margin_bottom=24, margin_start=24,
-                          margin_end=24)
-        page = Gtk.ScrolledWindow(child=mainbox,
-                                  hscrollbar_policy=Gtk.PolicyType.NEVER)
-        self.albumview_current = page
-
-        # Header: picture, name, genres and decades
-        header = Gtk.Box(spacing=18)
-        mainbox.append(header)
-
-        pic = join(self.userconf.datadir, 'modules', 'explorer',
-                   'artists', self.functions.get_hash(artist_name, 'picture'))
-        picture = Gtk.Picture(paintable=self.get_picture(pic, 130),
-                              width_request=130, height_request=130,
-                              content_fit=Gtk.ContentFit.CONTAIN)
-        picture.add_css_class('album-cover')
-        header.append(picture)
-
-        infos = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6,
-                        valign=Gtk.Align.CENTER, hexpand=True)
-        header.append(infos)
-
-        lbl_artist = Gtk.Label(label=artist_name, xalign=0, wrap=True)
-        lbl_artist.add_css_class('title-1')
-        infos.append(lbl_artist)
-
-        lbl_genre = Gtk.Label(label=', '.join(art_genre), xalign=0,
-                              wrap=True)
-        lbl_genre.add_css_class('title-4')
-        infos.append(lbl_genre)
-
-        dcds = []
-        art_years.sort()
-        for yr in art_years:
-            decade = str(yr[:3]) + '0\'s'
-            if decade not in dcds:
-                dcds.append(decade)
-        lbl_year = Gtk.Label(label=', '.join(dcds), xalign=0)
-        lbl_year.add_css_class('dim-label')
-        infos.append(lbl_year)
-
-        # Play every albums
-        def on_play_albums(wdg, albums):
-            for item in sorted(albums):
-                for album in albums[item]:
-                    self.aview.queue(album)
-
-        btn_play = Gtk.Button(label=_('Add all albums to playlist'),
-                              halign=Gtk.Align.START, margin_top=6)
-        btn_play.add_css_class('pill')
-        btn_play.add_css_class('suggested-action')
-        btn_play.connect('clicked', on_play_albums, albums)
-        infos.append(btn_play)
-
-        # Closing the widget
-        def on_close(*args):
-            self.close_artist_page()
-
-        btn_close = Gtk.Button.new_from_icon_name('window-close-symbolic')
-        btn_close.set_valign(Gtk.Align.START)
-        btn_close.add_css_class('circular')
-        btn_close.set_tooltip_text(_('Exit and go back to albums view'))
-        btn_close.connect('clicked', on_close)
-        header.append(btn_close)
-
-        # Populate popular songs
-        sql = SQLite()
-        cur_nb = sql.execute('select filename from stats_songs where ' +
-                             'artist=:fname order by tracks desc limit 10',
-                             {'fname': artist_name})
-        songs = cur_nb.fetchall()
-        sql.close()
-
-        if len(songs) > 0:
-            mainbox.append(self.section_title(_('Popular songs')))
-
-            parentw = Gtk.Grid(column_spacing=12, column_homogeneous=True)
-            mainbox.append(parentw)
-
-            half = (len(songs) + 1) // 2
-            for i, sng in enumerate(songs):
-                song = Song(filename=sng[0])
-                if not hasattr(song, 'title'):
-                    continue
-
-                column, row = (0, i) if i < half else (1, i - half)
-                parentw.attach(self.create_song_row(song), column, row, 1, 1)
-
-        # Populate albums
-        issues_nb = sum(len(albums[year]) for year in albums)
-        mainbox.append(self.section_title(
-            ngettext('{0} album', '{0} albums', issues_nb).format(issues_nb)))
-
-        albumbox = Gtk.FlowBox(homogeneous=True,
-                               selection_mode=Gtk.SelectionMode.NONE,
-                               max_children_per_line=10)
-        mainbox.append(albumbox)
-
-        for alb in sorted(albums.keys()):
-            for album in albums[alb]:
-                pic = join(self.userconf.datadir, 'modules', 'player',
-                           'covers', self.functions.get_hash(album.name,
-                                                             artist_name))
-
-                # Album button
-                bbox = Gtk.Box(orientation=Gtk.Orientation.VERTICAL,
-                               spacing=6)
-                img = Gtk.Picture(paintable=self.get_picture(pic, 150),
-                                  width_request=150, height_request=150,
-                                  content_fit=Gtk.ContentFit.CONTAIN)
-                img.add_css_class('album-cover')
-                bbox.append(img)
-
-                lbl1 = Gtk.Label(label=album.name, max_width_chars=18,
-                                 ellipsize=Pango.EllipsizeMode.END)
-                lbl1.add_css_class('heading')
-                bbox.append(lbl1)
-
-                if album.year != '':
-                    lbl2 = Gtk.Label(label=album.year)
-                    lbl2.add_css_class('dim-label')
-                    bbox.append(lbl2)
-
-                btn = Gtk.Button(child=bbox)
-                btn.add_css_class('flat')
-                btn.set_tooltip_text(album.name)
-                btn.connect('clicked', lambda wdg, alb=album:
-                            self.aview.show_album(alb, wdg))
-                albumbox.append(btn)
-
-        # Populate similar artists, from Last.fm
-        similar_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL,
-                              spacing=12)
-        mainbox.append(similar_box)
-
-        def show_similar_artists(similar_artists):
-            if len(similar_artists) == 0 or page.get_parent() is None:
-                return False
-
-            similar_box.append(self.section_title(_('Similar artists')))
-
-            artistsbox = Gtk.FlowBox(homogeneous=True,
-                                     selection_mode=Gtk.SelectionMode.NONE,
-                                     max_children_per_line=10)
-            similar_box.append(artistsbox)
-
-            for similar in similar_artists:
-                pic = join(self.userconf.datadir, 'modules', 'explorer',
-                           'artists', self.functions.get_hash(similar,
-                                                               'picture'))
-
-                albums_count = len(self.songs_tree[similar])
-
-                # Artist button
-                bbox = Gtk.Box(orientation=Gtk.Orientation.VERTICAL,
-                               spacing=6)
-                img = Gtk.Picture(paintable=self.get_picture(pic, 100),
-                                  width_request=100, height_request=100,
-                                  content_fit=Gtk.ContentFit.CONTAIN)
-                img.add_css_class('album-cover')
-                bbox.append(img)
-
-                lbl1 = Gtk.Label(label=similar, max_width_chars=15,
-                                 ellipsize=Pango.EllipsizeMode.END)
-                lbl1.add_css_class('heading')
-                bbox.append(lbl1)
-
-                lbl2 = Gtk.Label(label=ngettext('{0} album', '{0} albums',
-                                                albums_count).format(
-                                                    albums_count))
-                lbl2.add_css_class('dim-label')
-                bbox.append(lbl2)
-
-                btn = Gtk.Button(child=bbox)
-                btn.add_css_class('flat')
-                btn.connect('clicked', lambda wdg, artist=similar:
-                            self.show_artist_page(artist))
-                artistsbox.append(btn)
-
-            return False
-
-        def get_similar_artists():
-            similar_artists = []
-
-            api = LastFm()
-            apiresult = api.get_similar_artists(artist_name)
-            for item in apiresult:
-                if item in self.songs_tree:
-                    similar_artists.append(item)
-
-            GLib.idle_add(show_similar_artists, similar_artists)
-
-        Thread(group=None, target=get_similar_artists, name='similar',
-               daemon=True).start()
-
-        # Display everything
-        stack.add_named(page, 'artist')
-        stack.set_visible_child(page)
+        self.window.main_stack.set_visible_child_name('albums')
+        return True
 
     def close_artist_page(self):
-        stack = self.window.main_stack
-        stack.set_visible_child_name('albums')
+        self.window.navigation_view.pop_to_tag('albums')
 
-        if self.albumview_current is not None:
-            page = self.albumview_current
-            self.albumview_current = None
-            # Remove the page once the transition is over
-            GLib.timeout_add(stack.get_transition_duration() + 50,
-                             lambda: stack.remove(page) or False)
-
-        self.searchentry.set_text('')
-        self.update_cleaningbar()
-
-    def section_title(self, text):
-        label = Gtk.Label(label=text, xalign=0)
-        label.add_css_class('title-3')
-        return label
-
-    def create_song_row(self, song):
-        song_wdg = Gtk.Box(spacing=0)
-
-        song_btr = Gtk.Button(hexpand=True)
-        song_btr.add_css_class('flat')
-        song_btr.connect('clicked', lambda wdg: self.aview.play(song))
-        song_btr_content = Gtk.Box(spacing=6)
-        song_btr.set_child(song_btr_content)
-
-        song_ti = Gtk.Label(label=song.title, xalign=0, hexpand=True,
-                            ellipsize=Pango.EllipsizeMode.END)
-        song_btr_content.append(song_ti)
-
-        song_le = Gtk.Label(label=self.functions.human_length(song.length))
-        song_le.add_css_class('dim-label')
-        song_le.add_css_class('numeric')
-        song_btr_content.append(song_le)
-
-        song_wdg.append(song_btr)
-
-        song_add = Gtk.Button.new_from_icon_name('list-add-symbolic')
-        song_add.add_css_class('flat')
-        song_add.set_valign(Gtk.Align.CENTER)
-        song_add.set_tooltip_text(_('Add to playlist'))
-        song_add.connect('clicked', lambda wdg: self.aview.queue(song))
-        song_wdg.append(song_add)
-
-        return song_wdg
-
+    def on_navigation_popped(self, navigation, page):
+        # Back on the albums: forget the artist searched, if any
+        if (navigation.get_visible_page().get_tag() == 'albums' and
+            self.aview.matched):
+            self.searchentry.set_text('')
+            self.update_cleaningbar()

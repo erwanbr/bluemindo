@@ -1,14 +1,18 @@
 moduledir = pkgdatadir / 'bluemindo'
 
-blueprints = custom_target('blueprints',
-  input: files(
-    'window.blp',
-    'modules/explorer/albumpopover.blp',
+blueprint_compiler = find_program('blueprint-compiler')
+
+# One target per directory, so that the .ui files are known outputs and the
+# resources are rebuilt when a blueprint changes
+blueprints = [
+  custom_target('blueprints',
+    input: files('window.blp'),
+    output: 'window.ui',
+    command: [blueprint_compiler, 'batch-compile', '@OUTDIR@',
+              '@CURRENT_SOURCE_DIR@', '@INPUT@'],
   ),
-  output: '.',
-  command: [find_program('blueprint-compiler'), 'batch-compile',
-            '@OUTPUT@', '@CURRENT_SOURCE_DIR@', '@INPUT@'],
-)
+]
+subdir('modules/explorer')
 
 gnome.compile_resources('bluemindo',
   'bluemindo.gresource.xml',
@@ -56,6 +60,7 @@ install_data(
   'modules/explorer/__init__.py',
   'modules/explorer/albumpopover.py',
   'modules/explorer/albumsview.py',
+  'modules/explorer/artistpage.py',
   'modules/explorer/configuration.py',
   'modules/explorer/filter.py',
   'modules/explorer/musicdb.py',

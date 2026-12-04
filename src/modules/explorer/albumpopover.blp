@@ -58,13 +58,24 @@ template $BluemindoAlbumPopover: Popover {
             ]
           }
 
-          Label artist_label {
-            xalign: 0;
-            wrap: true;
+          Button artist_button {
+            tooltip-text: _("Show the artist");
+            action-name: "win.show-artist";
+            halign: start;
 
             styles [
-              "title-4",
+              "flat",
+              "artist-link",
             ]
+
+            child: Label artist_label {
+              xalign: 0;
+              wrap: true;
+
+              styles [
+                "title-4",
+              ]
+            };
           }
 
           Label details_label {

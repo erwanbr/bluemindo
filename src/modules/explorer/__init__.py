@@ -169,6 +169,9 @@ class Explorer:
             info = _('Starting… Thanks for your patience as the dolphin is '
                      'searching for new albums to put in order.')
 
+        # The pages of artists show the old library
+        self.window.navigation_view.pop_to_tag('albums')
+
         self.window.loading_page.set_title(msg)
         self.window.loading_label.set_text(info)
         self.window.loading_progress.set_fraction(0)

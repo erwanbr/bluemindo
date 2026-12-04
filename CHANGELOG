@@ -1,3 +1,17 @@
+Bluemindo 2.0.alpha (4 December 2026)
+
+           * Ported the interface to GTK 4 and libadwaita
+           * New album view with genre, year and artist filters
+           * Three-state theme setting: system, light and dark
+           * Album covers with rounded corners
+           * ReplayGain: album and track modes, preference applied live,
+             analysis of FLAC, Ogg Vorbis and MP3 files
+           * MPRIS: writable volume, repeat status and accurate capabilities
+           * Gapless playback with playbin3
+           * Rounded window size saved, search, artist pages, lyrics
+           * Robustness: atomic scans, isolated tag errors, cancellable
+             analysis, safer playlists and cover downloads
+
 Bluemindo 1.0RC1 (25 February 2016)
 
            * Refactorized the whole source code

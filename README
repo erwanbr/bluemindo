@@ -1,5 +1,10 @@
-Bluemindo trunk
+Bluemindo
 Ergonomic and modern music player designed for audiophiles.
+
+Project site and source code:
+ * https://github.com/erwanbr/bluemindo
+
+Build and installation instructions are in ~/INSTALL.
 
  ************
    REPLAYGAIN
@@ -29,12 +34,10 @@ For MP3 files, mp3gain applies the gain to the audio itself (it keeps an
 undo tag), so those files are modified; FLAC and Ogg Vorbis files only
 receive tags.
 
-Project site:
- * http://bluemindo.codingteam.net
-
-SVN Browse:
- * http://svn.codingteam.net/bluemindo
- * http://codingteam.net/project/bluemindo/browse
+In the Flatpak build, the analysis is disabled: the sandbox gives
+read-only access to the music folder, and the analyzers are not part of
+the runtime. Listening to files that already carry ReplayGain tags still
+works.
 
  ************
    CREDITS
@@ -46,7 +49,7 @@ For the list of contributors, see ~/THANKS.
  ************
    TRANSLATION
  ************
- 
+
  → Update the POT model (after a Meson setup, see INSTALL):
     ninja -C _build bluemindo-pot
 

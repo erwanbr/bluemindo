@@ -62,7 +62,8 @@ class GStreamer(object):
             self.stop_at_end = False
 
     def set_playback(self, next_song_callback=None,
-                     song_started_callback=None, stopped_callback=None):
+                     song_started_callback=None, stopped_callback=None,
+                     error_callback=None):
         """Create the pipeline.
 
         next_song_callback is called in the main thread when the current
@@ -70,11 +71,14 @@ class GStreamer(object):
         song_started_callback(song) is called in the main thread when a
         queued song starts. stopped_callback() is called in the main
         thread when the last song ended after a deferred stop.
+        error_callback(error, debug) is called in the main thread when a
+        playback error occurs.
         """
         gst.init(None)
         self.next_song_callback = next_song_callback
         self.song_started_callback = song_started_callback
         self.stopped_callback = stopped_callback
+        self.error_callback = error_callback
 
         if self.player is not None:
             return
@@ -279,6 +283,11 @@ class GStreamer(object):
                 self.next_song_callback()
 
         elif _type == gst.MessageType.ERROR:
-            self.stop(at_end=False)
             err, debug = message.parse_error()
             print('Error: %s' % err, debug)
+            self.stop(at_end=False)
+
+            if self.error_callback is not None:
+                self.error_callback(err, debug)
+            elif self.stopped_callback is not None:
+                self.stopped_callback()

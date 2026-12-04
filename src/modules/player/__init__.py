@@ -50,7 +50,8 @@ class Player:
             self.gst = GStreamer()
             self.gst.set_playback(self.next_pressed,
                                   self.on_queued_song_started,
-                                  self.on_abort_playback)
+                                  self.on_abort_playback,
+                                  self.on_playback_error)
             self.gst.stop()
             self.queued_songs = []
 
@@ -229,9 +230,17 @@ class Player:
             GLib.source_remove(self.scale_timer_id)
             self.scale_timer_id = None
 
-        # Do we have to send the signal?
-        if wdg is not None:
-            self.extensions.load_event('OnStopPressed')
+        # Notify the extensions (MPRIS in particular) that playback
+        # really stopped.
+        self.extensions.load_event('OnPlaybackStopped')
+
+    def on_playback_error(self, error, debug=''):
+        """Reset the player when GStreamer cannot play a song."""
+        print('[PLAYER] Playback error: %s' % error, debug)
+        self.stop_pressed(None)
+        self.window.show_toast(
+            _('Cannot play this song: {0}').format(
+                GLib.markup_escape_text(str(error))), timeout=8)
 
     def play_pressed(self, wdg=None):
         # Get GStreamer status, don't do anything if playser is stopped

@@ -111,18 +111,17 @@ class MPRIS:
 
             self.launch_dbus_signal(INTERFACE_P_NAME, ['PlaybackStatus'])
 
-        def stop_pressed():
-            self.playing = 'Stopped'
-            self.song = None
-
-            self.launch_dbus_signal(INTERFACE_P_NAME, ['PlaybackStatus',
-                                                       'Metadata'])
-
         self.extensions.connect('HasStartedSong', update_data)
         self.extensions.connect('OnPlayPressed', play_pressed)
-        self.extensions.connect('OnStopPressed', stop_pressed)
-        self.extensions.connect('OnAbortPlayback', stop_pressed)
+        self.extensions.connect('OnPlaybackStopped', self.on_playback_stopped)
 
+    def on_playback_stopped(self):
+        """Mirror a real stop (end of album, error, user stop)."""
+        self.playing = 'Stopped'
+        self.song = None
+
+        self.launch_dbus_signal(INTERFACE_P_NAME, ['PlaybackStatus',
+                                                   'Metadata'])
     def on_bus_acquired(self, connection, name):
         self.connection = connection
         for iface in self.interfaces.values():

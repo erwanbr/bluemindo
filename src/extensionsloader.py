@@ -88,6 +88,9 @@ class ExtensionsLoader(object):
             'OnAbortPlayback': list(),
             # Send to abort playback.
 
+            'OnPlaybackStopped': list(),
+            # Playback actually stopped (end of album, error, user stop).
+
             ####################
             # DBUS/API SIGNALS #
             ####################

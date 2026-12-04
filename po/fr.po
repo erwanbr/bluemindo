@@ -5,190 +5,597 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: PACKAGE VERSION\n"
+"Project-Id-Version: bluemindo\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2016-02-17 16:10+0100\n"
-"PO-Revision-Date: 2008-05-27 02:22+0400\n"
+"POT-Creation-Date: 2026-12-04 12:22+0100\n"
+"PO-Revision-Date: 2026-12-04 12:30+0100\n"
 "Last-Translator: xbright <erwan@codingteam.net>\n"
 "Language-Team: French\n"
-"Language: \n"
+"Language: fr\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
-#: src/modules/explorer/__init__.py:79
+#: data/fr.erwanbriand.Bluemindo.desktop.in:2
+#: data/fr.erwanbriand.Bluemindo.metainfo.xml.in:7
+msgid "Bluemindo"
+msgstr "Bluemindo"
+
+#: data/fr.erwanbriand.Bluemindo.desktop.in:3
+msgid "Music player"
+msgstr "Lecteur de musique"
+
+#: data/fr.erwanbriand.Bluemindo.desktop.in:4
+msgid "Ergonomic and modern music player designed for audiophiles"
+msgstr "Lecteur de musique ergonomique et moderne conçu pour les audiophiles"
+
+#. Translators: Search terms to find this application. Do NOT translate or localize the semicolons! The list MUST also end with a semicolon!
+#: data/fr.erwanbriand.Bluemindo.desktop.in:6
+msgid "Music;Audio;Player;Song;Album;Playlist;FLAC;OGG;MP3;ReplayGain;"
+msgstr "Musique;Audio;Lecteur;Chanson;Album;Liste de lecture;FLAC;OGG;MP3;ReplayGain;"
+
+#: data/fr.erwanbriand.Bluemindo.metainfo.xml.in:8
+msgid "Listen to your music collection, album by album"
+msgstr "Écoutez votre collection musicale, album par album"
+
+#: data/fr.erwanbriand.Bluemindo.metainfo.xml.in:10
+msgid "Bluemindo is an ergonomic and modern music player designed for audiophiles. It shows your music library as a wall of albums that you can search and filter by genre, year or artist."
+msgstr "Bluemindo est un lecteur de musique ergonomique et moderne conçu pour les audiophiles. Il présente votre bibliothèque musicale comme un mur d'albums que vous pouvez rechercher et filtrer par genre, année ou artiste."
+
+#: data/fr.erwanbriand.Bluemindo.metainfo.xml.in:16
+msgid "Gapless playback"
+msgstr "Lecture sans blanc entre les morceaux"
+
+#: data/fr.erwanbriand.Bluemindo.metainfo.xml.in:17
+msgid "ReplayGain loudness normalization, switching between album and track modes"
+msgstr "Normalisation du volume ReplayGain, en mode album ou morceau"
+
+#: data/fr.erwanbriand.Bluemindo.metainfo.xml.in:18
+msgid "Playlists, automatic playlists based on your listening habits and saved playlists"
+msgstr "Listes de lecture, listes automatiques selon vos habitudes d'écoute et listes enregistrées"
+
+#: data/fr.erwanbriand.Bluemindo.metainfo.xml.in:19
+msgid "Album covers, artist pictures and lyrics"
+msgstr "Pochettes d'albums, photos d'artistes et paroles"
+
+#: data/fr.erwanbriand.Bluemindo.metainfo.xml.in:52
+msgid "Port to GTK 4 and libadwaita."
+msgstr "Portage vers GTK 4 et libadwaita."
+
+#: src/main.py:77
+msgid "Show the artist, title and album of the current song"
+msgstr "Afficher l'artiste, le titre et l'album de la chanson en cours"
+
+#: src/main.py:81
+msgid "Show the path to the cover of the current song"
+msgstr "Afficher le chemin de la pochette de la chanson en cours"
+
+#: src/main.py:85
+msgid "Show the lyrics of the current song"
+msgstr "Afficher les paroles de la chanson en cours"
+
+#: src/main.py:87 src/main.py:89 src/main.py:91
+msgid "Play or pause"
+msgstr "Lecture ou pause"
+
+#: src/main.py:93
+msgid "Stop playback"
+msgstr "Arrêter la lecture"
+
+#: src/main.py:96
+msgid "Jump to the previous song"
+msgstr "Passer à la chanson précédente"
+
+#: src/main.py:99
+msgid "Jump to the next song"
+msgstr "Passer à la chanson suivante"
+
+#: src/main.py:101 src/main.py:103
+msgid "Quit Bluemindo"
+msgstr "Quitter Bluemindo"
+
+#: src/main.py:137
+msgid "Bluemindo is not running."
+msgstr "Bluemindo n'est pas lancé."
+
+#: src/main.py:207
+msgid "Ergonomic and modern music player designed for audiophiles."
+msgstr "Lecteur de musique ergonomique et moderne conçu pour les audiophiles."
+
+#: src/main.py:214
+msgid "translator-credits"
+msgstr "Erwan Briand"
+
+#: src/main.py:238 src/main.py:247
+msgid "File not found."
+msgstr "Fichier introuvable."
+
+#: src/window.blp:41
+msgid "Show playlist"
+msgstr "Afficher la liste de lecture"
+
+#: src/window.blp:53
+msgid "Previous"
+msgstr "Précédent"
+
+#: src/window.blp:59
+msgid "Stop"
+msgstr "Arrêter"
+
+#: src/window.blp:65 src/modules/explorer/albumpopover.blp:84
+#: src/modules/player/__init__.py:199 src/modules/player/__init__.py:232
+msgid "Play"
+msgstr "Lire"
+
+#: src/window.blp:71
+msgid "Next"
+msgstr "Suivant"
+
+#: src/window.blp:84
+msgid "Main menu"
+msgstr "Menu principal"
+
+#: src/window.blp:99
+msgid "Search artists, albums and songs"
+msgstr "Rechercher des artistes, albums et chansons"
+
+#: src/window.blp:116 src/modules/explorer/__init__.py:168
+msgid "Checking for new albums"
+msgstr "Recherche de nouveaux albums"
+
+#: src/window.blp:143
+msgid "Welcome to Bluemindo"
+msgstr "Bienvenue dans Bluemindo"
+
+#: src/window.blp:144
+msgid "Bluemindo needs to know where your music is to list your albums."
+msgstr "Bluemindo a besoin de savoir où se trouve votre musique pour lister vos albums."
+
+#: src/window.blp:147
+msgid "Choose music folder…"
+msgstr "Choisir le dossier de musique…"
+
+#: src/window.blp:183
+msgid "Rescan music library"
+msgstr "Analyser à nouveau la bibliothèque"
+
+#: src/window.blp:188
+msgid "Change music folder…"
+msgstr "Changer de dossier de musique…"
+
+#: src/window.blp:195
+msgid "Preferences"
+msgstr "Préférences"
+
+#: src/window.blp:200
+msgid "About Bluemindo"
+msgstr "À propos de Bluemindo"
+
+#: src/common/functions.py:103
+#, python-format
+msgid "%dd "
+msgstr "%d j "
+
+#: src/common/functions.py:105
+#, python-format
+msgid "%dh "
+msgstr "%d h "
+
+#: src/common/functions.py:107
+#, python-format
+msgid "%dm "
+msgstr "%d min "
+
+#: src/common/functions.py:109
+#, python-format
+msgid "%ds "
+msgstr "%d s "
+
+#: src/modules/explorer/__init__.py:67 src/modules/explorer/__init__.py:73
+msgid "Some songs were not imported"
+msgstr "Certaines chansons n'ont pas été importées"
+
+#: src/modules/explorer/__init__.py:74
+msgid "Details"
+msgstr "Détails"
+
+#: src/modules/explorer/__init__.py:124
 msgid "Open your music directory"
 msgstr "Ouvrir votre dossier de musique"
 
-#: src/modules/explorer/__init__.py:81 src/modules/explorer/albumsview.py:260
+#: src/modules/explorer/__init__.py:125
 msgid "Select"
 msgstr "Sélectionner"
 
-#: src/modules/explorer/__init__.py:118
-msgid "Reloading music database."
-msgstr "Raffraîchissement de la base de données musicale."
+#: src/modules/explorer/__init__.py:164
+msgid "Searching for albums"
+msgstr "Recherche des albums"
 
-#: src/modules/explorer/__init__.py:131
-msgid "Starting… Prepares to search for new files."
-msgstr "Démarrage… Préparation à la recherche de nouveaux fichiers."
+#: src/modules/explorer/__init__.py:165
+msgid "Starting… Thanks for your patience as the dolphin is searching for your albums."
+msgstr "Démarrage… Merci de votre patience pendant que le dauphin cherche vos albums."
 
-#: src/modules/explorer/musicdb.py:53
+#: src/modules/explorer/__init__.py:169
+msgid "Starting… Thanks for your patience as the dolphin is searching for new albums to put in order."
+msgstr "Démarrage… Merci de votre patience pendant que le dauphin cherche de nouveaux albums à ranger."
+
+#: src/modules/explorer/__init__.py:193
+msgid "Constructing user interface"
+msgstr "Construction de l'interface"
+
+#: src/modules/explorer/__init__.py:195
+msgid "Please wait just a few seconds while we create the user interface…"
+msgstr "Patientez quelques secondes pendant la création de l'interface…"
+
+#: src/modules/explorer/albumpopover.blp:26
+#: src/modules/explorer/albumpopover.py:157
+msgid "Change the cover picture of this album"
+msgstr "Changer l'image de couverture de cet album"
+
+#: src/modules/explorer/albumpopover.blp:93
+#: src/modules/explorer/albumpopover.py:136 src/modules/explorer/search.py:767
+msgid "Add to playlist"
+msgstr "Ajouter à la liste de lecture"
+
+#: src/modules/explorer/albumpopover.py:88
+#, python-brace-format
+msgid "Disc {0}"
+msgstr "Disque {0}"
+
+#: src/modules/explorer/albumpopover.py:109
+msgid "Play this song"
+msgstr "Lire cette chanson"
+
+#: src/modules/explorer/albumpopover.py:153
+msgid "Pictures"
+msgstr "Images"
+
+#. Widgets for user interface
+#: src/modules/explorer/configuration.py:47
+msgid "User interface"
+msgstr "Interface"
+
+#: src/modules/explorer/configuration.py:50
+msgid "Dark mode"
+msgstr "Mode sombre"
+
+#: src/modules/explorer/configuration.py:57
+msgid "Drunk mode"
+msgstr "Mode ivre"
+
+#: src/modules/explorer/configuration.py:58
+msgid "Automatic playback when playlist is empty and nothing queued. We choose music for you."
+msgstr "Lecture automatique quand la liste de lecture est vide et que rien n'est en attente. Nous choisissons la musique pour vous."
+
+#: src/modules/explorer/configuration.py:62
+#: src/modules/explorer/configuration.py:87
+msgid "Activate"
+msgstr "Activer"
+
+#: src/modules/explorer/configuration.py:67
+msgid "Songs to play"
+msgstr "Chansons à lire"
+
+#: src/modules/explorer/configuration.py:68
+msgid "Similar songs"
+msgstr "Chansons similaires"
+
+#: src/modules/explorer/configuration.py:68
+msgid "Random songs"
+msgstr "Chansons au hasard"
+
+#: src/modules/explorer/configuration.py:81
+msgid "Normalize loudness"
+msgstr "Normaliser le volume"
+
+#: src/modules/explorer/configuration.py:82
+msgid "ReplayGain loudness normalization avoids the common problem of having to manually adjust volume levels between tracks."
+msgstr "La normalisation ReplayGain évite d'avoir à régler soi-même le volume d'un morceau à l'autre."
+
+#: src/modules/explorer/configuration.py:92
+msgid "Mode"
+msgstr "Mode"
+
+#: src/modules/explorer/configuration.py:93
+msgid "Automatic"
+msgstr "Automatique"
+
+#: src/modules/explorer/configuration.py:93 src/modules/explorer/search.py:125
+msgid "Album"
+msgstr "Album"
+
+#: src/modules/explorer/configuration.py:94
+msgid "Track"
+msgstr "Morceau"
+
+#: src/modules/explorer/configuration.py:106
+msgid "Analyze music files"
+msgstr "Analyser les fichiers musicaux"
+
+#: src/modules/explorer/configuration.py:107
+msgid "Compute the ReplayGain tags of the albums that do not have them yet."
+msgstr "Calculer les étiquettes ReplayGain des albums qui n'en ont pas encore."
+
+#: src/modules/explorer/configuration.py:109
+msgid "Analyze"
+msgstr "Analyser"
+
+#: src/modules/explorer/configuration.py:116
+msgid "⚠ Missing packages. You have to install the following packages: metaflac, vorbisgain, mp3gain."
+msgstr "⚠ Paquets manquants. Vous devez installer les paquets suivants : metaflac, vorbisgain, mp3gain."
+
+#: src/modules/explorer/configuration.py:129
+msgid "Checking files… Please wait."
+msgstr "Vérification des fichiers… Veuillez patienter."
+
+#: src/modules/explorer/configuration.py:142
+#, python-format
+msgid "Processing %(count)d albums… Time for a coffee!"
+msgstr "Traitement de %(count)d albums… C'est l'heure d'un café !"
+
+#: src/modules/explorer/configuration.py:150
+msgid "✔ Files are ready. Listen up!"
+msgstr "✔ Les fichiers sont prêts. Bonne écoute !"
+
+#: src/modules/explorer/filter.py:65
+msgid "Genre"
+msgstr "Genre"
+
+#: src/modules/explorer/filter.py:65 src/modules/explorer/search.py:126
+msgid "Year"
+msgstr "Année"
+
+#: src/modules/explorer/filter.py:66 src/modules/explorer/search.py:125
+#: src/modules/explorer/search.py:408
+msgid "Artist"
+msgstr "Artiste"
+
+#: src/modules/explorer/filter.py:82
+msgid "Search"
+msgstr "Rechercher"
+
+#: src/modules/explorer/filter.py:104
+msgid "Clear"
+msgstr "Effacer"
+
+#: src/modules/explorer/musicdb.py:115
+#, python-brace-format
+msgid "Update complete! Bluemindo added {0} new songs and deleted {1}."
+msgstr "Mise à jour terminée ! Bluemindo a ajouté {0} nouvelles chansons et en a supprimé {1}."
+
+#: src/modules/explorer/musicdb.py:146
 #, python-format
 msgid "Found %d songs."
 msgstr "%d chansons trouvées."
 
-#: src/modules/explorer/musicdb.py:101
+#: src/modules/explorer/musicdb.py:160
+#, python-format
+msgid "Metadata retrieved for %d songs. Updating database…"
+msgstr "Métadonnées récupérées pour %d chansons. Mise à jour de la base de données…"
+
+#: src/modules/explorer/musicdb.py:272
 #, python-format
 msgid "Added %d songs."
 msgstr "%d chansons ajoutées."
 
-#: src/modules/explorer/musicdb.py:116
-#, python-format
-msgid "Metadata retrieved for %d songs. Updating database…"
-msgstr ""
-"Métadonnées récupérées pour %d chansons. Mise à jour de la base de données…"
+#: src/modules/explorer/musicdb.py:287
+#, python-brace-format
+msgid "Bluemindo was unable to import {0} of your songs… You should check for their tags."
+msgstr "Bluemindo n'a pas pu importer {0} de vos chansons… Vérifiez leurs étiquettes."
 
-#: src/modules/explorer/filter.py:48
-msgid "Filter the results:"
-msgstr "Filtrer les résultats :"
-
-#: src/modules/explorer/filter.py:120
-msgid "All genres"
-msgstr "Tous les genres"
-
-#: src/modules/explorer/filter.py:130
-msgid "All years"
-msgstr "Toutes les années"
+#: src/modules/explorer/search.py:129 src/modules/explorer/search.py:132
+msgid "Order by"
+msgstr "Trier par"
 
 #: src/modules/explorer/search.py:147
-msgid "Artist"
-msgstr "Artiste"
+msgid "Delete all filters"
+msgstr "Supprimer tous les filtres"
 
-#: src/modules/explorer/search.py:148
-#, python-format
-msgid "%s albums in collection."
-msgstr "%s albums dans la collection."
+#: src/modules/explorer/search.py:252
+msgid "Remove this filter"
+msgstr "Retirer ce filtre"
 
-#: src/modules/explorer/search.py:180
-#, python-format
-msgid "%s songs"
-msgstr "%s chansons"
+#. Update discs number
+#: src/modules/explorer/search.py:261
+#, python-brace-format
+msgid "{0} disc"
+msgid_plural "{0} discs"
+msgstr[0] "{0} disque"
+msgstr[1] "{0} disques"
 
-#: src/modules/explorer/search.py:181
-#, python-format
-msgid "Total playing time: %s."
-msgstr "Temps d'écoute total : %s."
+#: src/modules/explorer/search.py:409
+#, python-brace-format
+msgid "{0} album in collection"
+msgid_plural "{0} albums in collection"
+msgstr[0] "{0} album dans la collection"
+msgstr[1] "{0} albums dans la collection"
 
-#: src/modules/explorer/search.py:207
+#: src/modules/explorer/search.py:438
+#, python-brace-format
+msgid "{0} song"
+msgid_plural "{0} songs"
+msgstr[0] "{0} chanson"
+msgstr[1] "{0} chansons"
+
+#: src/modules/explorer/search.py:458
 msgid "Song"
 msgstr "Chanson"
 
-#: src/modules/explorer/albumsview.py:259
-msgid "Change the cover picture for this album"
-msgstr "Changer l'image de couverture pour cet album"
+#: src/modules/explorer/search.py:573
+msgid "Add all albums to playlist"
+msgstr "Ajouter tous les albums à la liste de lecture"
 
-#: src/modules/playlist/__init__.py:135
-msgid "Do you also want to remove the playlist?"
-msgstr "Voulez vous aussi supprimer la liste de lecture ?"
+#: src/modules/explorer/search.py:587
+msgid "Exit and go back to albums view"
+msgstr "Quitter et revenir à la vue des albums"
 
-#: src/modules/playlist/__init__.py:137
-msgid "Delete"
-msgstr "Supprimer"
+#: src/modules/explorer/search.py:600
+msgid "Popular songs"
+msgstr "Chansons populaires"
 
-#: src/modules/playlist/__init__.py:155
+#: src/modules/explorer/search.py:617 src/modules/explorer/search.py:693
+#, python-brace-format
+msgid "{0} album"
+msgid_plural "{0} albums"
+msgstr[0] "{0} album"
+msgstr[1] "{0} albums"
+
+#: src/modules/explorer/search.py:665
+msgid "Similar artists"
+msgstr "Artistes similaires"
+
+#: src/modules/player/__init__.py:88
+msgid "Lyrics"
+msgstr "Paroles"
+
+#: src/modules/player/__init__.py:147
+msgid "Looking for lyrics…"
+msgstr "Recherche des paroles…"
+
+#: src/modules/player/__init__.py:151
+msgid "No lyrics found."
+msgstr "Aucune parole trouvée."
+
+#: src/modules/player/__init__.py:235 src/modules/player/__init__.py:276
+msgid "Pause"
+msgstr "Pause"
+
+#: src/modules/playlist/__init__.py:127
+msgid "Empty playlist"
+msgstr "Liste de lecture vide"
+
+#: src/modules/playlist/__init__.py:128
+msgid "Add songs and albums to listen to them in order."
+msgstr "Ajoutez des chansons et des albums pour les écouter dans l'ordre."
+
+#: src/modules/playlist/__init__.py:144
+msgid "Playlists"
+msgstr "Listes de lecture"
+
+#: src/modules/playlist/__init__.py:149
 msgid "Current"
 msgstr "En cours"
 
-#: src/modules/playlist/__init__.py:156
+#: src/modules/playlist/__init__.py:150
 msgid "Top 50 songs"
 msgstr "Top 50 chansons"
 
-#: src/modules/playlist/__init__.py:157
+#: src/modules/playlist/__init__.py:151
 msgid "Top 10 albums"
 msgstr "Top 10 albums"
 
-#: src/modules/playlist/__init__.py:214
+#: src/modules/playlist/__init__.py:170
+msgid "Shuffle the playlist"
+msgstr "Mélanger la liste de lecture"
+
+#: src/modules/playlist/__init__.py:176
+msgid "Repeat the playlist"
+msgstr "Répéter la liste de lecture"
+
+#. Save the playlist
+#: src/modules/playlist/__init__.py:192
+msgid "Playlist name"
+msgstr "Nom de la liste de lecture"
+
+#: src/modules/playlist/__init__.py:194
 msgid "Save"
 msgstr "Enregistrer"
 
-#: src/gui/mainwindow.py:134
-msgid "Ergonomic and modern music player designed for audiophiles."
-msgstr "Lecteur de musique ergonomique et moderne conçu pour les audiophiles."
-
-#: src/bluemindo.py:58
-msgid ""
-"Bluemindo  Copyright (C) 2007-2016  Erwan Briand\n"
-"This program comes with ABSOLUTELY NO WARRANTY.\n"
-"This is free software, and you are welcome to\n"
-"redistribute it under certain conditions.\n"
-"\n"
-"Usage: bluemindo[.py] [options]\n"
-"\n"
-"Available options:\n"
-"--current\t\tShow the current playing song artist, title and album\n"
-"--current-cover\t\tShow the path to the cover of the current playing song\n"
-"--current-lyrics\tShow the lyrics for the current playing song\n"
-"\n"
-"--playpause, --play, --pause\tPlay or pause a song\n"
-"--stop\t\t\tStop a song\n"
-"--previous\t\tJump to the previous song in playlist\n"
-"--next\t\t\tJump to the next song in playlist\n"
-"\n"
-"--quit, --plunge\tQuit Bluemindo"
-msgstr ""
-"Bluemindo  Copyright (C) 2007-2016  Erwan Briand\n"
-"This program comes with ABSOLUTELY NO WARRANTY.\n"
-"This is free software, and you are welcome to\n"
-"redistribute it under certain conditions.\n"
-"\n"
-"Utilisation : bluemindo[.py] [options]\n"
-"\n"
-"Options disponibles :\n"
-"--current\t\tAfficher l'artiste, le titre et l'album de la chanson en cours\n"
-"--current-cover\t\tAfficher le chemin vers la couverture de la chanson en "
-"cours\n"
-"--current-lyrics\tAfficher les paroles de la chanson en cours\n"
-"\n"
-"--playpause, --play, --pause\tLire ou mettre en pause une chanson\n"
-"--stop\t\t\tStopper une chanson\n"
-"--previous\t\tAller à la précédente chanson dans la liste de lecture\n"
-"--next\t\t\tAller à la suivante chanson dans la liste de lecture\n"
-"\n"
-"--quit, --plunge\tQuitter Bluemindo"
-
-#: data/glade/mainwindow.ui:40
-msgid "Playlist"
-msgstr "Liste de lecture"
-
-#: data/glade/mainwindow.ui:57
-msgid "Repeat mode"
-msgstr "Mode de répétition"
-
-#: data/glade/mainwindow.ui:71
-msgid "Shuffle mode"
-msgstr "Lecture aléatoire"
-
-#: data/glade/mainwindow.ui:149
-msgid "Save playlist"
+#: src/modules/playlist/__init__.py:203
+msgid "Save the playlist"
 msgstr "Enregistrer la liste de lecture"
 
-#: data/glade/mainwindow.ui:162
-msgid "Clean playlist"
+#. Clean the playlist, and maybe remove it
+#: src/modules/playlist/__init__.py:210
+msgid "Do you also want to remove the playlist?"
+msgstr "Voulez vous aussi supprimer la liste de lecture ?"
+
+#: src/modules/playlist/__init__.py:211
+msgid "Delete"
+msgstr "Supprimer"
+
+#: src/modules/playlist/__init__.py:220
+msgid "Clear the playlist"
 msgstr "Vider la liste de lecture"
 
-#: data/glade/mainwindow.ui:186
-msgid "Show lyrics"
-msgstr "Afficher les paroles"
+#: src/modules/playlist/__init__.py:343
+#, python-format
+msgid "%d item"
+msgid_plural "%d items"
+msgstr[0] "%d élément"
+msgstr[1] "%d éléments"
 
-#: data/glade/mainwindow.ui:248
-msgid "Add filters"
-msgstr "Ajouter des filtres"
+#: src/modules/playlist/__init__.py:503
+msgid "Playlist saved."
+msgstr "Liste de lecture enregistrée."
 
-#: data/glade/albumview.ui:93
-msgid "Play album"
-msgstr "Jouer l'album"
+#~ msgid "Reloading music database."
+#~ msgstr "Raffraîchissement de la base de données musicale."
 
-#: data/glade/albumview.ui:115
-msgid "Queue album"
-msgstr "Mettre l'album en attente"
+#~ msgid "Starting… Prepares to search for new files."
+#~ msgstr "Démarrage… Préparation à la recherche de nouveaux fichiers."
+
+#~ msgid "Filter the results:"
+#~ msgstr "Filtrer les résultats :"
+
+#~ msgid "All genres"
+#~ msgstr "Tous les genres"
+
+#~ msgid "All years"
+#~ msgstr "Toutes les années"
+
+#, python-format
+#~ msgid "Total playing time: %s."
+#~ msgstr "Temps d'écoute total : %s."
+
+#~ msgid ""
+#~ "Bluemindo  Copyright (C) 2007-2016  Erwan Briand\n"
+#~ "This program comes with ABSOLUTELY NO WARRANTY.\n"
+#~ "This is free software, and you are welcome to\n"
+#~ "redistribute it under certain conditions.\n"
+#~ "\n"
+#~ "Usage: bluemindo[.py] [options]\n"
+#~ "\n"
+#~ "Available options:\n"
+#~ "--current\t\tShow the current playing song artist, title and album\n"
+#~ "--current-cover\t\tShow the path to the cover of the current playing song\n"
+#~ "--current-lyrics\tShow the lyrics for the current playing song\n"
+#~ "\n"
+#~ "--playpause, --play, --pause\tPlay or pause a song\n"
+#~ "--stop\t\t\tStop a song\n"
+#~ "--previous\t\tJump to the previous song in playlist\n"
+#~ "--next\t\t\tJump to the next song in playlist\n"
+#~ "\n"
+#~ "--quit, --plunge\tQuit Bluemindo"
+#~ msgstr ""
+#~ "Bluemindo  Copyright (C) 2007-2016  Erwan Briand\n"
+#~ "This program comes with ABSOLUTELY NO WARRANTY.\n"
+#~ "This is free software, and you are welcome to\n"
+#~ "redistribute it under certain conditions.\n"
+#~ "\n"
+#~ "Utilisation : bluemindo[.py] [options]\n"
+#~ "\n"
+#~ "Options disponibles :\n"
+#~ "--current\t\tAfficher l'artiste, le titre et l'album de la chanson en cours\n"
+#~ "--current-cover\t\tAfficher le chemin vers la couverture de la chanson en cours\n"
+#~ "--current-lyrics\tAfficher les paroles de la chanson en cours\n"
+#~ "\n"
+#~ "--playpause, --play, --pause\tLire ou mettre en pause une chanson\n"
+#~ "--stop\t\t\tStopper une chanson\n"
+#~ "--previous\t\tAller à la précédente chanson dans la liste de lecture\n"
+#~ "--next\t\t\tAller à la suivante chanson dans la liste de lecture\n"
+#~ "\n"
+#~ "--quit, --plunge\tQuitter Bluemindo"
+
+#~ msgid "Shuffle mode"
+#~ msgstr "Lecture aléatoire"
+
+#~ msgid "Show lyrics"
+#~ msgstr "Afficher les paroles"
+
+#~ msgid "Add filters"
+#~ msgstr "Ajouter des filtres"
+
+#~ msgid "Queue album"
+#~ msgstr "Mettre l'album en attente"

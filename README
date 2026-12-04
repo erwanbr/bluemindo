@@ -19,16 +19,13 @@ For the list of contributors, see ~/THANKS.
    TRANSLATION
  ************
  
- → Create the POT model:
-    find . -name '*.py' | grep -v '.svn/' > file_list.txt && find . -name '*.ui' | grep -v '.svn/' >> file_list.txt
-    xgettext -f file_list.txt --from-code=utf-8 --keyword=_ -o locale/bluemindo.pot
-    rm file_list.txt
+ → Update the POT model (after a Meson setup, see INSTALL):
+    ninja -C _build bluemindo-pot
 
- → Create a PO file for your language:
-    msginit -i locale/bluemindo.pot -o locale/$LANG/LC_MESSAGES/bluemindo.po --locale=$LL_CC
+ → Add a language: add its code to po/LINGUAS, then create its PO file:
+    msginit -i po/bluemindo.pot -o po/$LL.po --locale=$LL_CC
 
- → Update a PO file for your language:
-    msgmerge -U locale/$LANG/LC_MESSAGES/bluemindo.po locale/bluemindo.pot
+ → Update the PO files:
+    ninja -C _build bluemindo-update-po
 
- → Compile a MO file:
-    msgfmt locale/$LANG/LC_MESSAGES/bluemindo.po -o locale/$LANG/LC_MESSAGES/bluemindo.mo -v
+ PO files are compiled during the build.

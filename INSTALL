@@ -1,18 +1,31 @@
-Depends:
- * python              http://www.python.org
- * python-gtk3         http://www.pygtk.org    
- * python-gst          http://gstreamer.freedesktop.org/modules/gst-python.html
- * python3-taglib      https://pypi.python.org/pypi/pytaglib
- * python3-bs4         http://www.crummy.com/software/BeautifulSoup/bs4/doc/
- * python3-dbus        http://www.freedesktop.org/wiki/Software/DBusBindings
+Bluemindo is built with Meson. It needs:
+ * Python 3.14          https://www.python.org
+ * GTK 4 and libadwaita https://gtk.org  https://gnome.pages.gitlab.gnome.org/libadwaita/
+ * PyGObject            https://pygobject.gnome.org
+ * GStreamer 1.x        https://gstreamer.freedesktop.org
+ * Mutagen              https://mutagen.readthedocs.io
+ * blueprint-compiler   https://gnome.pages.gitlab.gnome.org/blueprint-compiler/
+ * Meson and Ninja      https://mesonbuild.com
 
-Once you installed needed dependencies, you can install Bluemindo,
-by launching (as root):
-  # make install
+Optional, to analyze ReplayGain loudness:
+ * metaflac, vorbisgain, mp3gain
 
-If you want to uninstall Bluemindo, just launch (as root):
-  # make uninstall
+On Debian, the dependencies are:
+  # apt install python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 gir1.2-gst-plugins-base-1.0 \
+      python3-mutagen blueprint-compiler meson gettext \
+      gstreamer1.0-plugins-good desktop-file-utils appstream
 
-As it's a Python developped software, you don't have to compile it
-for using it. Just launch (as normal user):
-  $ ./launch.sh
+Build and run Bluemindo from the source tree:
+  $ meson setup _build --prefix=$PWD/_build/install
+  $ ninja -C _build install
+  $ _build/install/bin/bluemindo
+
+Install it on the system (as root for the last command):
+  $ meson setup _build
+  $ ninja -C _build
+  # ninja -C _build install
+
+Build and install the Flatpak (needs org.gnome.Sdk//51):
+  $ flatpak-builder --user --install --force-clean _flatpak \
+      build-aux/flatpak/fr.erwanbriand.Bluemindo.json
+  $ flatpak run fr.erwanbriand.Bluemindo

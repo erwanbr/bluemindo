@@ -14,7 +14,7 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 from os.path import join, exists
-from os import makedirs
+from os import makedirs, replace
 from base64 import b64decode
 from urllib.request import Request, urlopen
 from urllib.parse import quote
@@ -80,43 +80,54 @@ class WebServices(object):
         datadir = self.config.datadir
         cache = join(datadir, 'cache')
 
-        if not exists(cache):
-            # Cache doesn't exists yet
-            return False
-
-        with open(cache, 'rb') as cache_file:
-            cache_serialized = pickle_load(cache_file)
-
-        if key not in cache_serialized:
-            # Key doesn't exists in the cache
-            return False
-
-        if key == 'similar-songs':
-            # We're searching for a song (vsearch1 = artist, vsearch2 = title)
-            if vsearch2 is None:
-                # Do you think I'm an Oracle?
+        # Cover and similar-artist threads share this cache: protect the
+        # read-modify-write cycles and ignore a corrupted cache instead of
+        # crashing a worker thread.
+        with self.lock:
+            if not exists(cache):
+                # Cache doesn't exists yet
                 return False
 
-            cache_root = cache_serialized[key]
-            if vsearch1 in cache_root:
-                if vsearch2 in cache_root[vsearch1]:
+            try:
+                with open(cache, 'rb') as cache_file:
+                    cache_serialized = pickle_load(cache_file)
+            except Exception:
+                # Corrupted cache: it will be rebuilt by set_cached_data.
+                return False
+
+            if (not isinstance(cache_serialized, dict) or
+                    key not in cache_serialized):
+                # Key doesn't exists in the cache
+                return False
+
+            if key == 'similar-songs':
+                # We're searching for a song
+                # (vsearch1 = artist, vsearch2 = title)
+                if vsearch2 is None:
+                    # Do you think I'm an Oracle?
+                    return False
+
+                cache_root = cache_serialized[key]
+                if (isinstance(cache_root, dict) and
+                        isinstance(cache_root.get(vsearch1), dict) and
+                        vsearch2 in cache_root[vsearch1]):
                     cache_result = cache_root[vsearch1][vsearch2]['data']
                     cache_timestamp = cache_root[vsearch1][vsearch2]['timestamp']
 
-        elif key == 'similar-artists':
-            # We're searching for an artist (vsearch1 = artist)
-            cache_root = cache_serialized[key]
+            elif key == 'similar-artists':
+                # We're searching for an artist (vsearch1 = artist)
+                cache_root = cache_serialized[key]
 
-            if vsearch1 in cache_root:
-                cache_result = cache_root[vsearch1]['data']
-                cache_timestamp = cache_root[vsearch1]['timestamp']
-        else:
-            # Wait, what?
-            return False
+                if (isinstance(cache_root, dict) and
+                        isinstance(cache_root.get(vsearch1), dict)):
+                    cache_result = cache_root[vsearch1]['data']
+                    cache_timestamp = cache_root[vsearch1]['timestamp']
+            else:
+                # Wait, what?
+                return False
 
         if cache_result and cache_timestamp:
             # Returning data
-
             if int(time()) > (cache_timestamp + 2592000):
                 # Data is more than one month old. Refreshing.
                 return False
@@ -124,40 +135,60 @@ class WebServices(object):
             # That's all folks!
             return cache_result
 
+        return False
+
     def set_cached_data(self, key, vsearch, value):
         """This function sets a data in the cache."""
         datadir = self.config.datadir
         cache = join(datadir, 'cache')
 
-        if exists(cache):
-            with open(cache, 'rb') as cache_file:
-                cache_serialized = pickle_load(cache_file)
-        else:
-            cache_serialized = {'similar-songs': {},
-                                'similar-artists': {}}
+        with self.lock:
+            if exists(cache):
+                try:
+                    with open(cache, 'rb') as cache_file:
+                        cache_serialized = pickle_load(cache_file)
+                except Exception:
+                    cache_serialized = {'similar-songs': {},
+                                        'similar-artists': {}}
+            else:
+                cache_serialized = {'similar-songs': {},
+                                    'similar-artists': {}}
 
-        if key == 'similar-songs':
-            vsearch1, vsearch2 = vsearch
+            if not isinstance(cache_serialized, dict):
+                cache_serialized = {'similar-songs': {},
+                                    'similar-artists': {}}
 
-            if vsearch1 not in cache_serialized[key]:
-                cache_serialized[key][vsearch1] = {}
-            if vsearch2 not in cache_serialized[key][vsearch1]:
-                cache_serialized[key][vsearch1][vsearch2] = {}
+            for section in ('similar-songs', 'similar-artists'):
+                if not isinstance(cache_serialized.get(section), dict):
+                    cache_serialized[section] = {}
 
-            cache_serialized[key][vsearch1][vsearch2]['data'] = value
-            cache_serialized[key][vsearch1][vsearch2]['timestamp'] = int(time())
-        elif key == 'similar-artists':
-            if vsearch not in cache_serialized[key]:
-                cache_serialized[key][vsearch] = {}
+            if key == 'similar-songs':
+                vsearch1, vsearch2 = vsearch
 
-            cache_serialized[key][vsearch]['data'] = value
-            cache_serialized[key][vsearch]['timestamp'] = int(time())
-        else:
-            # Wait, what?
-            return False
+                if vsearch1 not in cache_serialized[key]:
+                    cache_serialized[key][vsearch1] = {}
+                if vsearch2 not in cache_serialized[key][vsearch1]:
+                    cache_serialized[key][vsearch1][vsearch2] = {}
 
-        with open(cache, 'wb') as cache_file:
-            pickle_dump(cache_serialized, cache_file)
+                cache_serialized[key][vsearch1][vsearch2]['data'] = value
+                cache_serialized[key][vsearch1][vsearch2]['timestamp'] = \
+                    int(time())
+            elif key == 'similar-artists':
+                if vsearch not in cache_serialized[key]:
+                    cache_serialized[key][vsearch] = {}
+
+                cache_serialized[key][vsearch]['data'] = value
+                cache_serialized[key][vsearch]['timestamp'] = int(time())
+            else:
+                # Wait, what?
+                return False
+
+            # Write atomically: another thread must never read a partially
+            # written pickle.
+            temporary = cache + '.tmp'
+            with open(temporary, 'wb') as cache_file:
+                pickle_dump(cache_serialized, cache_file)
+            replace(temporary, cache)
 
 
 class LastFm(WebServices):

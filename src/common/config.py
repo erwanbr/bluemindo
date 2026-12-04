@@ -111,6 +111,13 @@ class ConfigLoader(object):
             if self.config.has_option('Window', 'dark_theme'):
                 self.config.remove_option('Window', 'dark_theme')
 
+            # Window positions are not saved anymore: GTK 4 does not expose
+            # a window position, and Wayland forbids moving a window from
+            # the application. Drop the keys of the old GTK 3 versions.
+            if self.config.has_section('Window'):
+                for key in ('x', 'y'):
+                    self.config.remove_option('Window', key)
+
         # Create or update global Bluemindo configuration file
         for module in default_configuration:
             if not self.config.has_section(module):

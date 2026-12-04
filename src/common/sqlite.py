@@ -56,20 +56,28 @@ class SQLite(object):
                          'artist text unique, tracks integer )')
 
 
-    def execute(self, sql, param=None):
+    def execute(self, sql, param=None, commit=True):
         if param is not None:
             self.cur.execute(sql, param)
         else:
             self.cur.execute(sql)
 
-        self.cx.commit()
+        if commit:
+            self.cx.commit()
         return self.cur
 
-    def executemany(self, sql, param):
+    def executemany(self, sql, param, commit=True):
         self.cur.executemany(sql, param)
 
-        self.cx.commit()
+        if commit:
+            self.cx.commit()
         return self.cur
+
+    def commit(self):
+        self.cx.commit()
+
+    def rollback(self):
+        self.cx.rollback()
 
     def fetchall(self, cur):
         return cur.fetchall()

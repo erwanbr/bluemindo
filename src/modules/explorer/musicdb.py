@@ -102,11 +102,14 @@ class MusicDatabase:
                                'values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
                                 songs_data[0])
 
-        for sng in songs_to_del:
-            sqlite.execute('delete from songs where filename=:val',
-                           {'val': sng})
-
         if len(songs_to_del) > 0:
+            deleted = [{'val': sng} for sng in songs_to_del]
+            sqlite.executemany('delete from songs where filename=:val',
+                               deleted)
+            # Remove the listening statistics of the deleted files too:
+            # the automatic playlists must not list them.
+            sqlite.executemany('delete from stats_songs where filename=:val',
+                               deleted)
             end_user['deleted_songs'] = len(songs_to_del)
             print('[UPDATE] Deleted %d songs.' % len(songs_to_del))
 
@@ -162,13 +165,21 @@ class MusicDatabase:
 
         print('[RELOAD] Imported %d songs from %d found.' % (ok_song, id_song))
 
-        # Serialize songs
+        # Serialize songs. The whole replacement is one transaction: an
+        # interruption must not leave an empty database behind.
         sqlite = SQLite()
-        sqlite.execute('delete from songs')
-        sqlite.executemany('insert into songs (title, artist, album, '
-                           'comment, genre, year, track, length, filename, '
-                           'discnumber) '
-                           'values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', songs)
+        try:
+            sqlite.execute('delete from songs', commit=False)
+            sqlite.executemany('insert into songs (title, artist, album, '
+                               'comment, genre, year, track, length, filename, '
+                               'discnumber) '
+                               'values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', songs,
+                               commit=False)
+            sqlite.commit()
+        except Exception:
+            sqlite.rollback()
+            sqlite.close()
+            raise
 
         # Update songs
         cursor = sqlite.execute('select * from stats_songs')

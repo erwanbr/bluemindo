@@ -77,8 +77,11 @@ class Album:
             for trcks_song in trcks[trcks_album]:
                 self.tracks.append(trcks_song)
 
-        self.year = sng[5]
-        self.genre = sng[4]
+        # Album-level tags: use the first non-empty value, so that the
+        # album view, the artist page and the filters always agree.
+        # (The old code used the last song, and crashed on an empty album.)
+        self.year = next((row[5] for row in alb if row[5]), '')
+        self.genre = next((row[4] for row in alb if row[4]), '')
 
     @staticmethod
     def disc_of(song):

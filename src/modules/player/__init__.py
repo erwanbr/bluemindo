@@ -144,6 +144,11 @@ class Player:
             child=self.player_popup_artist, halign=Gtk.Align.CENTER,
             tooltip_text=_('Show the artist'),
             action_name='win.show-artist')
+        # The action takes a string target; give it an initial one to
+        # avoid a GTK warning when the popover is realized. The real
+        # target is set in show_player().
+        self.player_popup_artist_btn.set_action_target_value(
+            GLib.Variant('s', ''))
         self.player_popup_artist_btn.add_css_class('flat')
         self.player_popup_artist_btn.connect(
             'clicked', lambda wdg: self.player_pop.popdown())

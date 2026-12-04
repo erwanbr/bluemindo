@@ -27,9 +27,16 @@ class SQLite(object):
         else:
             database_exist = True
 
-        self.cx = sqlite.connect(sqlfile)
+        self.cx = sqlite.connect(sqlfile, timeout=5)
         self.cur = self.cx.cursor()
         self.cx.text_factory = str
+
+        # The scan thread and the interface use separate connections. Wait
+        # for a writer instead of failing immediately, and let readers run
+        # while a scan writes.
+        self.cx.execute('PRAGMA busy_timeout = 5000')
+        self.cx.execute('PRAGMA journal_mode = WAL')
+        self.cx.execute('PRAGMA synchronous = NORMAL')
 
         if not database_exist:
             self.execute('create table songs ( '

@@ -20,6 +20,7 @@ from gi.repository import Adw, Gio, GLib, GObject, Gtk
 
 from bluemindo.media.replaygain import ReplayGain
 from bluemindo.common.config import ConfigLoader
+from bluemindo.common.theme import THEMES, apply_theme
 config = ConfigLoader()
 
 DRUNK_MODES = ['similar', 'random']
@@ -47,9 +48,13 @@ class Configuration:
         group = Adw.PreferencesGroup(title=_('User interface'))
         page.add(group)
 
-        row = Adw.SwitchRow(title=_('Dark mode'))
-        row.set_active(bool(int(config.config['Window']['dark_theme'])))
-        row.connect('notify::active', self.on_darkmode_activate)
+        row = Adw.ComboRow(
+            title=_('Theme'),
+            model=Gtk.StringList.new([_('Follow system'), _('Light'),
+                                      _('Dark')]))
+        theme = config.config['Window']['theme']
+        row.set_selected(THEMES.index(theme) if theme in THEMES else 0)
+        row.connect('notify::selected', self.on_theme_selected)
         group.add(row)
 
         # Widgets for random mode
@@ -156,18 +161,12 @@ class Configuration:
                         args=(), daemon=True)
         thread.start()
 
-    def on_darkmode_activate(self, widget, param):
-        state = widget.get_active()
+    def on_theme_selected(self, widget, param):
+        value = THEMES[widget.get_selected()]
 
-        # Choose a dark or light theme
-        style_manager = Adw.StyleManager.get_default()
-        if state:
-            style_manager.set_color_scheme(Adw.ColorScheme.FORCE_DARK)
-        else:
-            style_manager.set_color_scheme(Adw.ColorScheme.FORCE_LIGHT)
-
-        # Save option
-        config.update_key('Window', 'dark_theme', str(int(state)))
+        # Apply the theme right away and save the option
+        apply_theme(value)
+        config.update_key('Window', 'theme', value)
 
     def on_switch(self, widget, param, group, key):
         state = widget.get_active()

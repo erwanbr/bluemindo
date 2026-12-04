@@ -49,6 +49,7 @@ install_data(
   'common/config.py',
   'common/functions.py',
   'common/sqlite.py',
+  'common/theme.py',
   'common/webservices.py',
   'media/__init__.py',
   'media/gstreamer.py',

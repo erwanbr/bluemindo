@@ -33,6 +33,7 @@ if (Adw.MAJOR_VERSION, Adw.MINOR_VERSION) < (1, 6):
 
 from bluemindo.common.config import ConfigLoader
 from bluemindo.common.functions import Functions
+from bluemindo.common.theme import apply_theme
 from bluemindo.extensionsloader import ExtensionsLoader
 
 config = ConfigLoader()
@@ -179,14 +180,8 @@ class BluemindoApplication(Adw.Application):
         Gst.init(None)
         print('The dolphin reaches the surface!')
 
-        # Choose a dark or light theme
-        style_manager = Adw.StyleManager.get_default()
-        if bool(int(config.config['Window']['dark_theme'])):
-            style_manager.set_color_scheme(Adw.ColorScheme.FORCE_DARK)
-        else:
-            # "Dark mode" is a boolean: when it is off, use the light
-            # theme even if the desktop itself is dark.
-            style_manager.set_color_scheme(Adw.ColorScheme.FORCE_LIGHT)
+        # Follow the system theme, or force the light or dark one
+        apply_theme(config.config['Window']['theme'])
 
         # Load Bluemindo modules: they connect themselves to the signals
         self.extensions = ExtensionsLoader()

@@ -291,8 +291,20 @@ msgid "User interface"
 msgstr "Interface"
 
 #: src/modules/explorer/configuration.py:50
-msgid "Dark mode"
-msgstr "Mode sombre"
+msgid "Theme"
+msgstr "Thème"
+
+#: src/modules/explorer/configuration.py:51
+msgid "Follow system"
+msgstr "Suivre le système"
+
+#: src/modules/explorer/configuration.py:52
+msgid "Light"
+msgstr "Clair"
+
+#: src/modules/explorer/configuration.py:53
+msgid "Dark"
+msgstr "Sombre"
 
 #: src/modules/explorer/configuration.py:57
 msgid "Drunk mode"

@@ -302,7 +302,19 @@ msgid "User interface"
 msgstr ""
 
 #: src/modules/explorer/configuration.py:50
-msgid "Dark mode"
+msgid "Theme"
+msgstr ""
+
+#: src/modules/explorer/configuration.py:51
+msgid "Follow system"
+msgstr ""
+
+#: src/modules/explorer/configuration.py:52
+msgid "Light"
+msgstr ""
+
+#: src/modules/explorer/configuration.py:53
+msgid "Dark"
 msgstr ""
 
 #: src/modules/explorer/configuration.py:57

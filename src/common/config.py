@@ -91,8 +91,8 @@ class ConfigLoader(object):
                          'width':           1100,
                          'maximized':       int(False),
                          # Last saved size of the window.
-                         'dark_theme':      int(False)
-                         # True to enable GTK dark theme
+                         'theme':           'system'
+                         # system, light or dark
                         }
         }
 
@@ -100,6 +100,16 @@ class ConfigLoader(object):
         if isfile(config_file):
             # Load global Bluemindo configuration file
             self.config.read(config_file)
+
+            # Migrate the old boolean dark theme option to the three-state
+            # theme setting. "Off" used to mean "force the light theme".
+            if (self.config.has_option('Window', 'dark_theme') and
+                    not self.config.has_option('Window', 'theme')):
+                dark = self.config.get('Window', 'dark_theme').strip() == '1'
+                self.config.set('Window', 'theme',
+                                'dark' if dark else 'light')
+            if self.config.has_option('Window', 'dark_theme'):
+                self.config.remove_option('Window', 'dark_theme')
 
         # Create or update global Bluemindo configuration file
         for module in default_configuration:

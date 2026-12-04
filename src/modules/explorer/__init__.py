@@ -58,7 +58,13 @@ class LoadingPageProgress(ScanProgress):
             GLib.timeout_add(50, pb_pulse)
 
     def info(self, markup):
-        GLib.idle_add(self.window.show_toast, markup)
+        def show():
+            self.window.show_toast(markup)
+            # The callback must remove itself: returning the toast would
+            # make GLib call it again on every idle, showing it forever.
+            return False
+
+        GLib.idle_add(show)
 
     def error(self, markup):
         def show_details(toast):

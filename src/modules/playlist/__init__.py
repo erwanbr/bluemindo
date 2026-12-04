@@ -61,10 +61,6 @@ class Playlist:
         self.config = {}
         rpt = self.userconf.config['Playlist']['repeat']
         self.config['repeat'] = bool(int(rpt))
-        shf = self.userconf.config['Player']['drunk_mode']
-        self.config['drunk'] = bool(int(shf))
-        shm = self.userconf.config['Player']['drunk_mode_type']
-        self.config['drunk_mode'] = shm
 
         self.lastfm = LastFm()
         self.playlists_mgmnt = Playlists()
@@ -649,16 +645,21 @@ class Playlist:
             launch_founded_item(item_identifier, item, current_item_data)
 
         if len(self.playlist_content) == 0:
+            # Read the preferences now: they can be changed while
+            # Bluemindo is running.
+            drunk = bool(int(self.userconf.config['Player']['drunk_mode']))
+            drunk_mode = self.userconf.config['Player']['drunk_mode_type']
+
             # Playlist is empty.
-            if not self.config['drunk']:
+            if not drunk:
                 # Drunk mode disabled: abort playback.
                 self.extensions.load_event('OnAbortPlayback')
             else:
                 # Drunk mode enabled.
-                if self.config['drunk_mode'] == 'random':
+                if drunk_mode == 'random':
                     # Random mode: seek for a random song.
                     self.extensions.load_event('AskShuffleSong')
-                elif self.config['drunk_mode'] == 'similar':
+                elif drunk_mode == 'similar':
                     # Similar mode: seek for a similar song.
                     if len(self.similar_songs) > 0:
                         index = randrange(len(self.similar_songs))
@@ -716,7 +717,7 @@ class Playlist:
             self.recent_songs.pop(0)
 
         # First, try to download a few similar songs or artists
-        if self.config['drunk_mode'] == 'similar':
+        if self.userconf.config['Player']['drunk_mode_type'] == 'similar':
             def download_similars():
                 mdb = MusicDatabase(None)
 

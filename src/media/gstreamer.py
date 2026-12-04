@@ -60,10 +60,11 @@ class GStreamer(object):
             self.queued = []
             self.asking_next_song = False
             self.stop_at_end = False
+            self.replaygain_applied = None
 
     def set_playback(self, next_song_callback=None,
                      song_started_callback=None, stopped_callback=None,
-                     error_callback=None):
+                     error_callback=None, replaygain=True):
         """Create the pipeline.
 
         next_song_callback is called in the main thread when the current
@@ -72,15 +73,18 @@ class GStreamer(object):
         queued song starts. stopped_callback() is called in the main
         thread when the last song ended after a deferred stop.
         error_callback(error, debug) is called in the main thread when a
-        playback error occurs.
+        playback error occurs. replaygain tells whether the ReplayGain
+        filter must be inserted in the pipeline.
         """
         gst.init(None)
         self.next_song_callback = next_song_callback
         self.song_started_callback = song_started_callback
         self.stopped_callback = stopped_callback
         self.error_callback = error_callback
+        self.replaygain_enabled = bool(replaygain)
 
         if self.player is not None:
+            self.set_replaygain(self.replaygain_enabled)
             return
 
         self.player = gst.ElementFactory.make('playbin3', 'bluemindo')
@@ -117,7 +121,8 @@ class GStreamer(object):
                 'sink', self.rgvolume.get_static_pad('sink')))
             self.rgfilter.add_pad(gst.GhostPad.new(
                 'src', self.rglimiter.get_static_pad('src')))
-            self.player.set_property('audio-filter', self.rgfilter)
+
+        self.set_replaygain(self.replaygain_enabled)
 
     def playpause(self, song, rg_mode=None):
         """Toggle play/pause (song is None) or play a song.
@@ -218,6 +223,28 @@ class GStreamer(object):
         self.player.seek_simple(gst.Format.TIME,
                                 gst.SeekFlags.FLUSH | gst.SeekFlags.KEY_UNIT,
                                 value)
+
+    def set_replaygain(self, enabled):
+        """Insert or remove the ReplayGain filter in the pipeline.
+
+        playbin does not read ReplayGain tags by itself: the rgvolume
+        filter is required to apply them. Removing the audio-filter is
+        how the 'ReplayGain' preference disables normalization.
+        """
+        enabled = bool(enabled)
+        self.replaygain_enabled = enabled
+
+        # Avoid touching the pipeline (and interrupting a gapless
+        # transition) when the preference did not change.
+        if self.replaygain_applied is enabled:
+            return
+
+        if not hasattr(self, 'rgfilter') or self.player is None:
+            return
+
+        self.player.set_property(
+            'audio-filter', self.rgfilter if enabled else None)
+        self.replaygain_applied = enabled
 
     def change_rg_mode(self, mode):
         if not hasattr(self, 'rgvolume'):

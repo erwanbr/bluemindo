@@ -48,10 +48,12 @@ class Player:
         def start_playback(window):
             # Create GStreamer instance
             self.gst = GStreamer()
-            self.gst.set_playback(self.next_pressed,
-                                  self.on_queued_song_started,
-                                  self.on_abort_playback,
-                                  self.on_playback_error)
+            self.gst.set_playback(
+                self.next_pressed,
+                self.on_queued_song_started,
+                self.on_abort_playback,
+                self.on_playback_error,
+                bool(int(self.userconf.config['Player']['replaygain'])))
             self.gst.stop()
             self.queued_songs = []
 
@@ -290,16 +292,32 @@ class Player:
         self.on_play_new_song(song)
 
     def on_play_new_song(self, song):
-        # Guess ReplayGain mode
-        if hasattr(song, 'rg_mode_guess') and song.rg_mode_guess == 'album':
-            rg_mode = 'album'
+        # The preference can be changed while Bluemindo is running.
+        self.gst.set_replaygain(
+            bool(int(self.userconf.config['Player']['replaygain'])))
+
+        # Whether the song belongs to the current album is independent
+        # from the ReplayGain setting: keep the playback state coherent
+        # even when the preference is forced to 'album' or 'track'.
+        if (hasattr(song, 'rg_mode_guess') and
+                song.rg_mode_guess == 'album'):
+            self.current_album = False
+            guessed_mode = 'album'
         elif not self.current_album:
-            rg_mode = 'track'
+            guessed_mode = 'track'
         elif song in self.current_album.tracks:
-            rg_mode = 'album'
+            guessed_mode = 'album'
         else:
             self.current_album = False
-            rg_mode = 'track'
+            guessed_mode = 'track'
+
+        # ReplayGain mode: auto uses the guess above, while 'album' and
+        # 'track' are explicit choices from the preferences.
+        rg_setting = self.userconf.config['Player']['replaygain_mode']
+        if rg_setting in ('album', 'track'):
+            rg_mode = rg_setting
+        else:
+            rg_mode = guessed_mode
 
         # Play the song, right now or after the current one (gapless)
         status = self.gst.playpause(song.filename, rg_mode)

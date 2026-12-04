@@ -23,7 +23,13 @@ gi.require_version('Adw', '1')
 gi.require_version('Gst', '1.0')
 gi.require_version('GdkPixbuf', '2.0')
 
-from gi.repository import Adw, Gio, GLib, Gst
+from gi.repository import Adw, Gio, GLib, Gst, Gtk
+
+# Minimum versions required by the interface (see INSTALL)
+if Gtk.get_minor_version() < 10:
+    sys.exit(_('Bluemindo requires GTK 4.10 or newer.'))
+if (Adw.MAJOR_VERSION, Adw.MINOR_VERSION) < (1, 6):
+    sys.exit(_('Bluemindo requires libadwaita 1.6 or newer.'))
 
 from bluemindo.common.config import ConfigLoader
 from bluemindo.common.functions import Functions

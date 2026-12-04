@@ -1,6 +1,7 @@
 Bluemindo is built with Meson. It needs:
  * Python 3.14          https://www.python.org
- * GTK 4 and libadwaita https://gtk.org  https://gnome.pages.gitlab.gnome.org/libadwaita/
+ * GTK 4.10+ and libadwaita 1.6+
+                      https://gtk.org  https://gnome.pages.gitlab.gnome.org/libadwaita/
  * PyGObject            https://pygobject.gnome.org
  * GStreamer 1.x        https://gstreamer.freedesktop.org
  * Mutagen              https://mutagen.readthedocs.io

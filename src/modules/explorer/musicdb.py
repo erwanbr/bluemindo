@@ -214,66 +214,79 @@ class MusicDatabase:
                                'ok_song': 0}
 
         def threaded_task(song):
-            self.processed_data['id_song'] += 1
+            """Read one file and return its row, or None if it is invalid.
 
-            mutagen_info = mutagen_file(song, None, True)
-            if mutagen_info is not None:
+            This runs in a worker thread and must not touch
+            self.processed_data: the counters and lists are updated by the
+            caller, in a single thread.
+            """
+            def optional_tag(key):
+                """Return an optional tag, or an empty string."""
                 try:
-                    title = mutagen_info['title'][0]
-                    artist = mutagen_info['artist'][0]
-                    album = mutagen_info['album'][0]
-                    track = mutagen_info['tracknumber'][0]
-                    length = mutagen_info.info.length
-                except:
-                    self.processed_data['songs_error'].append(song)
-                    return song
+                    values = mutagen_info[key]
+                except (KeyError, TypeError):
+                    return ''
 
-                try:    comment = mutagen_info['comment'][0]
-                except KeyError:  comment = ''
+                try:
+                    return values[0] or ''
+                except (IndexError, TypeError):
+                    return ''
 
-                try:    genre = mutagen_info['genre'][0]
-                except KeyError:  genre = ''
+            try:
+                mutagen_info = mutagen_file(song, None, True)
+                if mutagen_info is None:
+                    return None
 
-                try:    year = mutagen_info['date'][0]
-                except KeyError:  year = ''
+                title = mutagen_info['title'][0]
+                artist = mutagen_info['artist'][0]
+                album = mutagen_info['album'][0]
+                track = mutagen_info['tracknumber'][0]
+                length = mutagen_info.info.length
 
-                try:    discnumber = mutagen_info['discnumber'][0]
-                except KeyError:
-                    try:    discnumber = mutagen_info['disc'][0]
-                    except KeyError:
-                        try:    discnumber = mutagen_info['TPOS'][0]
-                        except KeyError:  discnumber = ''
+                comment = optional_tag('comment')
+                genre = optional_tag('genre')
+                year = optional_tag('date')
+                discnumber = (optional_tag('discnumber') or
+                              optional_tag('disc') or
+                              optional_tag('TPOS'))
 
-                self.processed_data['songs_filename'].append(song)
-                self.processed_data['songs_artists'].append(artist)
-                self.processed_data['songs_albums'].append(album)
+                return (title, artist, album, comment, genre, year, track,
+                        length, song, discnumber)
+            except Exception:
+                # Unreadable file, missing mandatory tag, broken tag...
+                return None
 
-                self.processed_data['songs'].append((title, artist, album,
-                                                     comment, genre, year,
-                                                     track, length, song,
-                                                     discnumber))
+        files_pool = list(song_files)
 
-                self.processed_data['ok_song'] += 1
-            else:
-                self.processed_data['songs_error'].append(song)
-                return song
-
-        files_pool = []
-        for song in song_files:
-            files_pool.append(song)
-
-        if len(files_pool) > 0:
+        if files_pool:
             with ThreadPoolExecutor(max_workers=10) as executor:
-                for elem in executor.map(threaded_task, files_pool):
-                    if total and self.processed_data['id_song'] % 5:
-                        progress.set_fraction(
-                            float(self.processed_data['id_song']) /
-                            float(total))
-                        progress.set_text(_('Added %d songs.') %
-                                          self.processed_data['id_song'])
+                for index, song_data in enumerate(
+                        executor.map(threaded_task, files_pool), 1):
+                    self.processed_data['id_song'] = index
 
-                    if elem:
-                        print('[ERROR] mutagen was unable to read %s' % elem)
+                    if song_data is None:
+                        failed = files_pool[index - 1]
+                        self.processed_data['songs_error'].append(failed)
+                        print('[ERROR] mutagen was unable to read %s' % failed)
+                    else:
+                        (title, artist, album, comment, genre, year, track,
+                         length, filename, discnumber) = song_data
+
+                        self.processed_data['songs_filename'].append(filename)
+                        self.processed_data['songs_artists'].append(artist)
+                        self.processed_data['songs_albums'].append(album)
+
+                        self.processed_data['songs'].append(
+                            (title, artist, album, comment, genre, year,
+                             track, length, filename, discnumber))
+                        self.processed_data['ok_song'] += 1
+
+                    if total and index % 5 == 0:
+                        progress.set_fraction(index / total)
+                        progress.set_text(_('Added %d songs.') % index)
+
+            if total:
+                progress.set_fraction(1.0)
 
         if (self.processed_data['id_song'] > self.processed_data['ok_song']):
             print('You should check the tags of the above tracks! ' +
@@ -296,7 +309,6 @@ class MusicDatabase:
                  self.processed_data['songs_albums'],
                  self.processed_data['id_song'],
                  self.processed_data['ok_song']]])
-
 
     def scan(self, progress=None):
         self.do_scan(progress)

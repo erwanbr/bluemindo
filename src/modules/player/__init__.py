@@ -233,6 +233,7 @@ class Player:
         self.player_sca.set_value(0)
 
         self.player_button_img.set_paintable(default_cover())
+        self.player_button_img.set_label('')
         self.player_event.set_sensitive(False)
         self.player_sca.set_sensitive(False)
 
@@ -362,6 +363,8 @@ class Player:
 
         self.player_button_img.set_paintable(texture or default_cover())
         self.player_img.set_paintable(texture or default_cover())
+        self.player_button_img.set_label(title)
+        self.player_img.set_label(title + ' — ' + artist)
         self.player_event.set_sensitive(True)
 
         # Update file: a JSON document, so that titles containing " - "

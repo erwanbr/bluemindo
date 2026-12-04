@@ -55,6 +55,7 @@ class AlbumPopover(Gtk.Popover):
 
         album = album_obj.name
         artist = album_obj.artist
+        self.cover_picture.set_label(album)
         year = album_obj.year
         genre = album_obj.genre
 

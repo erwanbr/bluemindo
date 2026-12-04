@@ -199,6 +199,7 @@ class AlbumsView:
 
         title.set_text(item.name)
         artist.set_text(item.artist)
+        picture.set_label(item.name + ' — ' + item.artist)
         box.set_tooltip_text(item.name + '\n' + item.artist)
         list_item.binding = item.bind_property(
             'paintable', picture, 'paintable',

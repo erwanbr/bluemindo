@@ -38,11 +38,28 @@ class CoverPicture(Gtk.Widget):
     paintable = GObject.Property(type=Gdk.Paintable, default=None)
     content_fit = GObject.Property(type=Gtk.ContentFit,
                                    default=Gtk.ContentFit.CONTAIN)
+    label = GObject.Property(type=str, default='')
+    radius = GObject.Property(type=float, default=COVER_RADIUS)
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
+        self.set_accessible_role(Gtk.AccessibleRole.IMG)
         self.connect('notify::paintable', lambda *args: self.queue_draw())
         self.connect('notify::content-fit', lambda *args: self.queue_draw())
+        self.connect('notify::radius', lambda *args: self.queue_draw())
+        self.connect('notify::label',
+                     lambda *args: self.update_accessible_label())
+        self.update_accessible_label()
+
+    def set_label(self, label):
+        self.props.label = label or ''
+
+    def get_label(self):
+        return self.props.label
+
+    def update_accessible_label(self):
+        self.update_property([Gtk.AccessibleProperty.LABEL],
+                             [self.props.label or ''])
 
     def set_paintable(self, paintable):
         self.props.paintable = paintable
@@ -90,7 +107,7 @@ class CoverPicture(Gtk.Widget):
                 drawn_width, drawn_height)
             clip_width, clip_height = drawn_width, drawn_height
 
-        radius = min(COVER_RADIUS, clip_width / 2, clip_height / 2)
+        radius = min(self.props.radius, clip_width / 2, clip_height / 2)
         rounded = Gsk.RoundedRect()
         rounded.init_from_rect(
             Graphene.Rect().init(bounds.origin.x, bounds.origin.y,

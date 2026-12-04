@@ -60,6 +60,7 @@ class ArtistPage(Adw.NavigationPage):
         # The header picture comes from the template as a Gtk.Picture:
         # swap it for the widget that draws rounded corners.
         self.picture = cover_from_template(self.picture, Gtk.ContentFit.COVER)
+        self.picture.set_label(artist_name)
 
         songs_tree = self.aview.songs_tree
 
@@ -159,7 +160,7 @@ class ArtistPage(Adw.NavigationPage):
         img = CoverPicture(paintable=paintable, width_request=size,
                            height_request=size,
                            content_fit=Gtk.ContentFit.COVER,
-                           halign=Gtk.Align.CENTER)
+                           halign=Gtk.Align.CENTER, label=title)
         img.add_css_class('album-cover')
         box.append(img)
 

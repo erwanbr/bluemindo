@@ -67,9 +67,8 @@ class WebServices(object):
             # Cache doesn't exists yet
             return False
 
-        cache_file = open(cache, 'rb')
-        cache_serialized = pickle_load(cache_file)
-        cache_file.close()
+        with open(cache, 'rb') as cache_file:
+            cache_serialized = pickle_load(cache_file)
 
         if key not in cache_serialized:
             # Key doesn't exists in the cache
@@ -103,11 +102,9 @@ class WebServices(object):
 
             if int(time()) > (cache_timestamp + 2592000):
                 # Data is more than one month old. Refreshing.
-                cache_file.close()
                 return False
 
             # That's all folks!
-            cache_file.close()
             return cache_result
 
     def set_cached_data(self, key, vsearch, value):

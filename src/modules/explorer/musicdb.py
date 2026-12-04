@@ -13,6 +13,7 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
+import logging
 from concurrent.futures import ThreadPoolExecutor
 from gettext import gettext as _
 from re import compile as re_compile
@@ -23,6 +24,8 @@ from gi.repository.GLib import markup_escape_text
 from mutagen import File as mutagen_file
 
 from bluemindo.common.sqlite import SQLite
+
+log = logging.getLogger(__name__)
 
 class ScanProgress:
     """Receives the progress of a scan. All methods are called from the
@@ -95,7 +98,7 @@ class MusicDatabase:
         songs_data = self.process_songs_tags(songs_to_add, progress)
         if songs_data[1][4] > 0:
             end_user['added_songs'] = songs_data[1][4]
-            print('[UPDATE] Added %d new songs.' % songs_data[1][4])
+            log.info('[UPDATE] Added %d new songs.', songs_data[1][4])
             sqlite.executemany('insert into songs (title, artist, album, '
                                'comment, genre, year, track, length, filename, '
                                'discnumber) '
@@ -111,7 +114,7 @@ class MusicDatabase:
             sqlite.executemany('delete from stats_songs where filename=:val',
                                deleted)
             end_user['deleted_songs'] = len(songs_to_del)
-            print('[UPDATE] Deleted %d songs.' % len(songs_to_del))
+            log.info('[UPDATE] Deleted %d songs.', len(songs_to_del))
 
         # Information for end-user
         if end_user['added_songs'] != 0 or end_user['deleted_songs'] != 0:
@@ -163,7 +166,7 @@ class MusicDatabase:
         progress.set_text(_('Metadata retrieved for %d songs. Updating '
                             'database…') % len(songs))
 
-        print('[RELOAD] Imported %d songs from %d found.' % (ok_song, id_song))
+        log.info('[RELOAD] Imported %d songs from %d found.', ok_song, id_song)
 
         # Serialize songs. The whole replacement is one transaction: an
         # interruption must not leave an empty database behind.
@@ -278,7 +281,7 @@ class MusicDatabase:
                     if song_data is None:
                         failed = files_pool[index - 1]
                         self.processed_data['songs_error'].append(failed)
-                        print('[ERROR] mutagen was unable to read %s' % failed)
+                        log.warning('[ERROR] mutagen was unable to read %s', failed)
                     else:
                         (title, artist, album, comment, genre, year, track,
                          length, filename, discnumber) = song_data
@@ -300,9 +303,9 @@ class MusicDatabase:
                 progress.set_fraction(1.0)
 
         if (self.processed_data['id_song'] > self.processed_data['ok_song']):
-            print('You should check the tags of the above tracks! ' +
-                  'Mandatory tags: title, artist, album, tracknumber. ' +
-                  'Optional tags: date, genre, discnumber.')
+            log.warning('You should check the tags of the above tracks! '
+                        'Mandatory tags: title, artist, album, tracknumber. '
+                        'Optional tags: date, genre, discnumber.')
 
             sngerr_list = ''
             for sngerr in self.processed_data['songs_error']:

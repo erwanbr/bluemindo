@@ -13,9 +13,11 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
+import logging
 from importlib import import_module
 from importlib.resources import files
-from traceback import print_exc
+
+log = logging.getLogger(__name__)
 
 class ExtensionsLoader(object):
     def __init__(self):
@@ -137,10 +139,7 @@ class ExtensionsLoader(object):
                 cls = getattr(module, name.capitalize())
                 obj = cls(self)
             except Exception:
-                print('\n---------')
-                print('Module `%s` could not start.' % name)
-                print_exc()
-                print('---------\n')
+                log.exception('Module `%s` could not start.', name)
                 continue
 
             self.modules.append(obj.module)
@@ -151,7 +150,7 @@ class ExtensionsLoader(object):
         if signal in self.signals:
             self.signals[signal].append(function)
         else:
-            print("`%s` doesn't exist." % signal)
+            log.warning("`%s` doesn't exist.", signal)
 
     def load_event(self, signal, args=None):
         """Load an event, call related functions"""
@@ -164,7 +163,7 @@ class ExtensionsLoader(object):
                 else:
                     dct_()
         else:
-            print("`%s` doesn't exist." % signal)
+            log.warning("`%s` doesn't exist.", signal)
 
     def get_extensions(self):
         self.modules.sort(key=lambda module: module['name'])

@@ -13,9 +13,9 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
+import logging
 from gettext import gettext as _
 from threading import Thread
-from traceback import print_exc
 from random import randrange
 
 from gi.repository import Adw, GLib, Gtk, Pango
@@ -31,6 +31,8 @@ from bluemindo.common.config import ConfigLoader
 
 from bluemindo.models.song import Song
 
+
+log = logging.getLogger(__name__)
 
 class LoadingPageProgress(ScanProgress):
     """Show the progress of a scan in the loading page of the window."""
@@ -200,7 +202,7 @@ class Explorer:
                 # Never leave the window stuck on the loading page: the
                 # user must be able to retry, even if the scan failed.
                 error = exc
-                print_exc()
+                log.exception('Scan failed')
             finally:
                 progress.pulsing = False
 
@@ -226,7 +228,7 @@ class Explorer:
         try:
             self.create_view()
         except Exception as exc:
-            print_exc()
+            log.exception('Could not build the albums view')
             self.on_scan_failed(exc)
 
         return False

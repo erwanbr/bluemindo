@@ -13,9 +13,12 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
+import logging
 from threading import Event, Lock
 
 from gi.repository import GLib, Gst as gst
+
+log = logging.getLogger(__name__)
 
 # How long the streaming thread waits for the next song, in seconds
 NEXT_SONG_TIMEOUT = 3
@@ -311,7 +314,7 @@ class GStreamer(object):
 
         elif _type == gst.MessageType.ERROR:
             err, debug = message.parse_error()
-            print('Error: %s' % err, debug)
+            log.error('Playback error: %s %s', err, debug)
             self.stop(at_end=False)
 
             if self.error_callback is not None:

@@ -13,9 +13,9 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
+import logging
 from gettext import gettext as _
 from threading import Thread
-from traceback import print_exc
 
 from gi.repository import Adw, Gio, GLib, GObject, Gtk
 
@@ -24,6 +24,7 @@ from bluemindo.common.config import ConfigLoader
 from bluemindo.common.functions import is_flatpak
 from bluemindo.common.theme import THEMES, apply_theme
 config = ConfigLoader()
+log = logging.getLogger(__name__)
 
 DRUNK_MODES = ['similar', 'random']
 REPLAYGAIN_MODES = ['auto', 'album', 'track']
@@ -221,10 +222,10 @@ class Configuration:
                                                            albums_format)
                     if not ok:
                         failures += 1
-                        print('[REPLAYGAIN] %s: %s' % (album, details))
+                        log.error('[REPLAYGAIN] %s: %s', album, details)
                     total -= 1
             except Exception:
-                print_exc()
+                log.exception('ReplayGain analysis failed')
                 failures = failures or 1
             finally:
                 GLib.idle_add(done, failures)

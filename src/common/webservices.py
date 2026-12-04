@@ -13,6 +13,7 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
+import logging
 from os.path import join, exists
 from os import makedirs, replace
 from base64 import b64decode
@@ -26,6 +27,8 @@ from xml.etree.ElementTree import ParseError
 
 from bluemindo.common.config import ConfigLoader
 from bluemindo.common.functions import Functions
+
+log = logging.getLogger(__name__)
 
 # Network timeout, in seconds
 TIMEOUT = 15
@@ -256,7 +259,7 @@ class LastFm(WebServices):
     def get_artists_pictures(self, artists, stop=None):
         """Get a picture for all artists."""
         if len(artists) > 0:
-            print ('[ARTIST_PICTURES] downloading %d artists' % len(artists))
+            log.info('[ARTIST_PICTURES] downloading %d artists', len(artists))
             for artist in artists:
                 if stop is not None and stop.is_set():
                     return
@@ -294,21 +297,21 @@ class LastFm(WebServices):
                         if img.attrib['size'] == 'large':
                             artist_image = img.text
                             if artist_image is not None:
-                                print ('[RETRIEVED] artist_downloading '+
-                                       artist_name)
+                                log.debug('[RETRIEVED] artist_downloading %s',
+                                          artist_name)
                                 urlretrieve(artist_image, artist_file)
                                 return artist_file
                 except AttributeError:
-                    print ('[HTTPError] artist_downloading ' + artist_name)
+                    log.debug('[HTTPError] artist_downloading %s', artist_name)
             except OSError:
-                print ('[HTTPError] artist_downloading ' + artist_name)
+                log.debug('[HTTPError] artist_downloading %s', artist_name)
         else:
             return artist_file
 
     def get_albums_pictures(self, albums, stop=None):
         """Get a picture for all albums."""
         if len(albums) > 0:
-            print ('[ALBUM_PICTURES] downloading %d albums' % len(albums))
+            log.info('[ALBUM_PICTURES] downloading %d albums', len(albums))
             for album in albums:
                 if stop is not None and stop.is_set():
                     return
@@ -345,11 +348,11 @@ class LastFm(WebServices):
                     if img.attrib['size'] == 'mega':
                         album_image = img.text
                         if album_image is not None:
-                            print ('[RETRIEVED] cover_downloading '+
-                                   artist_name, album_name)
+                            log.debug('[RETRIEVED] cover_downloading %s %s',
+                                      artist_name, album_name)
                             urlretrieve(album_image, album_file)
                             return album_file
             except (OSError, AttributeError):
-                print ('[NOT FOUND] cover_downloading ' + artist_name, album_name)
+                log.debug('[NOT FOUND] cover_downloading %s %s', artist_name, album_name)
         else:
             return album_file

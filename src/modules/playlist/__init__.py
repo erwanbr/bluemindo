@@ -13,6 +13,7 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
+import logging
 from gettext import gettext as _, ngettext
 from random import shuffle
 from threading import Thread
@@ -28,6 +29,8 @@ from bluemindo.modules.playlist.playlists import Playlists
 
 from bluemindo.models.song import Song
 from bluemindo.models.album import Album
+
+log = logging.getLogger(__name__)
 
 from random import randrange
 
@@ -690,7 +693,7 @@ class Playlist:
                             song = songs_list[index]
 
                             sng = Song(filename=song[0])
-                            print ('[SIMILAR] Playing the song ' + sng.title)
+                            log.debug('[SIMILAR] Playing the song %s', sng.title)
                             self.extensions.load_event('OnPlayNewSong', sng)
                             return
 
@@ -711,7 +714,7 @@ class Playlist:
                         song = songs_list[index]
 
                         sng = Song(filename=song[8])
-                        print ('[SIMILAR] Playing a song from ' + sng.artist)
+                        log.debug('[SIMILAR] Playing a song from %s', sng.artist)
                         self.extensions.load_event('OnPlayNewSong', sng)
                     else:
                         self.extensions.load_event('AskShuffleSong')

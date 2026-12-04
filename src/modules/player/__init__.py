@@ -14,6 +14,7 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 import json
+import logging
 from gettext import gettext as _
 from os.path import join, isfile, exists
 from os import remove as os_remove
@@ -27,6 +28,8 @@ from bluemindo.media.gstreamer import GStreamer
 from bluemindo.modules.player.lyrics import LyricsDownloader
 from bluemindo.modules.player.mpris import MPRIS
 from bluemindo.widgets import CoverPicture
+
+log = logging.getLogger(__name__)
 
 
 class Player:
@@ -247,7 +250,7 @@ class Player:
 
     def on_playback_error(self, error, debug=''):
         """Reset the player when GStreamer cannot play a song."""
-        print('[PLAYER] Playback error: %s' % error, debug)
+        log.error('[PLAYER] Playback error: %s %s', error, debug)
         self.stop_pressed(None)
         self.window.show_toast(
             _('Cannot play this song: {0}').format(

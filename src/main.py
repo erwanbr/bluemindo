@@ -14,6 +14,7 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 import json
+import logging
 import sys
 from gettext import gettext as _
 from os.path import exists, isfile, join
@@ -305,5 +306,7 @@ def print_current_song(options):
 
 
 def main(version, application_id):
+    logging.basicConfig(level=logging.INFO,
+                        format='%(levelname)s: %(message)s')
     app = BluemindoApplication(version, application_id)
     return app.run(sys.argv)

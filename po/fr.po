@@ -346,6 +346,15 @@ msgstr ""
 "lui-même (mp3gain), et pas seulement stocké dans des tags."
 
 #: src/modules/explorer/configuration.py
+msgid ""
+"ReplayGain analysis is not available in the Flatpak build: it needs to write "
+"to the music folder, which is mounted read-only in the sandbox."
+msgstr ""
+"L'analyse ReplayGain n'est pas disponible dans la version Flatpak : elle "
+"doit écrire dans le dossier de musique, monté en lecture seule dans le bac à "
+"sable."
+
+#: src/modules/explorer/configuration.py
 msgid "Analysis in progress…"
 msgstr "Analyse en cours…"
 

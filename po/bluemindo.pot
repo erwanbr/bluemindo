@@ -356,6 +356,12 @@ msgid ""
 msgstr ""
 
 #: src/modules/explorer/configuration.py
+msgid ""
+"ReplayGain analysis is not available in the Flatpak build: it needs to write "
+"to the music folder, which is mounted read-only in the sandbox."
+msgstr ""
+
+#: src/modules/explorer/configuration.py
 msgid "Analysis in progress…"
 msgstr ""
 

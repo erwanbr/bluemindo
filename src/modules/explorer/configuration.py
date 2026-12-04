@@ -21,6 +21,7 @@ from gi.repository import Adw, Gio, GLib, GObject, Gtk
 
 from bluemindo.media.replaygain import ReplayGain
 from bluemindo.common.config import ConfigLoader
+from bluemindo.common.functions import is_flatpak
 from bluemindo.common.theme import THEMES, apply_theme
 config = ConfigLoader()
 
@@ -120,7 +121,13 @@ class Configuration:
         analysis_row.add_suffix(check_btn)
         group.add(analysis_row)
 
-        if self.rgain.has_missing_replaygain_utils():
+        if is_flatpak():
+            check_btn.set_sensitive(False)
+            analysis_row.set_subtitle(
+                _('ReplayGain analysis is not available in the Flatpak '
+                  'build: it needs to write to the music folder, which is '
+                  'mounted read-only in the sandbox.'))
+        elif self.rgain.has_missing_replaygain_utils():
             check_btn.set_sensitive(False)
             analysis_row.set_subtitle(
                 _('⚠ Missing packages. You have to install the following '

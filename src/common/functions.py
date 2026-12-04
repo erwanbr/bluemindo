@@ -15,6 +15,7 @@
 
 from gettext import gettext as _
 from hashlib import md5 as md5_new
+from os.path import exists
 from xml.sax.saxutils import unescape as xml_unescape
 
 from gi.repository import Gdk, GdkPixbuf
@@ -22,10 +23,18 @@ from gi.repository.GLib import Error as GLibError, markup_escape_text
 
 from bluemindo.common.config import ConfigLoader
 
+# File created by Flatpak inside the sandbox
+FLATPAK_INFO = '/.flatpak-info'
+
 # GResource paths of the pictures shipped with Bluemindo
 RESOURCE_PATH = '/fr/erwanbriand/Bluemindo'
 DEFAULT_COVER = RESOURCE_PATH + '/images/default-cover.png'
 BLUEMINDO_PICTURE = RESOURCE_PATH + '/images/bluemindo.png'
+
+def is_flatpak(filename=FLATPAK_INFO):
+    """Return True when Bluemindo runs inside a Flatpak sandbox."""
+    return exists(filename)
+
 
 def load_texture(filename, width, height):
     """Load a picture scaled to the given size, keeping its aspect ratio.

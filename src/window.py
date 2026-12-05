@@ -62,6 +62,14 @@ class BluemindoWindow(Adw.ApplicationWindow):
         if bool(int(config.config['Window']['maximized'])):
             self.maximize()
 
+        # Restore whether the playlist sidebar was expanded. Set the
+        # button before connecting to its signal: only user changes are
+        # written back to the configuration.
+        self.show_playlist_button.set_active(
+            bool(int(config.config['Window']['playlist_visible'])))
+        self.show_playlist_button.connect(
+            'notify::active', self.on_playlist_visibility_changed)
+
         # Load the application stylesheet from the GResource
         provider = Gtk.CssProvider()
         provider.load_from_resource('/fr/erwanbriand/Bluemindo/style.css')
@@ -98,6 +106,11 @@ class BluemindoWindow(Adw.ApplicationWindow):
         toast.set_timeout(timeout)
         self.toast_overlay.add_toast(toast)
         return toast
+
+    def on_playlist_visibility_changed(self, button, param):
+        # Remember the sidebar state for the next launch
+        config.update_key('Window', 'playlist_visible',
+                          str(int(button.get_active())))
 
     def on_close_request(self, window):
         # Backup window width and height. get_default_size() only returns

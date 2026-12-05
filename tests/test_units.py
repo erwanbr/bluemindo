@@ -52,6 +52,33 @@ class ConfigMigrationTest(unittest.TestCase):
             self.assertNotIn('dark_theme', content)
 
 
+class PlaylistVisibilityConfigTest(unittest.TestCase):
+    def test_default_and_saved_value(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            code = ('from bluemindo.common.config import ConfigLoader\n'
+                    'print(ConfigLoader().config["Window"]['
+                    '"playlist_visible"])')
+            env = base_env(tmp)
+
+            result = run_python(code, env)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(result.stdout.strip(), '1')
+
+            # The stored value is read back on the next launch
+            confdir = os.path.join(tmp, 'config', 'bluemindo')
+            conffile = os.path.join(confdir, 'bluemindo.cfg')
+            with open(conffile, encoding='utf-8') as file_:
+                content = file_.read()
+            self.assertIn('playlist_visible = 1', content)
+            with open(conffile, 'w', encoding='utf-8') as file_:
+                file_.write(content.replace('playlist_visible = 1',
+                                            'playlist_visible = 0'))
+
+            result = run_python(code, env)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(result.stdout.strip(), '0')
+
+
 class CurrentSongTest(unittest.TestCase):
     def test_json_and_legacy_formats(self):
         with tempfile.TemporaryDirectory() as tmp:

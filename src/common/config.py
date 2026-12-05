@@ -91,8 +91,10 @@ class ConfigLoader(object):
                          'width':           1100,
                          'maximized':       int(False),
                          # Last saved size of the window.
-                         'theme':           'system'
+                         'theme':           'system',
                          # system, light or dark
+                         'playlist_visible': int(True)
+                         # True if the left playlist is expanded.
                         }
         }
 

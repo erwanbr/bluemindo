@@ -107,14 +107,14 @@ search.completion_index = [
     CompletionEntry(kind=1, name='Xalpha', key='xalpha', count=1),
 ]
 search.completion_model = Gio.ListStore(item_type=CompletionItem)
-search.selection = Gtk.SingleSelection(
-    model=search.completion_model, autoselect=False, can_unselect=True)
+search.completion_selection = Gtk.SingleSelection(
+    model=search.completion_model)
 
 search.refresh_completion('a')
 names = [search.completion_model.get_item(i).name
          for i in range(search.completion_model.get_n_items())]
 assert names == ['Xalpha', 'X alpha', 'Alpha'], names
-assert search.selection.get_selected() == 2
+assert search.completion_selection.get_selected() == 2
 print('ok')
 '''
             result = run_python(code, env)

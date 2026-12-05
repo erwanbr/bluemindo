@@ -119,8 +119,10 @@ class Search:
         factory.connect('setup', self.on_setup_completion)
         factory.connect('bind', self.on_bind_completion)
 
+        self.completion_selection = Gtk.SingleSelection(
+            model=self.completion_model)
         self.completion_view = Gtk.ListView(
-            model=Gtk.SingleSelection(model=self.completion_model),
+            model=self.completion_selection,
             factory=factory, single_click_activate=True)
         self.completion_view.add_css_class('navigation-sidebar')
         self.completion_view.connect('activate', self.on_completion_activate)
@@ -351,7 +353,7 @@ class Search:
         # Highlight the best match, which is now the last row
         total = self.completion_model.get_n_items()
         if total > 0:
-            self.selection.set_selected(total - 1)
+            self.completion_selection.set_selected(total - 1)
 
     def create_completion_item(self, entry):
         """Turn one lightweight entry into a list item."""

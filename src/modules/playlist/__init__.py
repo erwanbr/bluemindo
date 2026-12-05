@@ -24,7 +24,7 @@ from bluemindo.common.sqlite import SQLite
 from bluemindo.common.functions import Functions
 from bluemindo.common.activities import ActivityManager
 from bluemindo.common.config import ConfigLoader
-from bluemindo.common.webservices import LastFm
+from bluemindo.common.deezer import Deezer
 from bluemindo.modules.explorer.musicdb import MusicDatabase
 from bluemindo.modules.playlist.playlists import Playlists
 
@@ -67,7 +67,7 @@ class Playlist:
         rpt = self.userconf.config['Playlist']['repeat']
         self.config['repeat'] = bool(int(rpt))
 
-        self.lastfm = LastFm()
+        self.deezer = Deezer()
         self.playlists_mgmnt = Playlists()
 
         self.recent_songs = []
@@ -743,22 +743,30 @@ class Playlist:
                 mdb = MusicDatabase(None)
 
                 # First, check if there is a similar song
-                sng = self.lastfm.get_similar_songs(song.artist, song.title)
+                sng = self.deezer.get_similar_songs(song.artist, song.title)
 
                 similar_songs = []
                 for track in sng:
-                    if (mdb.song_exists(track[0], track[1]) and
-                        (track[0], track[1]) not in self.recent_songs):
-                        similar_songs.append((track[0], track[1]))
+                    local = mdb.resolve_song(track[0], track[1])
+                    if local is None:
+                        continue
+                    _, local_artist, local_title = local
+                    # Keep local spellings: they are what the rest of the
+                    # playlist code expects when it loads a song.
+                    if ((local_artist, local_title) not in self.recent_songs and
+                            (local_artist, local_title) not in similar_songs):
+                        similar_songs.append((local_artist, local_title))
 
                 similar_artists = []
                 if len(similar_songs) == 0:
                     # If we haven't found anything, we search for an artist
-                    art = self.lastfm.get_similar_artists(song.artist)
+                    art = self.deezer.get_similar_artists(song.artist)
 
                     for artist in art:
-                        if mdb.artist_exists(artist):
-                            similar_artists.append(artist)
+                        local = mdb.resolve_artist(artist)
+                        if (local and local != song.artist and
+                                local not in similar_artists):
+                            similar_artists.append(local)
 
                 def store_similars():
                     self.similar_songs = similar_songs

@@ -65,7 +65,7 @@ class Search:
         self.filter_class = None
         self.filter_buttons = []
         self.pictures = {}
-        self.download_stop = None
+        self.download_stops = []
         self.activities = ActivityManager.get_default()
         self.default_picture = default_cover()
         self.songs_tree = {}
@@ -509,29 +509,33 @@ class Search:
                                      items)
 
         # The view can be rebuilt while a previous download is running:
-        # ask it to stop before starting the new one.
-        if self.download_stop is not None:
-            self.download_stop.set()
-        self.download_stop = Event()
-        stop_event = self.download_stop
-        self.download_cancel = Gio.Cancellable()
-        self.download_cancel.connect(lambda *args: stop_event.set())
+        # ask all its tasks to stop before starting the new ones.
+        for stop in self.download_stops:
+            stop.set()
+        self.download_stops = []
+
+        def new_download():
+            """Create an independent stop event/cancellable pair."""
+            stop = Event()
+            cancellable = Gio.Cancellable()
+            cancellable.connect(lambda *args: stop.set())
+            self.download_stops.append(stop)
+            return stop, cancellable
 
         lastfm = LastFm()
 
         if len(albums_without_cover) > 0:
+            albums_stop, albums_cancel = new_download()
             activity = self.activities.start(
                 _('Downloading album covers'),
                 detail='0 / %d' % len(albums_without_cover),
-                cancellable=self.download_cancel)
+                cancellable=albums_cancel)
 
-            # Bind the activity and the stop event now: the artist block
-            # below rebinds `activity`, and `self.download_stop` can be
-            # replaced when the view is rebuilt.
-            def download_albums(activity=activity, stop=stop_event):
+            # Bind the activity now: the artist block below rebinds it.
+            def download_albums(activity=activity):
                 try:
                     lastfm.get_albums_pictures(
-                        albums_without_cover, stop=stop,
+                        albums_without_cover, stop=albums_stop,
                         progress=lambda done, total: self.activities.update(
                             activity, detail='%d / %d' % (done, total),
                             fraction=done / total))
@@ -542,15 +546,16 @@ class Search:
                    daemon=True).start()
 
         if len(artists_without_picture) > 0:
+            artists_stop, artists_cancel = new_download()
             activity = self.activities.start(
                 _('Downloading artist pictures'),
                 detail='0 / %d' % len(artists_without_picture),
-                cancellable=self.download_cancel)
+                cancellable=artists_cancel)
 
-            def download_artists(activity=activity, stop=stop_event):
+            def download_artists(activity=activity):
                 try:
                     lastfm.get_artists_pictures(
-                        artists_without_picture, stop=stop,
+                        artists_without_picture, stop=artists_stop,
                         progress=lambda done, total: self.activities.update(
                             activity, detail='%d / %d' % (done, total),
                             fraction=done / total))

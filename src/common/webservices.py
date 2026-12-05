@@ -266,7 +266,12 @@ class LastFm(WebServices):
                 self.get_artist_picture(artist)
                 if progress is not None:
                     progress(index, len(artists))
-                sleep(2)
+                # Wake up immediately when this task is cancelled.
+                if stop is not None:
+                    if stop.wait(2):
+                        return
+                else:
+                    sleep(2)
 
     def get_artist_picture(self, artist_name):
         """Get a picture for an artist."""
@@ -320,7 +325,12 @@ class LastFm(WebServices):
                 self.get_album_picture(album[0], album[1])
                 if progress is not None:
                     progress(index, len(albums))
-                sleep(2)
+                # Wake up immediately when this task is cancelled.
+                if stop is not None:
+                    if stop.wait(2):
+                        return
+                else:
+                    sleep(2)
 
     def get_album_picture(self, artist_name, album_name):
         """Get a picture for an album."""

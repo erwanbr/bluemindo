@@ -100,6 +100,7 @@ class Explorer:
         self.extensions = extensionsloader
         self.module = {'name': 'Explorer'}
         self.scan_activity = None
+        self.update_activity = None
         self.rg_analysis = None
         self.rg_thread = None
 
@@ -180,6 +181,27 @@ class Explorer:
         # Call database
         musicdb = MusicDatabase(self.userconf.config['Explorer']['folder'])
 
+        # On a normal startup, show the library from the existing database
+        # immediately and look for changes in the background. This avoids
+        # walking the whole music folder before anything is displayed.
+        if not force_scan:
+            try:
+                cached = musicdb.load()
+            except Exception:
+                log.exception('Could not read the cached library')
+                cached = []
+
+            if cached:
+                try:
+                    self.create_view()
+                except Exception as exc:
+                    log.exception('Could not build the cached albums view')
+                    self.on_scan_failed(exc)
+                    return
+
+                self.start_background_update(musicdb)
+                return
+
         # Freeze user interface and help the user waiting for the job
         self.scanning = True
         self.set_sensitive(False)
@@ -247,6 +269,65 @@ class Explorer:
         thread = Thread(group=None, target=do_scan, name='scanning', args=(),
                         daemon=True)
         thread.start()
+
+    def start_background_update(self, musicdb):
+        """Update the database after showing the cached library."""
+        self.scanning = True
+        self.rescan_action.set_enabled(False)
+        self.choose_folder_action.set_enabled(False)
+
+        progress = LoadingPageProgress(self.window)
+        progress.activity = ActivityManager.get_default().start(
+            _('Checking for new albums'),
+            detail=_('Looking for changes in your music folder…'))
+        self.update_activity = progress.activity
+
+        def do_update():
+            error = None
+
+            try:
+                musicdb.update_db(progress)
+            except Exception as exc:
+                error = exc
+                log.exception('Background library update failed')
+
+            GLib.idle_add(self.on_background_update_done, musicdb, error)
+
+        thread = Thread(group=None, target=do_update, name='updating',
+                        daemon=True)
+        thread.start()
+
+    def on_background_update_done(self, musicdb, error):
+        """Finish the background update and refresh the view if needed."""
+        self.scanning = False
+        self.rescan_action.set_enabled(True)
+        self.choose_folder_action.set_enabled(True)
+
+        if self.update_activity is not None:
+            ActivityManager.get_default().finish(self.update_activity)
+            self.update_activity = None
+
+        if error is not None:
+            self.window.show_toast(
+                _('Could not update your music folder: {0}').format(
+                    GLib.markup_escape_text(str(error))), timeout=10)
+        else:
+            update = getattr(musicdb, 'last_update', {})
+            if update.get('added') or update.get('deleted'):
+                # Do not leave the user on an artist page built from the
+                # previous database while the albums are rebuilt.
+                self.window.navigation_view.pop_to_tag('albums')
+
+                try:
+                    self.create_view()
+                except Exception as exc:
+                    log.exception('Could not refresh the albums view')
+                    self.window.show_toast(
+                        _('Could not refresh the library: {0}').format(
+                            GLib.markup_escape_text(str(exc))), timeout=10)
+
+        self.start_replaygain_analysis()
+        return False
 
     def finish_view(self):
         """Create the view, and recover if it cannot be built."""

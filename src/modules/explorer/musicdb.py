@@ -53,6 +53,7 @@ class MusicDatabase:
         self.folder = folder
 
         self.stored_result = []
+        self.last_update = {'added': 0, 'deleted': 0, 'errors': 0}
 
 
     def update_db(self, progress=None):
@@ -61,6 +62,7 @@ class MusicDatabase:
             progress = ScanProgress()
 
         end_user = {'added_songs': 0, 'deleted_songs': 0}
+        self.last_update = {'added': 0, 'deleted': 0, 'errors': 0}
         nb_song = 0
         fileregxp = re_compile(r'.+\.(flac|ogg|oga|mp3)$')
 
@@ -126,8 +128,16 @@ class MusicDatabase:
         # The job is ended o/
         sqlite.close()
 
+        errors = 0
         if songs_data[1][3] > songs_data[1][4]:
-            return (songs_data[1][3] - songs_data[1][4])
+            errors = songs_data[1][3] - songs_data[1][4]
+
+        self.last_update = {'added': end_user['added_songs'],
+                            'deleted': end_user['deleted_songs'],
+                            'errors': errors}
+
+        if errors:
+            return errors
 
 
     def do_scan(self, progress=None):

@@ -30,6 +30,7 @@ class Song:
         """
 
         self.__is_loaded = False
+        self.__statistics = None
 
         if 'filename' in kwargs.keys() and len(kwargs.keys()) == 1:
             filename = kwargs['filename']
@@ -53,7 +54,6 @@ class Song:
                 self.year = song_sql[5]
                 self.filename = song_sql[8]
                 self.discnumber = song_sql[9]
-                self.statistics = self.__get_statistics()
 
             sql.close()
         else:
@@ -76,7 +76,17 @@ class Song:
             self.year = kwargs['year']
             self.filename = kwargs['filename']
             self.discnumber = kwargs['discnumber']
-            self.statistics = self.__get_statistics()
+
+    @property
+    def statistics(self):
+        """Play count, loaded from the database only when needed."""
+        if self.__statistics is None:
+            self.__statistics = self.__get_statistics()
+        return self.__statistics
+
+    @statistics.setter
+    def statistics(self, value):
+        self.__statistics = value
 
     def __get_statistics(self):
         if self.__is_loaded:

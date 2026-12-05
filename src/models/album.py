@@ -37,6 +37,8 @@ class Album:
         """
 
         self.__is_loaded = False
+        self.__statistics = None
+        self.__artists_statistics = None
 
         # Try to load an Album() object with the artist, name and the tree.
         try:
@@ -51,8 +53,6 @@ class Album:
         self.name = album_name
         self.artist = artist_name
         self.tracks = []
-        self.statistics = self.__get_statistics()
-        self.artists_statistics = self.__get_statistics('artists')
 
         trcks = {}
         for sng in alb:
@@ -82,6 +82,28 @@ class Album:
         # (The old code used the last song, and crashed on an empty album.)
         self.year = next((row[5] for row in alb if row[5]), '')
         self.genre = next((row[4] for row in alb if row[4]), '')
+
+    @property
+    def statistics(self):
+        """Album play count, loaded only when needed."""
+        if self.__statistics is None:
+            self.__statistics = self.__get_statistics()
+        return self.__statistics
+
+    @statistics.setter
+    def statistics(self, value):
+        self.__statistics = value
+
+    @property
+    def artists_statistics(self):
+        """Artist play count, loaded only when needed."""
+        if self.__artists_statistics is None:
+            self.__artists_statistics = self.__get_statistics('artists')
+        return self.__artists_statistics
+
+    @artists_statistics.setter
+    def artists_statistics(self, value):
+        self.__artists_statistics = value
 
     @staticmethod
     def disc_of(song):

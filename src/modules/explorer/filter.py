@@ -22,7 +22,6 @@ from gi.repository import Gio, GObject, Gtk, Pango
 from bluemindo.common.functions import Functions, default_cover, load_texture
 from bluemindo.common.config import ConfigLoader
 
-from bluemindo.models.album import Album
 
 FILTER_KINDS = ('genre', 'year', 'artist')
 
@@ -282,7 +281,7 @@ class Filter:
         pxbf_nopicture = default_cover()
 
         # Gather data
-        for item in self.albums_tree:
+        for album_id, item in enumerate(self.albums_tree):
             item_artist = item['artist']
             item_album = item['album']
 
@@ -297,25 +296,23 @@ class Filter:
 
             album_data[item_artist][item_album] = {}
 
-            album = Album(item_artist, item_album, self.songs_tree)
+            # Reuse the Album objects built by AlbumsView instead of
+            # rebuilding every Song (and hitting SQLite for each) again.
+            album = self.aview.albums[album_id]
+            album_genre = album.genre
+            album_year = album.year
 
-            album_genre = ''
-            album_year = ''
+            if album_genre != '':
+                if album_genre in stats_genre:
+                    stats_genre[album_genre] += 1
+                else:
+                    stats_genre[album_genre] = 1
 
-            for sng in album.tracks:
-                if album_genre == '':
-                    album_genre = sng.genre
-                    if sng.genre in stats_genre:
-                        stats_genre[sng.genre] += 1
-                    else:
-                        stats_genre[sng.genre] = 1
-
-                if album_year == '':
-                    album_year = sng.year
-                    if sng.year in stats_year:
-                        stats_year[sng.year] += 1
-                    else:
-                        stats_year[sng.year] = 1
+            if album_year != '':
+                if album_year in stats_year:
+                    stats_year[album_year] += 1
+                else:
+                    stats_year[album_year] = 1
 
             if album_genre != '' and album_genre not in data_genre:
                 data_genre.append(album_genre)

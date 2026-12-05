@@ -22,7 +22,8 @@ from gi.repository import Adw, GLib, Gtk, Pango
 from bluemindo.common.config import ConfigLoader
 from bluemindo.common.functions import Functions
 from bluemindo.common.sqlite import SQLite
-from bluemindo.common.webservices import LastFm
+from bluemindo.common.deezer import Deezer
+from bluemindo.modules.explorer.musicdb import MusicDatabase
 from bluemindo.models.album import Album
 from bluemindo.models.song import Song
 from bluemindo.widgets import CoverPicture, cover_from_template
@@ -198,13 +199,18 @@ class ArtistPage(Adw.NavigationPage):
                                             issues_nb).format(issues_nb))
 
     def get_similar_artists(self):
-        # Called in a thread: Last.fm can be slow
-        api = LastFm()
+        # Called in a thread: Deezer can be slow
+        api = Deezer()
+        mdb = MusicDatabase(None)
         songs_tree = self.aview.songs_tree
-        similar_artists = [artist for artist in
-                           api.get_similar_artists(self.artist_name)
-                           if artist in songs_tree and
-                           artist != self.artist_name]
+        similar_artists = []
+
+        for artist in api.get_similar_artists(self.artist_name):
+            local = mdb.resolve_artist(artist)
+            if (local and local in songs_tree and
+                    local != self.artist_name and
+                    local not in similar_artists):
+                similar_artists.append(local)
 
         GLib.idle_add(self.show_similar_artists, similar_artists)
 

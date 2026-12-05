@@ -19,6 +19,7 @@ from gettext import gettext as _
 from re import compile as re_compile
 from os.path import join
 from os import walk
+from unicodedata import normalize
 
 from gi.repository.GLib import markup_escape_text
 from mutagen import File as mutagen_file
@@ -26,6 +27,25 @@ from mutagen import File as mutagen_file
 from bluemindo.common.sqlite import SQLite
 
 log = logging.getLogger(__name__)
+
+
+def music_key(value):
+    """Normalize an artist or title for local matching."""
+    value = normalize('NFKD', value or '').encode('ascii', 'ignore').decode()
+    return ' '.join(value.casefold().split())
+
+
+def alias_match(candidate, requested):
+    """Match 'Saez' with 'Damien Saez', or 'Beatles' with 'The Beatles'."""
+    if not candidate or not requested:
+        return False
+    if candidate == requested:
+        return True
+    if len(candidate) < 3 and len(requested) < 3:
+        return False
+    return (requested.endswith(' ' + candidate) or
+            candidate.endswith(' ' + requested))
+
 
 class ScanProgress:
     """Receives the progress of a scan. All methods are called from the
@@ -54,6 +74,8 @@ class MusicDatabase:
 
         self.stored_result = []
         self.last_update = {'added': 0, 'deleted': 0, 'errors': 0}
+        self._artist_names = None
+        self._song_rows = None
 
 
     def update_db(self, progress=None):
@@ -350,6 +372,69 @@ class MusicDatabase:
             sqlite.close()
 
             return songs
+
+    def resolve_artist(self, artist_name):
+        """Return the local artist matching a Deezer/Last.fm alias."""
+        target = music_key(artist_name)
+        if not target:
+            return None
+
+        if self._artist_names is None:
+            sqlite = SQLite()
+            cursor = sqlite.execute('select distinct artist from songs')
+            self._artist_names = [row[0] for row in cursor.fetchall()
+                                  if row[0]]
+            sqlite.close()
+
+        exact = [name for name in self._artist_names
+                 if music_key(name) == target]
+        if exact:
+            return exact[0]
+
+        matches = [name for name in self._artist_names
+                   if alias_match(music_key(name), target)]
+        if not matches:
+            return None
+        return max(matches, key=lambda name: len(music_key(name)))
+
+    def resolve_song(self, artist_name, song_title):
+        """Return (filename, local artist, local title) for a track.
+
+        Deezer/Last.fm often use a shorter artist name than the local tags,
+        and sometimes a slightly different case or accent.
+        """
+        title_key = music_key(song_title)
+        artist_key_value = music_key(artist_name)
+        if not title_key:
+            return None
+
+        sqlite = SQLite()
+        cursor = sqlite.execute(
+            'select filename,artist,title from songs where title=:title',
+            {'title': song_title})
+        rows = cursor.fetchall()
+        sqlite.close()
+
+        candidates = [row for row in rows if row[1] and row[2]]
+        if not candidates:
+            if self._song_rows is None:
+                sqlite = SQLite()
+                cursor = sqlite.execute('select filename,artist,title from songs')
+                self._song_rows = cursor.fetchall()
+                sqlite.close()
+            candidates = [row for row in self._song_rows
+                          if row[1] and row[2] and music_key(row[2]) == title_key]
+
+        exact = [row for row in candidates
+                 if music_key(row[1]) == artist_key_value]
+        if exact:
+            return exact[0]
+
+        matches = [row for row in candidates
+                   if alias_match(music_key(row[1]), artist_key_value)]
+        if not matches:
+            return None
+        return max(matches, key=lambda row: len(music_key(row[1])))
 
     def artist_exists(self, artist_name):
         sqlite = SQLite()

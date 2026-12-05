@@ -16,6 +16,7 @@
 from gettext import gettext as _, ngettext
 from threading import Event, Thread
 from os.path import join, isfile, exists
+from unicodedata import normalize as unicode_normalize, combining
 
 from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk, Pango
 
@@ -31,6 +32,13 @@ from bluemindo.modules.explorer.artistpage import ArtistPage
 from bluemindo.widgets import CoverPicture
 
 ARTIST = 'blm.!ARTIST!'
+
+
+def search_key(text):
+    """Normalize a string for case- and accent-insensitive search."""
+    text = unicode_normalize('NFKD', str(text))
+    text = ''.join(char for char in text if not combining(char))
+    return text.casefold()
 
 
 class CompletionItem(GObject.Object):
@@ -51,6 +59,26 @@ class CompletionItem(GObject.Object):
         self.add_b = add_b
 
 
+class CompletionEntry:
+    """A lightweight searchable entry; no GTK object per item."""
+
+    __slots__ = ('kind', 'name', 'key', 'extra', 'picture', 'add',
+                 'add_a', 'add_b', 'count', 'length')
+
+    def __init__(self, kind, name, key, extra='', picture=None, add='',
+                 add_a='', add_b='', count=0, length=0):
+        self.kind = kind
+        self.name = name
+        self.key = key
+        self.extra = extra
+        self.picture = picture
+        self.add = add
+        self.add_a = add_a
+        self.add_b = add_b
+        self.count = count
+        self.length = length
+
+
 class Search:
     def __init__(self, window, aview, extensions):
         self.window = window
@@ -65,6 +93,7 @@ class Search:
         self.filter_class = None
         self.filter_buttons = []
         self.pictures = {}
+        self.completion_index = []
         self.download_stops = []
         self.activities = ActivityManager.get_default()
         self.default_picture = default_cover()
@@ -85,17 +114,13 @@ class Search:
 
         # Create the autocompletion popover
         self.completion_model = Gio.ListStore(item_type=CompletionItem)
-        self.completion_filter = Gtk.CustomFilter.new(self.completion_match)
-        filtered = Gtk.FilterListModel(model=self.completion_model,
-                                       filter=self.completion_filter)
-        self.completion_results = Gtk.SliceListModel(model=filtered, size=50)
 
         factory = Gtk.SignalListItemFactory()
         factory.connect('setup', self.on_setup_completion)
         factory.connect('bind', self.on_bind_completion)
 
         self.completion_view = Gtk.ListView(
-            model=Gtk.SingleSelection(model=self.completion_results),
+            model=Gtk.SingleSelection(model=self.completion_model),
             factory=factory, single_click_activate=True)
         self.completion_view.add_css_class('navigation-sidebar')
         self.completion_view.connect('activate', self.on_completion_activate)
@@ -286,25 +311,82 @@ class Search:
 
     # Autocompletion
 
-    def completion_match(self, item):
-        text = self.searchentry.get_text().lower()
-        return text != '' and item.name.lower().startswith(text)
-
     def entry_has_focus(self):
         # The focus goes to the text widget inside the search entry
         flags = self.searchentry.get_state_flags()
         return bool(flags & Gtk.StateFlags.FOCUS_WITHIN)
 
-    def update_completion(self):
-        self.completion_filter.changed(Gtk.FilterChange.DIFFERENT)
+    def refresh_completion(self, text):
+        """Build the visible completion items for the current query."""
+        query = search_key(text)
+        matches = []
 
-        if (len(self.searchentry.get_text()) > 1 and
-            self.completion_results.get_n_items() > 0 and
-            self.entry_has_focus()):
-            self.completion.set_size_request(
-                max(420, self.searchentry.get_width()), -1)
-            self.completion.popup()
+        for entry in self.completion_index:
+            if query in entry.key:
+                position = entry.key.find(query)
+                if position == 0:
+                    score = 0
+                elif entry.key[position - 1] == ' ':
+                    score = 1
+                else:
+                    score = 2
+            elif query in entry.extra:
+                score = 3
+            else:
+                continue
+
+            matches.append((score, entry.kind, entry.key, entry))
+
+        matches.sort(key=lambda match: (match[0], match[1], match[2]))
+        items = [self.create_completion_item(match[3])
+                 for match in matches[:50]]
+        self.completion_model.splice(0, self.completion_model.get_n_items(),
+                                     items)
+
+    def create_completion_item(self, entry):
+        """Turn one lightweight entry into a list item."""
+        if entry.kind == 1:
+            icon = 'avatar-default-symbolic'
+            dname = '<b>' + self.functions.view_encode(entry.name, 99) + '</b>'
+            infos = ('<b>' + _('Artist') + '</b>\n' +
+                     ngettext('{0} album in collection',
+                              '{0} albums in collection',
+                              entry.count).format(entry.count))
+        elif entry.kind == 2:
+            icon = 'media-optical-symbolic'
+            dname = ('<b>' + self.functions.view_encode(entry.name, 99) +
+                     '</b>\n<i>' +
+                     self.functions.view_encode(entry.add_a, 99) + '</i>')
+            infos = (ngettext('{0} song', '{0} songs', entry.count).format(
+                         entry.count) + '\n' +
+                     self.functions.human_length(entry.length))
         else:
+            icon = 'audio-x-generic-symbolic'
+            dname = ('<b>' + self.functions.view_encode(entry.name, 99) +
+                     '</b>\n<i>' +
+                     self.functions.view_encode(entry.add_a, 99) + ' - ' +
+                     self.functions.view_encode(entry.add_b, 99) + '</i>')
+            infos = '<b>' + _('Song') + '</b>'
+
+        return CompletionItem(entry.name, dname, infos, icon,
+                              entry.picture, entry.add, entry.add_a,
+                              entry.add_b)
+
+    def update_completion(self):
+        text = self.searchentry.get_text()
+
+        if len(text) > 1 and self.entry_has_focus():
+            self.refresh_completion(text)
+
+            if self.completion_model.get_n_items() > 0:
+                self.completion.set_size_request(
+                    max(420, self.searchentry.get_width()), -1)
+                self.completion.popup()
+            else:
+                self.completion.popdown()
+        else:
+            self.completion_model.splice(
+                0, self.completion_model.get_n_items(), [])
             self.completion.popdown()
 
     def hide_completion_if_unfocused(self):
@@ -322,15 +404,17 @@ class Search:
 
     def on_entry_activate(self, entry):
         if (self.completion.get_visible() and
-            self.completion_results.get_n_items() > 0):
-            self.matched(self.completion_results.get_item(0))
+            self.completion_model.get_n_items() > 0):
+            self.matched(self.completion_model.get_item(0))
 
     def on_stop_search(self, entry):
         self.completion.popdown()
         entry.set_text('')
 
     def on_completion_activate(self, listview, position):
-        self.matched(self.completion_results.get_item(position))
+        item = self.completion_model.get_item(position)
+        if item is not None:
+            self.matched(item)
 
     def on_setup_completion(self, factory, list_item):
         box = Gtk.Box(spacing=12)
@@ -424,89 +508,46 @@ class Search:
 
         albums_without_cover = []
         artists_without_picture = []
-        items = []
 
-        # Launch autocompletion now that the songs tree is generated
-        def append_autocompletion(name, kind):
-            if kind == 1:
-                # Artist
-                icon = 'avatar-default-symbolic'
-
-                pic = join(self.userconf.datadir, 'modules', 'explorer',
-                           'artists', self.functions.get_hash(name, 'picture'))
-                if not isfile(pic):
-                    artists_without_picture.append(name)
-
-                dname = '<b>' + self.functions.view_encode(name, 99) + '</b>'
-
-                nb_albums = len(self.songs_tree[name])
-                infos = ('<b>' + _('Artist') + '</b>\n' +
-                         ngettext('{0} album in collection',
-                                  '{0} albums in collection',
-                                  nb_albums).format(nb_albums))
-
-                items.append(CompletionItem(name, dname, infos, icon, pic,
-                                            ARTIST))
-            elif kind == 2:
-                # Album
-                icon = 'media-optical-symbolic'
-
-                artist = name[0]
-                name = name[1]
-
-                cover = join(self.userconf.datadir, 'modules', 'player',
-                             'covers', self.functions.get_hash(name, artist))
-                if not isfile(cover):
-                    albums_without_cover.append([artist, name])
-
-                dname = ('<b>' + self.functions.view_encode(name, 99) +
-                         '</b>\n<i>' + self.functions.view_encode(artist, 99) +
-                         '</i>')
-
-                length = 0
-                songs = 0
-                for song in self.songs_tree[artist][name]:
-                    songs += 1
-                    length += song[7]
-
-                hlgth = self.functions.human_length(length)
-                infos = (ngettext('{0} song', '{0} songs', songs).format(
-                             songs) + '\n' + hlgth)
-
-                self.cur_cover = cover
-                items.append(CompletionItem(name, dname, infos, icon, cover,
-                                            artist))
-            elif kind == 3:
-                # Song
-                icon = 'audio-x-generic-symbolic'
-
-                artist = name[1]
-                album = name[2]
-                filename = name[8]
-                name = name[0]
-
-                dname = ('<b>' + self.functions.view_encode(name, 99) +
-                         '</b>\n<i>' + self.functions.view_encode(artist, 99) +
-                         ' - ' + self.functions.view_encode(album, 99) +
-                         '</i>')
-
-                infos = '<b>' + _('Song') + '</b>'
-
-                items.append(CompletionItem(name, dname, infos, icon,
-                                            self.cur_cover, filename, artist,
-                                            album))
-
-        for a in artists:
-            append_autocompletion(a, 1)
-
-        for a in albums:
-            append_autocompletion(a, 2)
-
-            for sng in self.songs_tree[a[0]][a[1]]:
-                append_autocompletion(sng, 3)
-
+        # Build a lightweight index once. The GTK CompletionItem objects
+        # are only created for the few results displayed for a query.
+        self.completion_index = []
         self.completion_model.splice(0, self.completion_model.get_n_items(),
-                                     items)
+                                     [])
+        self.completion.popdown()
+
+        for artist in artists:
+            pic = join(self.userconf.datadir, 'modules', 'explorer',
+                       'artists', self.functions.get_hash(artist, 'picture'))
+            if not isfile(pic):
+                artists_without_picture.append(artist)
+
+            self.completion_index.append(CompletionEntry(
+                kind=1, name=artist, key=search_key(artist), picture=pic,
+                add=ARTIST, count=len(self.songs_tree[artist])))
+
+        for artist, album in albums:
+            cover = join(self.userconf.datadir, 'modules', 'player', 'covers',
+                         self.functions.get_hash(album, artist))
+            if not isfile(cover):
+                albums_without_cover.append([artist, album])
+
+            songs = self.songs_tree[artist][album]
+            length = 0
+            for song in songs:
+                length += song[7]
+
+            self.completion_index.append(CompletionEntry(
+                kind=2, name=album, key=search_key(album),
+                extra=search_key(artist), picture=cover, add=artist,
+                add_a=artist, count=len(songs), length=length))
+
+            for song in songs:
+                self.completion_index.append(CompletionEntry(
+                    kind=3, name=song[0], key=search_key(song[0]),
+                    extra=search_key(song[1] + ' ' + song[2]),
+                    picture=cover, add=song[8], add_a=song[1],
+                    add_b=song[2]))
 
         # The view can be rebuilt while a previous download is running:
         # ask all its tasks to stop before starting the new ones.

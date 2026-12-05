@@ -22,11 +22,12 @@ out, results and image files are cached.
 
 import json
 import logging
+import re
 import time
 from os import makedirs, replace
 from os.path import dirname, getsize, isfile, join
 from threading import Lock
-from unicodedata import normalize
+from unicodedata import combining, normalize
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
@@ -44,10 +45,33 @@ USER_AGENT = 'Bluemindo/2.0'
 MIN_REQUEST_INTERVAL = 0.15
 
 
+# Separators used in featured-artist credits. "&" is intentionally
+# included here only for fallbacks; the full credit is always tried first.
+ARTIST_SPLIT = re.compile(
+    r'\s*(?:;|&|\s+feat\.?|\s+featuring|\s+with|\s+-\s+)\s*',
+    re.IGNORECASE)
+
+
 def deezer_key(value):
-    """Normalize a name for Deezer matching."""
-    value = normalize('NFKD', value or '').encode('ascii', 'ignore').decode()
-    return ' '.join(value.casefold().split())
+    """Normalize a name or a search query for Deezer.
+
+    Accents and punctuation are removed, but non-Latin scripts are kept.
+    This turns "AC/DC", "100% Brigitte Fontaine", "L'Envol" and "Зара"
+    into searchable forms while matching the same names returned by
+    Deezer.
+    """
+    value = normalize('NFKD', value or '')
+    value = ''.join(char for char in value if not combining(char))
+    value = re.sub(r'[^\w]+', ' ', value.casefold(), flags=re.UNICODE)
+    # "Jane Birkin et Serge Gainsbourg" and "Jane Birkin & Serge
+    # Gainsbourg" should compare equal.
+    value = re.sub(r'\b(?:and|et|with)\b', ' ', value)
+    return ' '.join(value.split())
+
+
+def primary_artist(value):
+    """Return the first artist of a collaboration credit."""
+    return ARTIST_SPLIT.split(value or '', 1)[0].strip()
 
 
 def artist_alias(candidate, requested):
@@ -90,6 +114,7 @@ class Deezer:
         self.artists = {}
         self.albums = {}
         self.related = {}
+        self.artist_albums = {}
         self.top_tracks = {}
         self.similar_artists = {}
         self.similar_songs = {}
@@ -127,55 +152,124 @@ class Deezer:
 
         return data
 
+    @staticmethod
+    def best_artist(candidates, key):
+        """Pick the exact or aliased Deezer artist from search results."""
+        exact = [artist for artist in candidates
+                 if deezer_key(artist.get('name')) == key]
+        if exact:
+            return exact[0]
+
+        # Local tags often use "Damien Saez" while Deezer uses "Saez",
+        # or "The Beatles" while Deezer uses "Beatles".
+        matches = [artist for artist in candidates
+                   if artist_alias(deezer_key(artist.get('name')), key)]
+        if not matches:
+            return None
+        return max(matches,
+                   key=lambda artist: len(deezer_key(artist.get('name'))))
+
     def find_artist(self, artist_name):
         """Return the best Deezer artist for a local artist name."""
         key = deezer_key(artist_name)
         if key in self.artists:
             return self.artists[key]
 
-        data = self.request('/search/artist', q=artist_name, limit=10)
-        candidates = (data or {}).get('data', [])
-        exact = [artist for artist in candidates
-                 if deezer_key(artist.get('name')) == key]
+        queries = []
+        for query in (artist_name, key, primary_artist(artist_name)):
+            query = ' '.join((query or '').split())
+            if query and query not in queries:
+                queries.append(query)
 
-        if exact:
-            result = exact[0]
-        else:
-            # Local tags often use "Damien Saez" while Deezer uses
-            # "Saez", or "The Beatles" while Deezer uses "Beatles".
-            matches = [artist for artist in candidates
-                       if artist_alias(deezer_key(artist.get('name')), key)]
-            result = (max(matches,
-                          key=lambda artist: len(deezer_key(artist.get('name'))))
-                      if matches else None)
+        result = None
+        for query in queries:
+            data = self.request('/search/artist', q=query, limit=10)
+            result = self.best_artist((data or {}).get('data', []), key)
+            if result:
+                break
 
         self.artists[key] = result
         return result
 
+    @staticmethod
+    def best_album(candidates, key):
+        """Pick the Deezer album with the requested title and artist."""
+        exact = [album for album in candidates
+                 if deezer_key(album.get('title')) == key[1] and
+                 deezer_key((album.get('artist') or {}).get('name')) == key[0]]
+        if exact:
+            return exact[0]
+
+        # The album title must match exactly; the artist may be an alias.
+        matches = [album for album in candidates
+                   if deezer_key(album.get('title')) == key[1] and
+                   artist_alias(
+                       deezer_key((album.get('artist') or {}).get('name')),
+                       key[0])]
+        if matches:
+            return matches[0]
+
+        # Some aliases are not literal ("Dub Incorporation" vs "Dub Inc").
+        # Accept a unique album title from the artist search; if several
+        # artists share that title, abstain rather than pick a wrong cover.
+        title_matches = [album for album in candidates
+                         if deezer_key(album.get('title')) == key[1]]
+        if len(title_matches) == 1:
+            return title_matches[0]
+
+        # Compilations often have a longer Deezer title ("Complete Jazz
+        # Series 1940 - 1941" for "1940-1941"). Accept a contained title
+        # only when the artist matches or when the result is unique.
+        if not key[1]:
+            return None
+        contained = [album for album in candidates
+                     if key[1] in deezer_key(album.get('title')) or
+                     deezer_key(album.get('title')) in key[1]]
+        artist_contained = [album for album in contained
+                            if artist_alias(
+                                deezer_key((album.get('artist') or {}).get('name')),
+                                key[0])]
+        if len(artist_contained) == 1:
+            return artist_contained[0]
+        if len(contained) == 1 and len(key[1]) >= 6:
+            return contained[0]
+        return None
+
     def find_album(self, artist_name, album_name):
-        """Return the exact Deezer album for a local album."""
+        """Return the best Deezer album for a local album."""
         key = (deezer_key(artist_name), deezer_key(album_name))
         if key in self.albums:
             return self.albums[key]
 
-        # Search with both names to avoid the many same-titled albums.
-        data = self.request('/search/album',
-                            q='%s %s' % (artist_name, album_name), limit=20)
-        candidates = (data or {}).get('data', [])
-        exact = [album for album in candidates
-                 if deezer_key(album.get('title')) == key[1] and
-                 deezer_key((album.get('artist') or {}).get('name')) == key[0]]
+        # Raw names first, then normalized names without punctuation, then
+        # the primary artist and finally the album title alone. This keeps
+        # normal albums to one request while still handling AC/DC,
+        # "100% ...", "L'Envol", Cyrillic names, etc.
+        queries = []
+        artist_queries = (artist_name, key[0], primary_artist(artist_name))
+        for artist_query in artist_queries:
+            artist_query = ' '.join((artist_query or '').split())
+            for album_query in (album_name, key[1]):
+                query = ('%s %s' % (artist_query, album_query)).strip()
+                if query and query not in queries:
+                    queries.append(query)
+        for album_query in (album_name, key[1]):
+            album_query = ' '.join((album_query or '').split())
+            if album_query and album_query not in queries:
+                queries.append(album_query)
 
-        if not exact:
-            # The album title is usually enough to find it; accept the
-            # artist only when it is an alias of the local artist.
-            exact = [album for album in candidates
-                     if deezer_key(album.get('title')) == key[1] and
-                     artist_alias(
-                         deezer_key((album.get('artist') or {}).get('name')),
-                         key[0])]
+        result = None
+        for query in queries:
+            data = self.request('/search/album', q=query, limit=20)
+            result = self.best_album((data or {}).get('data', []), key)
+            if result:
+                break
 
-        result = exact[0] if exact else None
+        if not result:
+            # Last chance: the album may not be indexed by search under
+            # the local title, but it is in the artist's discography.
+            result = self.best_album(self.get_artist_albums(artist_name), key)
+
         self.albums[key] = result
         return result
 
@@ -212,6 +306,21 @@ class Deezer:
                 result.append([artist, name])
 
         self.top_tracks[artist_id] = result
+        return result
+
+    def get_artist_albums(self, artist_name):
+        """Return the album list of a Deezer artist."""
+        artist = self.find_artist(artist_name)
+        if not artist:
+            return []
+
+        artist_id = artist.get('id')
+        if artist_id in self.artist_albums:
+            return self.artist_albums[artist_id]
+
+        data = self.request('/artist/%s/albums' % artist_id, limit=100)
+        result = (data or {}).get('data', [])
+        self.artist_albums[artist_id] = result
         return result
 
     def get_similar_artists(self, artist_name):

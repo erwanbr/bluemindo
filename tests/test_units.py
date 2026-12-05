@@ -125,12 +125,19 @@ class DeezerTest(unittest.TestCase):
                 'from bluemindo.common.deezer import (\n'
                 '    deezer_key, artist_alias)\n'
                 'print(deezer_key("Brigitte Fontaine & Areski"))\n'
+                'print(deezer_key("AC/DC"))\n'
+                'print(deezer_key("100% Brigitte Fontaine"))\n'
+                'print(deezer_key("Jane Birkin et Serge Gainsbourg"))\n'
+                'print(deezer_key("Зара"))\n'
                 'print(artist_alias("saez", "damien saez"))\n'
                 'print(artist_alias("saez", "damien sargue"))\n')
             result = run_python(code, base_env(tmp))
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(result.stdout.splitlines(),
-                             ['brigitte fontaine & areski', 'True', 'False'])
+                             ['brigitte fontaine areski', 'ac dc',
+                              '100 brigitte fontaine',
+                              'jane birkin serge gainsbourg', 'зара',
+                              'True', 'False'])
 
 
 class LyricsTest(unittest.TestCase):

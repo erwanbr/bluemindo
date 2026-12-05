@@ -17,9 +17,10 @@ import logging
 from concurrent.futures import ThreadPoolExecutor
 from gettext import gettext as _
 from re import compile as re_compile
+import re
 from os.path import join
 from os import walk
-from unicodedata import normalize
+from unicodedata import combining, normalize
 
 from gi.repository.GLib import markup_escape_text
 from mutagen import File as mutagen_file
@@ -30,9 +31,15 @@ log = logging.getLogger(__name__)
 
 
 def music_key(value):
-    """Normalize an artist or title for local matching."""
-    value = normalize('NFKD', value or '').encode('ascii', 'ignore').decode()
-    return ' '.join(value.casefold().split())
+    """Normalize an artist or title for local matching.
+
+    Accents and punctuation are removed, but non-Latin scripts are kept.
+    """
+    value = normalize('NFKD', value or '')
+    value = ''.join(char for char in value if not combining(char))
+    value = re.sub(r'[^\w]+', ' ', value.casefold(), flags=re.UNICODE)
+    value = re.sub(r'\b(?:and|et|with)\b', ' ', value)
+    return ' '.join(value.split())
 
 
 def alias_match(candidate, requested):

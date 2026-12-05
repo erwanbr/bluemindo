@@ -525,10 +525,13 @@ class Search:
                 detail='0 / %d' % len(albums_without_cover),
                 cancellable=self.download_cancel)
 
-            def download_albums():
+            # Bind the activity and the stop event now: the artist block
+            # below rebinds `activity`, and `self.download_stop` can be
+            # replaced when the view is rebuilt.
+            def download_albums(activity=activity, stop=stop_event):
                 try:
                     lastfm.get_albums_pictures(
-                        albums_without_cover, stop=self.download_stop,
+                        albums_without_cover, stop=stop,
                         progress=lambda done, total: self.activities.update(
                             activity, detail='%d / %d' % (done, total),
                             fraction=done / total))
@@ -544,10 +547,10 @@ class Search:
                 detail='0 / %d' % len(artists_without_picture),
                 cancellable=self.download_cancel)
 
-            def download_artists():
+            def download_artists(activity=activity, stop=stop_event):
                 try:
                     lastfm.get_artists_pictures(
-                        artists_without_picture, stop=self.download_stop,
+                        artists_without_picture, stop=stop,
                         progress=lambda done, total: self.activities.update(
                             activity, detail='%d / %d' % (done, total),
                             fraction=done / total))

@@ -38,6 +38,10 @@ class ExtensionsLoader(object):
             'OnBluemindoQuitted': list(),
             # When Bluemindo is exiting.
 
+            'OnReplayGainEnabled': list(),
+            # When the ReplayGain preference is turned on: measure the
+            # library if it was not done yet.
+
             'OnFilterAlbumView': list(),
             # When a filter is set on the album view.
 

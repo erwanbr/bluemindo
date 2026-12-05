@@ -16,6 +16,9 @@
 import logging
 from threading import Event, Lock
 
+import gi
+gi.require_version('Gst', '1.0')
+
 from gi.repository import GLib, Gst as gst
 
 log = logging.getLogger(__name__)
@@ -57,9 +60,9 @@ class GStreamer(object):
             # Gapless transition between two songs
             self.lock = Lock()
             self.next_song_asked = None
-            # Songs queued but not started yet, with their ReplayGain mode.
-            # With short songs, the next one can be asked before the
-            # previous one has started.
+            # Songs queued but not started yet, with their ReplayGain
+            # gain in dB. With short songs, the next one can be asked
+            # before the previous one has started.
             self.queued = []
             self.asking_next_song = False
             self.stop_at_end = False
@@ -105,29 +108,22 @@ class GStreamer(object):
         bus.add_signal_watch()
         bus.connect('message', self.on_message)
 
-        # ReplayGain
-        if (gst.ElementFactory.find('rgvolume') and
-            gst.ElementFactory.find('rglimiter')):
-            self.rgvolume = gst.ElementFactory.make('rgvolume')
-            self.rgvolume.set_property('album-mode', True)
-            self.rgvolume.set_property('pre-amp', 0)
-            self.rgvolume.set_property('fallback-gain', 0)
+        # ReplayGain: the gain comes from the database for each song,
+        # so a single volume element is enough. Files are never modified.
+        self.gain_element = gst.ElementFactory.make('volume')
+        if self.gain_element is not None:
+            self.gain_element.set_property('volume', 1.0)
 
-            self.rglimiter = gst.ElementFactory.make('rglimiter')
-            self.rglimiter.set_property('enabled', True)
-
-            self.rgfilter = gst.Bin()
-            self.rgfilter.add(self.rgvolume)
-            self.rgfilter.add(self.rglimiter)
-            self.rgvolume.link(self.rglimiter)
-            self.rgfilter.add_pad(gst.GhostPad.new(
-                'sink', self.rgvolume.get_static_pad('sink')))
-            self.rgfilter.add_pad(gst.GhostPad.new(
-                'src', self.rglimiter.get_static_pad('src')))
+            self.gainfilter = gst.Bin()
+            self.gainfilter.add(self.gain_element)
+            self.gainfilter.add_pad(gst.GhostPad.new(
+                'sink', self.gain_element.get_static_pad('sink')))
+            self.gainfilter.add_pad(gst.GhostPad.new(
+                'src', self.gain_element.get_static_pad('src')))
 
         self.set_replaygain(self.replaygain_enabled)
 
-    def playpause(self, song, rg_mode=None):
+    def playpause(self, song, gain_db=0.0):
         """Toggle play/pause (song is None) or play a song.
 
         Return 'QUEUED' when the song will start after the current one,
@@ -156,7 +152,7 @@ class GStreamer(object):
             if asked is not None:
                 self.next_song_asked = None
                 self.player.set_property('uri', gst.filename_to_uri(song))
-                self.queued.append((song, rg_mode))
+                self.queued.append((song, gain_db))
                 asked.set()
 
         if asked is not None:
@@ -166,7 +162,7 @@ class GStreamer(object):
         if self.nowplaying is not None:
             self.stop(at_end=False)
 
-        self.change_rg_mode(rg_mode)
+        self.apply_gain(gain_db)
         self.launch(song)
         return 'PLAYING'
 
@@ -227,12 +223,21 @@ class GStreamer(object):
                                 gst.SeekFlags.FLUSH | gst.SeekFlags.KEY_UNIT,
                                 value)
 
+    def apply_gain(self, gain_db):
+        """Set the ReplayGain gain of the current song."""
+        if not hasattr(self, 'gain_element'):
+            return
+
+        factor = 10.0 ** (gain_db / 20.0)
+        self.gain_element.set_property('volume',
+                                       max(0.0, min(10.0, factor)))
+
     def set_replaygain(self, enabled):
         """Insert or remove the ReplayGain filter in the pipeline.
 
-        playbin does not read ReplayGain tags by itself: the rgvolume
-        filter is required to apply them. Removing the audio-filter is
-        how the 'ReplayGain' preference disables normalization.
+        The gain is stored in the Bluemindo database and applied by a
+        volume element: removing the audio-filter is how the
+        'ReplayGain' preference disables normalization.
         """
         enabled = bool(enabled)
         self.replaygain_enabled = enabled
@@ -242,22 +247,12 @@ class GStreamer(object):
         if self.replaygain_applied is enabled:
             return
 
-        if not hasattr(self, 'rgfilter') or self.player is None:
+        if not hasattr(self, 'gainfilter') or self.player is None:
             return
 
         self.player.set_property(
-            'audio-filter', self.rgfilter if enabled else None)
+            'audio-filter', self.gainfilter if enabled else None)
         self.replaygain_applied = enabled
-
-    def change_rg_mode(self, mode):
-        if not hasattr(self, 'rgvolume'):
-            # ReplayGain elements are not available
-            return
-
-        if mode == 'album':
-            self.rgvolume.set_property('album-mode', True)
-        elif mode == 'track':
-            self.rgvolume.set_property('album-mode', False)
 
     def on_about_to_finish(self, player):
         # Called from the streaming thread: ask the main thread for the
@@ -295,8 +290,8 @@ class GStreamer(object):
         if _type == gst.MessageType.STREAM_START:
             # A queued song starts: this is the gapless transition
             if len(self.queued) > 0:
-                self.nowplaying, rg_mode = self.queued.pop(0)
-                self.change_rg_mode(rg_mode)
+                self.nowplaying, gain_db = self.queued.pop(0)
+                self.apply_gain(gain_db)
                 if self.song_started_callback is not None:
                     self.song_started_callback(self.nowplaying)
 

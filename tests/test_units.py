@@ -118,42 +118,22 @@ print('ok')
             self.assertIn('ok', result.stdout)
 
 
-class FlatpakTest(unittest.TestCase):
-    def test_marker_detection(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            marker = os.path.join(tmp, 'flatpak-info')
-            open(marker, 'w', encoding='utf-8').close()
-            code = ('from bluemindo.common.functions import is_flatpak\n'
-                    'print(is_flatpak(%r))\n'
-                    'print(is_flatpak(%r))'
-                    % (marker, os.path.join(tmp, 'absent')))
-            result = run_python(code, base_env(tmp))
-            self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertEqual(result.stdout.split(), ['True', 'False'])
-
-
 class ReplayGainTest(unittest.TestCase):
-    def test_process_album_reports_failure(self):
+    def test_values(self):
         with tempfile.TemporaryDirectory() as tmp:
-            album = os.path.join(tmp, 'album')
-            os.makedirs(album)
-            open(os.path.join(album, '01.flac'), 'w').close()
             code = r'''
-from types import SimpleNamespace
-import bluemindo.media.replaygain as module
-
-def fake_run(command, **kwargs):
-    assert kwargs.get('stdin') is not None
-    return SimpleNamespace(returncode=1, stdout='', stderr='boom')
-
-module.run = fake_run
-print(module.ReplayGain().process_album(%r, {%r: '.flac'}))
-''' % (album, album)
+from bluemindo.media.replaygain import parse_gain, ReplayGain
+print(parse_gain('-7.50 dB'))
+print(parse_gain('0.25'))
+print(round(ReplayGain.peak_limited(10.0, 0.5), 2))
+gain, peak = ReplayGain.album_values([(-10.0, 0.5, 100.0),
+                                      (-10.0, 0.5, 100.0)])
+print(round(gain, 1), peak)
+'''
             result = run_python(code, base_env(tmp))
             self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertIn('(False', result.stdout)
-            self.assertIn('boom', result.stdout)
-
+            self.assertEqual(result.stdout.split(),
+                             ['-7.5', '0.25', '6.02', '-10.0', '0.5'])
 
 if __name__ == '__main__':
     unittest.main()

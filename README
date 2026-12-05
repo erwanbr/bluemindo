@@ -11,33 +11,22 @@ Build and installation instructions are in ~/INSTALL.
  ************
 
 Loudness normalization is applied during playback by GStreamer:
-Bluemindo inserts the rgvolume and rglimiter elements (from
-gst-plugins-good) in the audio pipeline, and the preferences choose
-whether it is enabled and whether the album or the track gain is used.
-Files that already carry ReplayGain tags are normalized without any
-extra tool.
+Bluemindo inserts a volume element in the audio pipeline, and the
+preferences choose whether it is enabled and whether the album or the
+track gain is used. The gain is limited with the measured peak so that
+it cannot clip.
 
-Computing the missing tags from the preferences ("Analyze music
-files") is optional, and needs the analyzer of each format present in
-the music folder:
- * metaflac    for FLAC
- * vorbisgain  for Ogg Vorbis
- * mp3gain     for MP3
+The ReplayGain values are measured by Bluemindo itself: after each scan,
+the files that do not carry ReplayGain tags yet are decoded in the
+background with GStreamer's rganalysis element, and the gains are stored
+in Bluemindo's database. Nothing is ever written in the music folder:
+the files are only read.
 
-On Debian:
-  # apt install metaflac vorbisgain mp3gain
-
-An album is processed only if at least one of its files has no
-ReplayGain value; the files that already have one are left untouched.
-
-For MP3 files, mp3gain applies the gain to the audio itself (it keeps an
-undo tag), so those files are modified; FLAC and Ogg Vorbis files only
-receive tags.
-
-In the Flatpak build, the analysis is disabled: the sandbox gives
-read-only access to the music folder, and the analyzers are not part of
-the runtime. Listening to files that already carry ReplayGain tags still
-works.
+The external metaflac, vorbisgain and mp3gain tools are no longer needed,
+and the analysis works with a read-only music folder, including in the
+Flatpak build. The files that already carry ReplayGain tags are simply
+read, and an album is measured only when at least one of its files has
+no value yet.
 
  ************
    CREDITS

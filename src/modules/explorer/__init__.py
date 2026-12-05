@@ -31,6 +31,7 @@ from bluemindo.common.activities import ActivityManager
 from bluemindo.common.config import ConfigLoader
 
 from bluemindo.models.song import Song
+from bluemindo.media.replaygain import ReplayGainAnalysis
 
 
 log = logging.getLogger(__name__)
@@ -99,6 +100,8 @@ class Explorer:
         self.extensions = extensionsloader
         self.module = {'name': 'Explorer'}
         self.scan_activity = None
+        self.rg_analysis = None
+        self.rg_thread = None
 
         self.functions = Functions()
         self.userconf = ConfigLoader()
@@ -135,6 +138,8 @@ class Explorer:
 
         self.extensions.connect('OnBluemindoStarted', launch_explorer)
         self.extensions.connect('AskShuffleSong', self.shuffle_song_asked)
+        self.extensions.connect('OnReplayGainEnabled',
+                                self.on_replaygain_enabled)
 
     def choose_folder(self, *args):
         """Ask the user for its music directory."""
@@ -169,6 +174,8 @@ class Explorer:
 
         if self.scanning:
             return
+
+        self.stop_replaygain_analysis()
 
         # Call database
         musicdb = MusicDatabase(self.userconf.config['Explorer']['folder'])
@@ -251,7 +258,61 @@ class Explorer:
         else:
             if self.scan_activity is not None:
                 ActivityManager.get_default().finish(self.scan_activity)
+            self.start_replaygain_analysis()
 
+        return False
+
+    def stop_replaygain_analysis(self):
+        if self.rg_analysis is not None:
+            self.rg_analysis.stop.set()
+            self.rg_analysis = None
+
+    def start_replaygain_analysis(self):
+        """Measure the ReplayGain of the library, without writing files.
+
+        This runs after the scan, in the background: the gain values are
+        stored in the database and applied during playback.
+        """
+        if not bool(int(self.userconf.config['Player']['replaygain'])):
+            return
+
+        if self.rg_thread is not None and self.rg_thread.is_alive():
+            # A previous scan is still stopping its analysis: retry soon
+            GLib.timeout_add(500, self.retry_replaygain_analysis)
+            return
+
+        analysis = ReplayGainAnalysis()
+        missing = analysis.missing_count()
+        if missing == 0:
+            return
+
+        self.rg_analysis = analysis
+        activities = ActivityManager.get_default()
+        activity = activities.start(
+            _('Analysing loudness'), detail='0 / %d' % missing,
+            cancel_callback=analysis.stop.set)
+
+        def progress(done, total):
+            activities.update(activity, detail='%d / %d' % (done, total),
+                              fraction=(done / total) if total else -1)
+
+        def run():
+            try:
+                analysis.run(progress)
+            finally:
+                activities.finish(activity)
+                self.rg_analysis = None
+                self.rg_thread = None
+
+        self.rg_thread = Thread(group=None, target=run, name='replaygain',
+                                daemon=True)
+        self.rg_thread.start()
+
+    def on_replaygain_enabled(self):
+        self.start_replaygain_analysis()
+
+    def retry_replaygain_analysis(self):
+        self.start_replaygain_analysis()
         return False
 
     def on_scan_failed(self, error):

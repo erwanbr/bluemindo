@@ -8,9 +8,6 @@ Bluemindo is built with Meson. It needs:
  * blueprint-compiler   https://gnome.pages.gitlab.gnome.org/blueprint-compiler/
  * Meson and Ninja      https://mesonbuild.com
 
-Optional, to analyze ReplayGain loudness:
- * metaflac, vorbisgain, mp3gain
-
 On Debian, the dependencies are:
   # apt install python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 gir1.2-gst-plugins-base-1.0 \
       python3-mutagen blueprint-compiler meson gettext \

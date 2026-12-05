@@ -26,6 +26,7 @@ from bluemindo.common.activities import ActivityManager
 from bluemindo.common.functions import Functions, default_cover, load_texture
 from bluemindo.common.config import ConfigLoader
 from bluemindo.media.gstreamer import GStreamer
+from bluemindo.media.replaygain import ReplayGain
 from bluemindo.modules.player.lyrics import LyricsDownloader
 from bluemindo.modules.player.mpris import MPRIS
 from bluemindo.widgets import CoverPicture
@@ -42,6 +43,7 @@ class Player:
 
         self.functions = Functions()
         self.userconf = ConfigLoader()
+        self.replaygain = ReplayGain()
 
         self.lyrics_downloader = LyricsDownloader()
         self.current_song = False
@@ -328,8 +330,13 @@ class Player:
         else:
             rg_mode = guessed_mode
 
+        # The gain is measured during the scan and stored in the
+        # database: the music files are never modified.
+        gain_db = self.replaygain.gain_for(
+            song.filename, song.artist, song.album, rg_mode)
+
         # Play the song, right now or after the current one (gapless)
-        status = self.gst.playpause(song.filename, rg_mode)
+        status = self.gst.playpause(song.filename, gain_db)
 
         # Update global vars
         self.current_song = song

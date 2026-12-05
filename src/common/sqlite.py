@@ -19,6 +19,9 @@ import sqlite3 as sqlite
 from bluemindo.common.config import ConfigLoader
 config = ConfigLoader()
 
+# The ReplayGain tables are created once per process
+_REPLAYGAIN_SCHEMA = False
+
 class SQLite(object):
     def __init__(self):
         sqlfile = join(config.datadir, 'dolphin.db')
@@ -61,6 +64,16 @@ class SQLite(object):
 
             self.execute('create table stats_artists ( '
                          'artist text unique, tracks integer )')
+
+        global _REPLAYGAIN_SCHEMA
+        if not _REPLAYGAIN_SCHEMA:
+            self.execute('create table if not exists replaygain ( '
+                         'filename text primary key, '
+                         'gain real, peak real, source text )')
+            self.execute('create table if not exists replaygain_album ( '
+                         'artist text, album text, gain real, peak real, '
+                         'primary key (artist, album) )')
+            _REPLAYGAIN_SCHEMA = True
 
 
     def execute(self, sql, param=None, commit=True):

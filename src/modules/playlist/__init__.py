@@ -545,6 +545,9 @@ class Playlist:
         self.clean_btn.set_sensitive(True)
         self.tool_save.set_sensitive(True)
 
+        # Reveal the playlist so the new item is visible
+        self.window.show_playlist_button.set_active(True)
+
     def on_new_song_queued(self, song_info):
         title = song_info.title
         artist = song_info.artist

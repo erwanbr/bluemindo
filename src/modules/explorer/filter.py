@@ -31,9 +31,10 @@ class FilterItem(GObject.Object):
 
     __gtype_name__ = 'BluemindoFilterItem'
 
-    def __init__(self, picture, name, count, value):
+    def __init__(self, picture, name, count, value, picture_path=None):
         super().__init__()
         self.picture = picture
+        self.picture_path = picture_path
         self.name = name
         self.count = count
         self.value = value
@@ -47,6 +48,7 @@ class Filter:
 
         self.functions = Functions()
         self.userconf = ConfigLoader()
+        self.pxbf_nopicture = None
 
         self.list_artist = []
         self.list_year = []
@@ -61,6 +63,7 @@ class Filter:
         self.buttons = {}
         self.models = {}
         self.selections = {}
+        self.listviews = {}
         labels = {'genre': _('Genre'), 'year': _('Year'),
                   'artist': _('Artist')}
 
@@ -97,8 +100,12 @@ class Filter:
         factory.connect('setup', self.on_setup_row, filterkind)
         factory.connect('bind', self.on_bind_row)
 
-        listview = Gtk.ListView(model=selection, factory=factory)
+        # Do not attach the model yet: a hidden ListView still binds
+        # rows and loads their pictures. Attach it when the popover is
+        # shown, so artist pictures are loaded lazily.
+        listview = Gtk.ListView(factory=factory)
         listview.add_css_class('navigation-sidebar')
+        self.listviews[filterkind] = listview
 
         btn_erase = Gtk.Button(label=_('Clear'))
         btn_erase.connect('clicked', self.erase_all_filter, filterkind)
@@ -113,7 +120,16 @@ class Filter:
         box.append(btn_erase)
 
         popover = Gtk.Popover(child=box)
-        popover.connect('show', lambda popover: search.grab_focus())
+
+        def on_show(popover):
+            self.listviews[filterkind].set_model(self.selections[filterkind])
+            search.grab_focus()
+
+        def on_hide(popover):
+            self.listviews[filterkind].set_model(None)
+
+        popover.connect('show', on_show)
+        popover.connect('hide', on_hide)
         return popover
 
     def on_setup_row(self, factory, list_item, filterkind):
@@ -139,7 +155,16 @@ class Filter:
         item = list_item.get_item()
         widgets = list(list_item.get_child())
         if len(widgets) == 3:
-            widgets[0].set_from_paintable(item.picture)
+            # Artist pictures are loaded only when the row becomes
+            # visible: loading hundreds of them at startup blocked the
+            # main thread for about a second.
+            picture = item.picture
+            if picture is None and item.picture_path is not None:
+                if isfile(item.picture_path):
+                    picture = load_texture(item.picture_path, 48, 48)
+                    if picture is not None:
+                        item.picture = picture
+            widgets[0].set_from_paintable(picture or self.pxbf_nopicture)
         widgets[-2].set_text(item.name)
         widgets[-1].set_text(str(item.count))
 
@@ -279,6 +304,7 @@ class Filter:
         data_artists = []
 
         pxbf_nopicture = default_cover()
+        self.pxbf_nopicture = pxbf_nopicture
 
         # Gather data
         for album_id, item in enumerate(self.albums_tree):
@@ -360,12 +386,9 @@ class Filter:
             pic = join(self.userconf.datadir, 'modules', 'explorer',
                        'artists', self.functions.get_hash(artist, 'picture'))
 
-            pxbf = None
-            if isfile(pic):
-                pxbf = load_texture(pic, 48, 48)
-
-            self.list_artist.append(FilterItem(pxbf or pxbf_nopicture, artist,
-                                               stats_artists[artist], artist))
+            self.list_artist.append(FilterItem(None, artist,
+                                               stats_artists[artist], artist,
+                                               picture_path=pic))
 
         self.pause_update = True
         for filterkind, elements in (('genre', self.list_genre),

@@ -118,6 +118,24 @@ print('ok')
             self.assertIn('ok', result.stdout)
 
 
+class LyricsTest(unittest.TestCase):
+    def test_missing_artist_does_not_crash(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            code = (
+                'from bluemindo.modules.player.lyrics import (\n'
+                '    LyricsDownloader, LyricsMode, AZLyrics)\n'
+                'print(LyricsDownloader().get_lyrics("Title", "", '
+                'no_download=True))\n'
+                'print(LyricsDownloader().get_lyrics("", "Artist", '
+                'no_download=True))\n'
+                'print(LyricsMode().get_url("Title", ""))\n'
+                'print(AZLyrics().get_url("Title", ""))\n')
+            result = run_python(code, base_env(tmp))
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(result.stdout.splitlines(),
+                             ['None', 'None', 'None', 'None'])
+
+
 class ReplayGainTest(unittest.TestCase):
     def test_values(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -38,6 +38,14 @@ class LyricsDownloader:
 
     def get_lyrics(self, title, artist, no_download=False):
         """Return lyrics for a song."""
+        title = (title or '').strip()
+        artist = (artist or '').strip()
+
+        # Some files have no artist tag. Do not build a lyrics URL from an
+        # empty name: that used to raise IndexError in the lyrics thread.
+        if not title or not artist:
+            return None
+
         song_hash = functions.get_hash(title, artist)
         lyrics_file = join(self.config.datadir, 'modules', 'lyrics',
                                                 '%s.lyrics' % song_hash)
@@ -96,8 +104,12 @@ class LyricsWebsite(WebServices):
         raise NotImplementedError
 
     def get_lyrics(self, title, artist):
+        url = self.get_url(title, artist)
+        if not url:
+            return None
+
         try:
-            page = self.get_html(self.get_url(title, artist))
+            page = self.get_html(url)
         except OSError:
             # Not found (HTTP 404 included) or network error
             return None
@@ -118,6 +130,8 @@ class LyricsMode(LyricsWebsite):
 
     def get_url(self, title, artist):
         artist = url_name(artist, '_')
+        if not artist or not title:
+            return None
         return 'https://www.lyricsmode.com/lyrics/%s/%s/%s.html' % (
             artist[0], artist, url_name(title, '_'))
 
@@ -131,6 +145,9 @@ class AZLyrics(LyricsWebsite):
 
     def get_url(self, title, artist):
         artist = url_name(artist, '')
+
+        if not artist or not title:
+            return None
 
         # Only letters and digits in the URLs
         artist = re_sub('[^a-z0-9]', '', artist)

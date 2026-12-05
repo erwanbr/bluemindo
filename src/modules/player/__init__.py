@@ -408,6 +408,13 @@ class Player:
                 self.lyrics_downloader.get_lyrics(title, artist)
                 self.lyrics_searched = song.filename
                 GLib.idle_add(self.update_lyrics)
+            except Exception:
+                # A lyrics provider must never crash its thread and leave a
+                # traceback in the console; the player keeps working.
+                log.exception('Could not download lyrics for %s',
+                              song.filename)
+                self.lyrics_searched = song.filename
+                GLib.idle_add(self.update_lyrics)
             finally:
                 activities.finish(lyrics_activity)
 

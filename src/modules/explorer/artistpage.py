@@ -37,6 +37,7 @@ class ArtistPage(Adw.NavigationPage):
     __gtype_name__ = 'BluemindoArtistPage'
 
     picture = Gtk.Template.Child()
+    close_button = Gtk.Template.Child()
     name_label = Gtk.Template.Child()
     genres_label = Gtk.Template.Child()
     decades_label = Gtk.Template.Child()
@@ -94,12 +95,17 @@ class ArtistPage(Adw.NavigationPage):
         self.decades_label.set_text(', '.join(decades))
 
         self.play_button.connect('clicked', self.on_play_albums)
+        self.close_button.connect('clicked', self.on_close_clicked)
 
         self.populate_popular_songs()
         self.populate_albums()
 
         Thread(group=None, target=self.get_similar_artists, name='similar',
                daemon=True).start()
+
+    def on_close_clicked(self, button):
+        # Close the artist pages and go back to the albums
+        self.search.close_artist_page()
 
     def on_play_albums(self, button):
         for year in sorted(self.albums):

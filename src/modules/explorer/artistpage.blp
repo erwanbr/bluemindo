@@ -17,158 +17,175 @@ template $BluemindoArtistPage: Adw.NavigationPage {
       }
     }
 
-    child: ScrolledWindow {
-      hscrollbar-policy: never;
+    child: Overlay {
+      child: ScrolledWindow {
+        hscrollbar-policy: never;
 
-      child: Adw.Clamp {
-        maximum-size: 1100;
-        tightening-threshold: 800;
+        child: Adw.Clamp {
+          maximum-size: 1100;
+          tightening-threshold: 800;
 
-        child: Box content_box {
-          orientation: vertical;
-          spacing: 24;
-          margin-start: 24;
-          margin-end: 24;
-          margin-top: 18;
-          margin-bottom: 24;
-          // Header: picture, name, genres and decades
-          Box header_box {
-            spacing: 18;
+          child: Box content_box {
+            orientation: vertical;
+            spacing: 24;
+            margin-start: 24;
+            margin-end: 24;
+            margin-top: 18;
+            margin-bottom: 24;
+            // Header: picture, name, genres and decades
+            Box header_box {
+              spacing: 18;
 
-            Picture picture {
-              width-request: 140;
-              height-request: 140;
-              content-fit: cover;
-              valign: center;
-              halign: start;
+              Picture picture {
+                width-request: 140;
+                height-request: 140;
+                content-fit: cover;
+                valign: center;
+                halign: start;
 
-              styles [
-                "album-cover",
-              ]
+                styles [
+                  "album-cover",
+                ]
+              }
+
+              Box {
+                orientation: vertical;
+                spacing: 6;
+                valign: center;
+                hexpand: true;
+
+                Label name_label {
+                  xalign: 0;
+                  wrap: true;
+
+                  styles [
+                    "title-1",
+                  ]
+                }
+
+                Label genres_label {
+                  xalign: 0;
+                  wrap: true;
+
+                  styles [
+                    "title-4",
+                  ]
+                }
+
+                Label decades_label {
+                  xalign: 0;
+
+                  styles [
+                    "dim-label",
+                  ]
+                }
+
+                Button play_button {
+                  halign: start;
+                  margin-top: 6;
+
+                  child: Label {
+                    label: _("Add all albums to playlist");
+                    wrap: true;
+                    justify: center;
+                  };
+
+                  styles [
+                    "pill",
+                    "suggested-action",
+                  ]
+                }
+              }
             }
 
+            // Most played songs of this artist
+            Box popular_section {
+              orientation: vertical;
+              spacing: 12;
+              visible: false;
+
+              Label {
+                label: _("Popular songs");
+                xalign: 0;
+
+                styles [
+                  "title-3",
+                ]
+              }
+
+              FlowBox popular_grid {
+                homogeneous: true;
+                selection-mode: none;
+                min-children-per-line: 1;
+                max-children-per-line: 2;
+                column-spacing: 12;
+                row-spacing: 2;
+              }
+            }
+
+            // Albums of this artist, sorted by year
             Box {
               orientation: vertical;
-              spacing: 6;
-              valign: center;
-              hexpand: true;
+              spacing: 12;
 
-              Label name_label {
-                xalign: 0;
-                wrap: true;
-
-                styles [
-                  "title-1",
-                ]
-              }
-
-              Label genres_label {
-                xalign: 0;
-                wrap: true;
-
-                styles [
-                  "title-4",
-                ]
-              }
-
-              Label decades_label {
+              Label albums_title {
                 xalign: 0;
 
                 styles [
-                  "dim-label",
+                  "title-3",
                 ]
               }
 
-              Button play_button {
-                halign: start;
-                margin-top: 6;
+              FlowBox albums_box {
+                homogeneous: true;
+                selection-mode: none;
+                max-children-per-line: 10;
+                row-spacing: 6;
+                column-spacing: 6;
+              }
+            }
 
-                child: Label {
-                  label: _("Add all albums to playlist");
-                  wrap: true;
-                  justify: center;
-                };
+            // Similar artists of the collection, from Last.fm
+            Box similar_section {
+              orientation: vertical;
+              spacing: 12;
+              visible: false;
+
+              Label {
+                label: _("Similar artists");
+                xalign: 0;
 
                 styles [
-                  "pill",
-                  "suggested-action",
+                  "title-3",
                 ]
               }
+
+              FlowBox similar_box {
+                homogeneous: true;
+                selection-mode: none;
+                max-children-per-line: 10;
+                row-spacing: 6;
+                column-spacing: 6;
+              }
             }
-          }
-
-          // Most played songs of this artist
-          Box popular_section {
-            orientation: vertical;
-            spacing: 12;
-            visible: false;
-
-            Label {
-              label: _("Popular songs");
-              xalign: 0;
-
-              styles [
-                "title-3",
-              ]
-            }
-
-            FlowBox popular_grid {
-              homogeneous: true;
-              selection-mode: none;
-              min-children-per-line: 1;
-              max-children-per-line: 2;
-              column-spacing: 12;
-              row-spacing: 2;
-            }
-          }
-
-          // Albums of this artist, sorted by year
-          Box {
-            orientation: vertical;
-            spacing: 12;
-
-            Label albums_title {
-              xalign: 0;
-
-              styles [
-                "title-3",
-              ]
-            }
-
-            FlowBox albums_box {
-              homogeneous: true;
-              selection-mode: none;
-              max-children-per-line: 10;
-              row-spacing: 6;
-              column-spacing: 6;
-            }
-          }
-
-          // Similar artists of the collection, from Last.fm
-          Box similar_section {
-            orientation: vertical;
-            spacing: 12;
-            visible: false;
-
-            Label {
-              label: _("Similar artists");
-              xalign: 0;
-
-              styles [
-                "title-3",
-              ]
-            }
-
-            FlowBox similar_box {
-              homogeneous: true;
-              selection-mode: none;
-              max-children-per-line: 10;
-              row-spacing: 6;
-              column-spacing: 6;
-            }
-          }
+          };
         };
       };
+
+      [overlay]
+      Button close_button {
+        icon-name: "window-close-symbolic";
+        tooltip-text: _("Back");
+        halign: end;
+        valign: start;
+        margin-top: 18;
+        margin-end: 18;
+
+        styles [
+          "circular",
+          "osd",
+        ]
+      }
     };
   };
 }

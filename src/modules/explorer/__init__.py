@@ -14,11 +14,13 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 import logging
+import re
 from collections import Counter
 from gettext import gettext as _
 from os.path import dirname
 from threading import Thread
 from random import randrange
+from unicodedata import normalize as unicode_normalize
 
 from mutagen import File as mutagen_file
 
@@ -39,6 +41,42 @@ from bluemindo.media.replaygain import ReplayGainAnalysis
 
 
 log = logging.getLogger(__name__)
+
+# "Artist; Guest", "Artist - Guest", "Artist feat. Guest"... but not
+# "Simon & Garfunkel", which is a band name.
+ARTIST_SPLIT = re.compile(
+    r'\s*(?:;|\s+-\s+|\s+feat\.?\s+|\s+featuring\s+|'
+    r'\s+with\s+)\s*', re.IGNORECASE)
+
+
+def artist_tokens(value):
+    """Split a credit into individual artist names."""
+    return [part.strip() for part in ARTIST_SPLIT.split(value or '')
+            if part.strip()]
+
+
+def artist_key(value):
+    """Normalize an artist name for comparisons."""
+    value = unicode_normalize('NFKD', value).encode('ascii', 'ignore').decode()
+    return ' '.join(value.casefold().split())
+
+
+def common_artist_tokens(rows):
+    """Return the artist names present in every track credit."""
+    sets = [{artist_key(token) for token in artist_tokens(row[1])}
+            for row in rows]
+    sets = [tokens for tokens in sets if tokens]
+    return set.intersection(*sets) if sets else set()
+
+
+def most_common_artist_token(rows, common):
+    """Pick the most frequent original spelling of a common token."""
+    counts = Counter()
+    for row in rows:
+        for token in artist_tokens(row[1]):
+            if artist_key(token) in common:
+                counts[token] += 1
+    return counts.most_common(1)[0][0] if counts else ''
 
 
 def is_various_artists(name):
@@ -485,38 +523,76 @@ class Explorer:
             folder_albums.setdefault((dirname(result[8]), result[2]),
                                      []).append(result)
 
-        # Then merge multi-disc albums that share the same album artist and
-        # album title. For a folder with several track artists, the
-        # albumartist tag decides the display artist; without a tag the
-        # folder fallback is "Various Artists".
-        grouped = {}
-        cover_artists = {}
-
+        groups = {}
         for (folder, album), rows in folder_albums.items():
             track_artists = {row[1] for row in rows}
 
             if len(track_artists) > 1:
-                album_artist = read_album_artist(rows)
+                # Only a few folders are mixed. Read a handful of tags, then
+                # fall back to the artist names common to every track.
+                album_artist = read_album_artist(rows[:2])
+                if not album_artist:
+                    common = common_artist_tokens(rows)
+                    album_artist = most_common_artist_token(rows, common)
                 if not album_artist:
                     album_artist = _('Various Artists')
             else:
                 album_artist = next(iter(track_artists))
 
+            groups[(folder, album)] = {
+                'rows': rows,
+                'album_artist': album_artist,
+                'tokens': {artist_key(token)
+                           for row in rows
+                           for token in artist_tokens(row[1])},
+            }
+
+        # Some albums are split over one folder per featured artist (e.g.
+        # Human - Kelt has a folder for each guest). Such folders share a
+        # credited artist; merge them, but do not merge two different
+        # albums that merely share a title and have no common artist.
+        by_title = {}
+        for key in groups:
+            by_title.setdefault(key[1], []).append(key)
+
+        for album, keys in by_title.items():
+            if len(keys) < 2:
+                continue
+
+            token_sets = [groups[key]['tokens'] for key in keys]
+            common = set.intersection(*token_sets) if token_sets else set()
+            common.discard('')
+            if not common:
+                continue
+
+            rows = [row for key in keys for row in groups[key]['rows']]
+            album_artist = most_common_artist_token(rows, common)
+            if album_artist:
+                for key in keys:
+                    groups[key]['album_artist'] = album_artist
+
+        grouped = {}
+        cover_artists = {}
+
+        for key, info in groups.items():
+            album = key[1]
+            album_artist = info['album_artist']
+
             if is_various_artists(album_artist):
                 album_artist = _('Various Artists')
 
-            key = (album_artist, album)
-            grouped.setdefault(key, []).extend(rows)
+            mkey = (album_artist, album)
+            grouped.setdefault(mkey, []).extend(info['rows'])
 
-            counts = Counter(row[1] for row in rows)
             cover_artist = album_artist
             if is_various_artists(album_artist):
                 # Keep an existing cover even though the display artist is
                 # "Various Artists": the usual cover is stored under one of
                 # the track artists.
+                counts = Counter(row[1] for row in info['rows'])
                 cover_artist = counts.most_common(1)[0][0]
 
-            cover_artists.setdefault(key, cover_artist)
+            cover_artists.setdefault(mkey, cover_artist)
 
         songs_tree = {}
         artists = []

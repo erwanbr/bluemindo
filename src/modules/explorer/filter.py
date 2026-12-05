@@ -71,6 +71,11 @@ class Filter:
             button = Gtk.MenuButton(label=labels[filterkind],
                                     always_show_arrow=True)
             button.set_popover(self.create_popover(filterkind))
+            # The filters now sit at the bottom of the window: open their
+            # list upwards and point the arrow in the same direction.
+            # MenuButton.set_popover() resets the popover position, so this
+            # must be done after it.
+            button.set_direction(Gtk.ArrowType.UP)
             self.window.filter_box.append(button)
             self.buttons[filterkind] = button
 

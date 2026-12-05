@@ -23,7 +23,7 @@ from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk, Pango
 from bluemindo.common.activities import ActivityManager
 from bluemindo.common.functions import Functions, default_cover, load_texture
 from bluemindo.common.config import ConfigLoader
-from bluemindo.common.webservices import LastFm
+from bluemindo.common.deezer import Deezer
 
 from bluemindo.models.song import Song
 from bluemindo.models.album import Album
@@ -563,7 +563,7 @@ class Search:
             self.download_stops.append(stop)
             return stop, cancellable
 
-        lastfm = LastFm()
+        deezer = Deezer()
 
         if len(albums_without_cover) > 0:
             albums_stop, albums_cancel = new_download()
@@ -575,7 +575,7 @@ class Search:
             # Bind the activity now: the artist block below rebinds it.
             def download_albums(activity=activity):
                 try:
-                    lastfm.get_albums_pictures(
+                    deezer.get_albums_pictures(
                         albums_without_cover, stop=albums_stop,
                         progress=lambda done, total: self.activities.update(
                             activity, detail='%d / %d' % (done, total),
@@ -595,7 +595,7 @@ class Search:
 
             def download_artists(activity=activity):
                 try:
-                    lastfm.get_artists_pictures(
+                    deezer.get_artists_pictures(
                         artists_without_picture, stop=artists_stop,
                         progress=lambda done, total: self.activities.update(
                             activity, detail='%d / %d' % (done, total),

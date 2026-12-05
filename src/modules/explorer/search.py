@@ -126,7 +126,7 @@ class Search:
         self.completion_view.connect('activate', self.on_completion_activate)
 
         self.completion = Gtk.Popover(
-            autohide=False, has_arrow=False, position=Gtk.PositionType.BOTTOM,
+            autohide=False, has_arrow=False, position=Gtk.PositionType.TOP,
             halign=Gtk.Align.START,
             child=Gtk.ScrolledWindow(child=self.completion_view,
                                      hscrollbar_policy=Gtk.PolicyType.NEVER,
@@ -338,10 +338,20 @@ class Search:
             matches.append((score, entry.kind, entry.key, entry))
 
         matches.sort(key=lambda match: (match[0], match[1], match[2]))
+
+        # The popover opens above the search entry: display the best
+        # matches at the bottom, closest to the entry.
+        matches = matches[:50]
+        matches.reverse()
         items = [self.create_completion_item(match[3])
-                 for match in matches[:50]]
+                 for match in matches]
         self.completion_model.splice(0, self.completion_model.get_n_items(),
                                      items)
+
+        # Highlight the best match, which is now the last row
+        total = self.completion_model.get_n_items()
+        if total > 0:
+            self.selection.set_selected(total - 1)
 
     def create_completion_item(self, entry):
         """Turn one lightweight entry into a list item."""
@@ -382,12 +392,21 @@ class Search:
                 self.completion.set_size_request(
                     max(420, self.searchentry.get_width()), -1)
                 self.completion.popup()
+                GLib.idle_add(self.scroll_completion_to_best)
             else:
                 self.completion.popdown()
         else:
             self.completion_model.splice(
                 0, self.completion_model.get_n_items(), [])
             self.completion.popdown()
+
+    def scroll_completion_to_best(self):
+        """Scroll to the best match, at the bottom of the popover."""
+        total = self.completion_model.get_n_items()
+        if total > 0 and self.completion.get_visible():
+            self.completion_view.scroll_to(
+                total - 1, Gtk.ListScrollFlags.SELECT, None)
+        return False
 
     def hide_completion_if_unfocused(self):
         if (not self.entry_has_focus() and
@@ -398,14 +417,22 @@ class Search:
 
     def on_entry_key_pressed(self, controller, keyval, keycode, state):
         if keyval == Gdk.KEY_Down and self.completion.get_visible():
-            self.completion_view.grab_focus()
+            total = self.completion_model.get_n_items()
+            if total > 0:
+                # Enter the list at the best match, right above the entry
+                self.completion_view.scroll_to(
+                    total - 1,
+                    Gtk.ListScrollFlags.FOCUS | Gtk.ListScrollFlags.SELECT,
+                    None)
             return True
         return False
 
     def on_entry_activate(self, entry):
         if (self.completion.get_visible() and
             self.completion_model.get_n_items() > 0):
-            self.matched(self.completion_model.get_item(0))
+            # The best match is the last row, at the bottom
+            self.matched(self.completion_model.get_item(
+                self.completion_model.get_n_items() - 1))
 
     def on_stop_search(self, entry):
         self.completion.popdown()

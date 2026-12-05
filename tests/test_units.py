@@ -79,6 +79,49 @@ class PlaylistVisibilityConfigTest(unittest.TestCase):
             self.assertEqual(result.stdout.strip(), '0')
 
 
+class CompletionOrderTest(unittest.TestCase):
+    @unittest.skipUnless(GRESOURCE, 'needs the built GResource')
+    def test_best_match_is_last(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            env = base_env(tmp)
+            env['BLUEMINDO_GRESOURCE'] = GRESOURCE
+            code = r'''
+import os
+import gi
+gi.require_version('Gtk', '4.0')
+gi.require_version('Gdk', '4.0')
+gi.require_version('Adw', '1')
+from gi.repository import Gio, Gtk
+
+Gio.Resource.load(os.environ['BLUEMINDO_GRESOURCE'])._register()
+
+from bluemindo.common.functions import Functions
+from bluemindo.modules.explorer.search import (
+    Search, CompletionEntry, CompletionItem)
+
+search = Search.__new__(Search)
+search.functions = Functions()
+search.completion_index = [
+    CompletionEntry(kind=1, name='Alpha', key='alpha', count=1),
+    CompletionEntry(kind=1, name='X alpha', key='x alpha', count=1),
+    CompletionEntry(kind=1, name='Xalpha', key='xalpha', count=1),
+]
+search.completion_model = Gio.ListStore(item_type=CompletionItem)
+search.selection = Gtk.SingleSelection(
+    model=search.completion_model, autoselect=False, can_unselect=True)
+
+search.refresh_completion('a')
+names = [search.completion_model.get_item(i).name
+         for i in range(search.completion_model.get_n_items())]
+assert names == ['Xalpha', 'X alpha', 'Alpha'], names
+assert search.selection.get_selected() == 2
+print('ok')
+'''
+            result = run_python(code, env)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn('ok', result.stdout)
+
+
 class CurrentSongTest(unittest.TestCase):
     def test_json_and_legacy_formats(self):
         with tempfile.TemporaryDirectory() as tmp:

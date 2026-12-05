@@ -190,8 +190,8 @@ class Search:
         self.cleaning_box.append(self.ftr_label)
         self.cleaning_box.append(self.ftr_scroll)
         self.cleaning_box.append(self.ftr_button)
-        self.window.albums_box.append(Gtk.Separator())
-        self.window.albums_box.append(self.cleaning_box)
+        self.window.count_bar.append(Gtk.Separator())
+        self.window.count_bar.append(self.cleaning_box)
         self.basic_alb = False
 
         # Draw widgets

@@ -190,6 +190,9 @@ class Player:
         self.player_pop.connect('show', self.show_player)
         self.player_event.set_popover(self.player_pop)
 
+        # The now-playing bar is only shown when something is playing.
+        bar.set_visible(False)
+
     def item_in_album(self):
         """Return the position of the current song in the current album."""
         a = -1
@@ -230,6 +233,7 @@ class Player:
             os_remove(current_playing)
 
         # Update user interface
+        self.window.bottom_bar.set_visible(False)
         self.btn_playpause.set_icon_name('media-playback-start-symbolic')
         self.btn_playpause.set_tooltip_text(_('Play'))
 
@@ -358,6 +362,7 @@ class Player:
         self.playing_song = song
 
         # Update user interface
+        self.window.bottom_bar.set_visible(True)
         self.btn_playpause.set_icon_name('media-playback-pause-symbolic')
         self.btn_playpause.set_tooltip_text(_('Pause'))
 

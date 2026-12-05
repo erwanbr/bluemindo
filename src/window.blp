@@ -98,29 +98,13 @@ template $BluemindoWindow: Adw.ApplicationWindow {
         }
 
         [top]
-        Box search_bar {
+        Box bottom_bar {
+          visible: false;
           spacing: 6;
           margin-start: 6;
           margin-end: 6;
           margin-top: 6;
           margin-bottom: 6;
-
-          SearchEntry search_entry {
-            hexpand: true;
-            placeholder-text: _("Search artists, albums and songs");
-          }
-
-          // Filters and sorting stay on one line when the search bar is
-          // stacked
-          Box filters_row {
-            spacing: 6;
-
-            Box filter_box {
-              styles [
-                "linked",
-              ]
-            }
-          }
         }
 
         content: Stack main_stack {
@@ -190,12 +174,35 @@ template $BluemindoWindow: Adw.ApplicationWindow {
         };
 
         [bottom]
-        Box bottom_bar {
-          spacing: 6;
-          margin-start: 6;
-          margin-end: 6;
-          margin-top: 6;
-          margin-bottom: 6;
+        Box bottom_panel {
+          orientation: vertical;
+
+          Box search_bar {
+            spacing: 6;
+            margin-start: 6;
+            margin-end: 6;
+            margin-top: 6;
+            margin-bottom: 6;
+
+            SearchEntry search_entry {
+              hexpand: true;
+              placeholder-text: _("Search artists, albums and songs");
+            }
+
+            // Filters and sorting stay on one line when the search bar is
+            // stacked
+            Box filters_row {
+              spacing: 6;
+
+              Box filter_box {
+                styles [
+                  "linked",
+                ]
+              }
+            }
+          }
+
+          Box count_bar {}
         }
       };
     };

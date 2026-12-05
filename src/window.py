@@ -50,6 +50,7 @@ class BluemindoWindow(Adw.ApplicationWindow):
     choose_folder_button = Gtk.Template.Child()
     albums_box = Gtk.Template.Child()
     bottom_bar = Gtk.Template.Child()
+    count_bar = Gtk.Template.Child()
 
     def __init__(self, extensions, **kwargs):
         super().__init__(**kwargs)

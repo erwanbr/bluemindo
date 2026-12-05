@@ -33,6 +33,7 @@ from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 from bluemindo.common.config import ConfigLoader
+from bluemindo.common.coverart import CoverArtArchive
 from bluemindo.common.functions import Functions
 
 log = logging.getLogger(__name__)
@@ -111,6 +112,7 @@ class Deezer:
     def __init__(self):
         self.lock = Lock()
         self.last_request = 0.0
+        self.cover_archive = CoverArtArchive()
         self.artists = {}
         self.albums = {}
         self.related = {}
@@ -421,14 +423,18 @@ class Deezer:
 
         album = self.find_album(artist_name, album_name)
         if not album:
-            return None
+            return self.cover_archive.get_album_picture(artist_name,
+                                                        album_name)
 
         for key in ('cover_xl', 'cover_big', 'cover_medium'):
             if album.get(key):
                 result = self.download_image(album[key], destination)
                 if result:
                     return result
-        return None
+
+        # Deezer knows the album but has no usable cover: try the free
+        # MusicBrainz + Cover Art Archive fallback.
+        return self.cover_archive.get_album_picture(artist_name, album_name)
 
     def get_albums_pictures(self, albums, stop=None, progress=None):
         """Download covers for a list of (artist, album) pairs."""

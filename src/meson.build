@@ -49,6 +49,7 @@ install_data(
   'common/__init__.py',
   'common/activities.py',
   'common/config.py',
+  'common/coverart.py',
   'common/deezer.py',
   'common/functions.py',
   'common/sqlite.py',

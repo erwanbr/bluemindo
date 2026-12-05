@@ -118,6 +118,20 @@ print('ok')
             self.assertIn('ok', result.stdout)
 
 
+class CoverArtTest(unittest.TestCase):
+    def test_normalization(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            code = (
+                'from bluemindo.common.coverart import cover_key\n'
+                'print(cover_key("AC/DC"))\n'
+                'print(cover_key("Jane Birkin et Serge Gainsbourg"))\n'
+                'print(cover_key("Зара"))\n')
+            result = run_python(code, base_env(tmp))
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(result.stdout.splitlines(),
+                             ['ac dc', 'jane birkin serge gainsbourg', 'зара'])
+
+
 class DeezerTest(unittest.TestCase):
     def test_artist_aliases(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -526,11 +526,11 @@ class Search:
                 kind=1, name=artist, key=search_key(artist), picture=pic,
                 add=ARTIST, count=len(self.songs_tree[artist])))
 
-        for artist, album in albums:
+        for artist, album, cover_artist in albums:
             cover = join(self.userconf.datadir, 'modules', 'player', 'covers',
-                         self.functions.get_hash(album, artist))
+                         self.functions.get_hash(album, cover_artist))
             if not isfile(cover):
-                albums_without_cover.append([artist, album])
+                albums_without_cover.append([cover_artist, album])
 
             songs = self.songs_tree[artist][album]
             length = 0

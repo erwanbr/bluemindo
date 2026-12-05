@@ -151,7 +151,7 @@ class AlbumPopover(Gtk.Popover):
     def cover_file(self):
         bdir = join(self.userconf.datadir, 'modules', 'player', 'covers')
         return join(bdir, self.functions.get_hash(self.album.name,
-                                                  self.album.artist))
+                                                  self.album.cover_artist))
 
     def update_cover(self):
         cover = self.cover_file()

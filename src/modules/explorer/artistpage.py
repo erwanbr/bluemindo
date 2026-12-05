@@ -186,7 +186,7 @@ class ArtistPage(Adw.NavigationPage):
                 issues_nb += 1
                 pic = join(self.userconf.datadir, 'modules', 'player',
                            'covers', self.functions.get_hash(
-                               album.name, self.artist_name))
+                               album.name, album.cover_artist))
 
                 button = self.create_tile(self.search.get_picture(pic, 150),
                                           150, album.name, album.year)

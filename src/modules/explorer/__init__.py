@@ -14,9 +14,13 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 import logging
+from collections import Counter
 from gettext import gettext as _
+from os.path import dirname
 from threading import Thread
 from random import randrange
+
+from mutagen import File as mutagen_file
 
 from gi.repository import Adw, GLib, Gtk, Pango
 
@@ -35,6 +39,47 @@ from bluemindo.media.replaygain import ReplayGainAnalysis
 
 
 log = logging.getLogger(__name__)
+
+
+def is_various_artists(name):
+    """Return True for the album artist used by compilations."""
+    if not name:
+        return False
+    translated = _('Various Artists')
+    return (name.casefold() == translated.casefold() or
+            name.casefold() == 'various artists')
+
+
+def read_album_artist(rows):
+    """Return the most common albumartist tag of these tracks.
+
+    Only called for folders containing several track artists: for the
+    others the track artist is a perfectly good album artist.
+    """
+    values = Counter()
+
+    for row in rows:
+        try:
+            tags = mutagen_file(row[8], None, True)
+            value = tags.get('albumartist') if tags is not None else None
+        except Exception:
+            continue
+
+        if not value:
+            continue
+
+        if isinstance(value, (list, tuple)):
+            value = value[0]
+
+        value = str(value).strip()
+        if value:
+            values[value] += 1
+
+    if not values:
+        return ''
+
+    return values.most_common(1)[0][0]
+
 
 class LoadingPageProgress(ScanProgress):
     """Show the progress of a scan in the loading page of the window."""
@@ -431,34 +476,65 @@ class Explorer:
         self.albums_tree = []
         self.albums = {}
 
-        # Create the songs tree artists→albums→songs
+        # A folder is normally one album: group its tracks together even
+        # when their artist tags differ (compilations, featurings). Two
+        # different albums with the same title are kept apart because the
+        # folder is part of this first grouping.
+        folder_albums = {}
+        for result in self.database:
+            folder_albums.setdefault((dirname(result[8]), result[2]),
+                                     []).append(result)
+
+        # Then merge multi-disc albums that share the same album artist and
+        # album title. For a folder with several track artists, the
+        # albumartist tag decides the display artist; without a tag the
+        # folder fallback is "Various Artists".
+        grouped = {}
+        cover_artists = {}
+
+        for (folder, album), rows in folder_albums.items():
+            track_artists = {row[1] for row in rows}
+
+            if len(track_artists) > 1:
+                album_artist = read_album_artist(rows)
+                if not album_artist:
+                    album_artist = _('Various Artists')
+            else:
+                album_artist = next(iter(track_artists))
+
+            if is_various_artists(album_artist):
+                album_artist = _('Various Artists')
+
+            key = (album_artist, album)
+            grouped.setdefault(key, []).extend(rows)
+
+            counts = Counter(row[1] for row in rows)
+            cover_artist = album_artist
+            if is_various_artists(album_artist):
+                # Keep an existing cover even though the display artist is
+                # "Various Artists": the usual cover is stored under one of
+                # the track artists.
+                cover_artist = counts.most_common(1)[0][0]
+
+            cover_artists.setdefault(key, cover_artist)
+
         songs_tree = {}
         artists = []
         albums = []
 
-        for result in self.database:
-            artists.append(result[1])
-            albums.append((result[1], result[2]))
-
-        # Keep only unique values, in order
-        artists = list(dict.fromkeys(artists))
-        albums = list(dict.fromkeys(albums))
-
-        for a in artists:
-            songs_tree[a] = {}
-
-        for a in albums:
-            songs_tree[a[0]][a[1]] = []
-
-        # Add songs
-        for result in self.database:
-            songs_tree[result[1]][result[2]].append(result)
+        for (album_artist, album), rows in grouped.items():
+            songs_tree.setdefault(album_artist, {})[album] = rows
+            if album_artist not in artists:
+                artists.append(album_artist)
+            albums.append((album_artist, album,
+                           cover_artists[(album_artist, album)]))
 
         self.songs_tree = songs_tree
 
-        for art in self.songs_tree:
-            for alb in self.songs_tree[art]:
-                self.albums_tree.append({'album': alb, 'artist': art})
+        for album_artist, album, cover_artist in albums:
+            self.albums_tree.append({'album': album,
+                                     'artist': album_artist,
+                                     'cover_artist': cover_artist})
 
         # Sort everything
         self.albums_tree.sort(key=lambda item: item['album'].lower())

@@ -277,14 +277,17 @@ class AlbumsView:
             album = alb['album']
             artist = alb['artist']
 
-            self.albums[album_id] = Album(artist, album, self.songs_tree)
+            self.albums[album_id] = Album(
+                artist, album, self.songs_tree,
+                cover_artist=alb.get('cover_artist', artist))
 
             item = AlbumItem(name=album, artist=artist, album_id=album_id,
                              year=self.albums[album_id].year,
                              genre=self.albums[album_id].genre)
             items.append(item)
 
-            cover = join(bdir, self.functions.get_hash(album, artist))
+            cover = join(bdir, self.functions.get_hash(
+                album, self.albums[album_id].cover_artist))
             if isfile(cover):
                 # Decoded when the cell is bound, so that a large library
                 # does not load every cover at startup.
@@ -352,7 +355,8 @@ class AlbumsView:
     def set_album_cover(self, album_obj, filename):
         """Use a picture file as the cover of an album."""
         datadir = self.userconf.datadir
-        hash_a = self.functions.get_hash(album_obj.name, album_obj.artist)
+        hash_a = self.functions.get_hash(album_obj.name,
+                                          album_obj.cover_artist)
         album_file = join(datadir, 'modules', 'player', 'covers', hash_a)
 
         copyfile(filename, album_file)

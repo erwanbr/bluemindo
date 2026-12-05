@@ -13,6 +13,9 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
+from collections import Counter
+from gettext import gettext as _
+
 from bluemindo.common.sqlite import SQLite
 from bluemindo.models.song import Song
 
@@ -29,7 +32,8 @@ class Album:
 
     kind = 'album'
 
-    def __init__(self, artist_name, album_name, songs_tree):
+    def __init__(self, artist_name, album_name, songs_tree,
+                 cover_artist=None):
         """Initialization of the Album() model class.
 
         Usage:
@@ -41,10 +45,22 @@ class Album:
         self.__artists_statistics = None
 
         # Try to load an Album() object with the artist, name and the tree.
+        # A song's artist may differ from the album artist on compilations:
+        # fall back to any album of that title containing this track artist.
         try:
             alb = songs_tree[artist_name][album_name]
         except KeyError:
-            return
+            alb = None
+            for tree_artist, tree_albums in songs_tree.items():
+                if album_name not in tree_albums:
+                    continue
+                rows = tree_albums[album_name]
+                if any(row[1] == artist_name for row in rows):
+                    alb = rows
+                    artist_name = tree_artist
+                    break
+            if alb is None:
+                return
 
         self.__is_loaded = True
 
@@ -52,6 +68,14 @@ class Album:
 
         self.name = album_name
         self.artist = artist_name
+        self.cover_artist = cover_artist
+        if self.cover_artist is None:
+            self.cover_artist = artist_name
+            if artist_name == _('Various Artists') and alb:
+                # The cover of a compilation is normally stored under one
+                # of its track artists, not under "Various Artists".
+                counts = Counter(row[1] for row in alb)
+                self.cover_artist = counts.most_common(1)[0][0]
         self.tracks = []
 
         trcks = {}

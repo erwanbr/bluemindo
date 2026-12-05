@@ -31,22 +31,9 @@ template $BluemindoArtistPage: Adw.NavigationPage {
           margin-end: 24;
           margin-top: 18;
           margin-bottom: 24;
-          // Header: back button, picture, name, genres and decades
+          // Header: picture, name, genres and decades
           Box header_box {
             spacing: 18;
-
-            Button {
-              icon-name: "go-previous-symbolic";
-              tooltip-text: _("Back");
-              action-name: "navigation.pop";
-              valign: start;
-              halign: start;
-
-              styles [
-                "circular",
-                "flat",
-              ]
-            }
 
             Picture picture {
               width-request: 140;

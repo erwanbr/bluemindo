@@ -34,6 +34,8 @@ class BluemindoWindow(Adw.ApplicationWindow):
     playlist_view = Gtk.Template.Child()
     playlist_header = Gtk.Template.Child()
     header_bar = Gtk.Template.Child()
+    back_revealer = Gtk.Template.Child()
+    back_button = Gtk.Template.Child()
     show_playlist_button = Gtk.Template.Child()
     player_controls = Gtk.Template.Child()
     play_button = Gtk.Template.Child()
@@ -87,6 +89,12 @@ class BluemindoWindow(Adw.ApplicationWindow):
         self.activities_button = ActivitiesButton()
         self.header_bar.pack_end(self.activities_button)
 
+        # A page pushed over the albums (an artist page) can be closed
+        # with the back button of the header bar.
+        self.back_button.connect('clicked', self.on_back_clicked)
+        self.navigation_view.connect('pushed', self.on_navigation_changed)
+        self.navigation_view.connect('popped', self.on_navigation_changed)
+
         self.connect('close-request', self.on_close_request)
 
     def add_window_action(self, name, callback, shortcuts=None):
@@ -111,6 +119,15 @@ class BluemindoWindow(Adw.ApplicationWindow):
         # Remember the sidebar state for the next launch
         config.update_key('Window', 'playlist_visible',
                           str(int(button.get_active())))
+
+    def on_back_clicked(self, button):
+        self.navigation_view.pop()
+
+    def on_navigation_changed(self, navigation, *args):
+        # The albums are the root page: only an artist page can be closed
+        page = navigation.get_visible_page()
+        on_albums = page is None or page.get_tag() == 'albums'
+        self.back_revealer.set_reveal_child(not on_albums)
 
     def on_close_request(self, window):
         # Backup window width and height. get_default_size() only returns

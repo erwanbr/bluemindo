@@ -183,7 +183,10 @@ class ActivitiesButton(Gtk.MenuButton):
                                     min_content_width=360,
                                     max_content_height=420,
                                     hscrollbar_policy=Gtk.PolicyType.NEVER)
-        self.set_popover(Gtk.Popover(child=scroll))
+        scroll.set_size_request(360, -1)
+        popover = Gtk.Popover(child=scroll)
+        popover.set_size_request(360, -1)
+        self.set_popover(popover)
 
         self.add_css_class('flat')
         self.set_tooltip_text(_('Background tasks'))

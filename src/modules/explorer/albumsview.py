@@ -372,15 +372,20 @@ class AlbumsView:
     def on_album_matched(self, album):
         for item in self.albummodel:
             if item.artist == album.artist and item.name == album.name:
-                self.show_album(album, self.window.search_entry)
+                # The search entry is at the bottom of the window: open the
+                # album above it, where the completion popover was.
+                self.show_album(album, self.window.search_entry,
+                                Gtk.PositionType.TOP)
 
-    def show_album(self, album_obj, widget):
+    def show_album(self, album_obj, widget, position=None):
         """Show the album in a popover, pointing to the given widget."""
         if widget is None or widget.get_root() is None:
             # The widget left the window (e.g. the view was rebuilt)
             return
 
         popup = AlbumPopover(self, album_obj)
+        if position is not None:
+            popup.set_position(position)
         popup.set_parent(widget)
 
         def on_closed(popover):

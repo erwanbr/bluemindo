@@ -513,9 +513,9 @@ class Search:
             # Matched an artist: show albums
             self.show_artist_page(data_a)
         elif exists(data_b):
-            # Matched a song: queue to playlist
+            # Matched a song: play it right away
             sng = Song(filename=data_b)
-            self.aview.queue(sng)
+            self.aview.play(sng)
 
             # Go back to empty search
             self.aview.matched = False

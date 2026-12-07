@@ -122,6 +122,109 @@ print('ok')
             self.assertIn('ok', result.stdout)
 
 
+class CompletionMatchedTest(unittest.TestCase):
+    @unittest.skipUnless(GRESOURCE, 'needs the built GResource')
+    def test_artist_album_and_song_targets(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            env = base_env(tmp)
+            env['BLUEMINDO_GRESOURCE'] = GRESOURCE
+            code = r'''
+import os
+import gi
+gi.require_version('Gtk', '4.0')
+gi.require_version('Gdk', '4.0')
+gi.require_version('Adw', '1')
+from gi.repository import Gio, Gtk
+
+Gio.Resource.load(os.environ['BLUEMINDO_GRESOURCE'])._register()
+
+from types import SimpleNamespace
+import bluemindo.modules.explorer.search as search_module
+import bluemindo.modules.explorer.albumsview as albums_module
+from bluemindo.modules.explorer.search import Search, CompletionItem
+from bluemindo.modules.explorer.albumsview import AlbumsView
+
+events = []
+
+class FakeSong:
+    kind = 'song'
+    def __init__(self, filename):
+        self.filename = filename
+
+class FakeAlbum:
+    kind = 'album'
+    def __init__(self, artist, name, tree):
+        self.artist = artist
+        self.name = name
+
+search_module.Song = FakeSong
+search_module.Album = FakeAlbum
+search_module.exists = lambda path: path.startswith('/music/')
+
+class View:
+    matched = False
+    def refilter(self):
+        pass
+    def play(self, item):
+        events.append(('play', item.filename))
+    def queue(self, item):
+        events.append(('queue', item.filename))
+    def on_album_matched(self, album):
+        events.append(('album', album.name, album.artist))
+
+search = Search.__new__(Search)
+search.completion = SimpleNamespace(popdown=lambda: None)
+search.aview = View()
+search.extensions = SimpleNamespace(load_event=lambda name: None)
+search.searchentry = SimpleNamespace(set_text=lambda text: None)
+search.songs_tree = {}
+search.show_artist_page = lambda name: events.append(('artist', name))
+
+search.matched(CompletionItem('Artist A', '', '', '', None,
+                              'blm.!ARTIST!'))
+search.matched(CompletionItem('Album A', '', '', '', None,
+                              'Album Artist', 'Album Artist'))
+search.matched(CompletionItem('Song A', '', '', '', None,
+                              '/music/song.flac'))
+
+assert events == [('artist', 'Artist A'),
+                  ('album', 'Album A', 'Album Artist'),
+                  ('play', '/music/song.flac')], events
+
+# An album matched from the search opens above the search entry.
+opened = []
+
+class FakePopover:
+    def __init__(self, view, album):
+        self.album = album
+        self.position = None
+        opened.append(self)
+    def set_position(self, position):
+        self.position = position
+    def set_parent(self, widget):
+        self.widget = widget
+    def connect(self, signal, callback):
+        pass
+    def popup(self):
+        pass
+
+albums_module.AlbumPopover = FakePopover
+view = AlbumsView.__new__(AlbumsView)
+view.window = SimpleNamespace(
+    search_entry=SimpleNamespace(get_root=lambda: object()))
+view.albummodel = [SimpleNamespace(artist='Album Artist', name='Album A')]
+view.on_album_matched(SimpleNamespace(artist='Album Artist', name='Album A'))
+
+assert len(opened) == 1
+assert opened[0].position == Gtk.PositionType.TOP
+assert opened[0].widget is view.window.search_entry
+print('ok')
+'''
+            result = run_python(code, env)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn('ok', result.stdout)
+
+
 class CurrentSongTest(unittest.TestCase):
     def test_json_and_legacy_formats(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -37,18 +37,25 @@ from random import randrange
 
 PLAYING_MARKER = '◎ '
 
+# Empty entry used to draw a separator between the automatic and the
+# user playlists in the chooser. Playlist names can never be empty.
+PLAYLIST_SEPARATOR = ''
+
 
 class PlaylistItem(GObject.Object):
     """A song or an album in the playlist."""
 
     __gtype_name__ = 'BluemindoPlaylistItem'
 
-    markup = GObject.Property(type=str, default='')
+    title_markup = GObject.Property(type=str, default='')
+    artist_markup = GObject.Property(type=str, default='')
 
-    def __init__(self, icon, markup, info, filename, identifier):
+    def __init__(self, icon, title_markup, artist_markup, info, filename,
+                 identifier):
         super().__init__()
         self.icon = icon
-        self.markup = markup
+        self.title_markup = title_markup
+        self.artist_markup = artist_markup
         self.info = info
         self.filename = filename
         self.identifier = identifier
@@ -142,7 +149,12 @@ class Playlist:
         # Choose the playlist to show
         self.combolist = []
         self.combo_names = Gtk.StringList()
+        self.combo_factory = Gtk.SignalListItemFactory()
+        self.combo_factory.connect('setup', self.on_combo_item_setup)
+        self.combo_factory.connect('bind', self.on_combo_item_bind)
+        self.combo_factory.connect('unbind', self.on_combo_item_unbind)
         self.combobox = Gtk.DropDown(model=self.combo_names,
+                                     list_factory=self.combo_factory,
                                      tooltip_text=_('Playlists'))
         self.combobox.add_css_class('flat')
         window.playlist_header.set_title_widget(self.combobox)
@@ -155,6 +167,7 @@ class Playlist:
         playlists = self.playlists_mgmnt.get_playlists()
 
         if len(playlists) > 0:
+            self.add_playlist_separator()
             item_id = 3
 
             playlists.sort(key=str.lower)
@@ -225,6 +238,13 @@ class Playlist:
         self.clean_pop.set_parent(self.clean_btn)
         bottom.append(self.clean_btn)
 
+        # Import a m3u/m3u8 playlist
+        self.import_btn = Gtk.Button(icon_name='document-open-symbolic',
+                                     tooltip_text=_('Import a playlist'))
+        self.import_btn.add_css_class('flat')
+        self.import_btn.connect('clicked', self.choose_playlist_to_import)
+        bottom.append(self.import_btn)
+
         view.add_bottom_bar(bottom)
 
         self.clean_btn.set_sensitive(False)
@@ -235,16 +255,138 @@ class Playlist:
         self.combolist.append(item_id)
         self.combo_names.append(name)
 
+    def add_playlist_separator(self):
+        """Insert the separator between automatic and user playlists."""
+        self.combolist.insert(3, None)
+        self.combo_names.splice(3, 0, [PLAYLIST_SEPARATOR])
+
+    def remove_playlist_separator(self):
+        if None not in self.combolist:
+            return
+
+        position = self.combolist.index(None)
+        del self.combolist[position]
+        self.combo_names.remove(position)
+
+    def add_user_playlist(self, name):
+        """Add a playlist to the chooser, in alphabetical order."""
+        if self.last_user_playlist is None:
+            self.last_user_playlist = 3
+
+        self.last_user_playlist += 1
+        item_id = self.last_user_playlist
+
+        # The three generated playlists stay on top, then the separator.
+        # User playlists are inserted at their place so the chooser
+        # stays sorted when one is saved or imported while Bluemindo is
+        # running.
+        # Inserting an item before the selected one changes the selected
+        # index: keep the current playlist selected and do not reload it.
+        self.combobox.handler_block_by_func(self.on_combo_changed)
+        try:
+            if None not in self.combolist:
+                self.add_playlist_separator()
+
+            position = self.combolist.index(None) + 1
+            while (position < len(self.combolist) and
+                   self.combo_names.get_string(position).lower() <
+                   name.lower()):
+                position += 1
+
+            self.combolist.insert(position, item_id)
+            self.combo_names.splice(position, 0, [name])
+            if self.current_playlist_id in self.combolist:
+                self.combobox.set_selected(
+                    self.combolist.index(self.current_playlist_id))
+        finally:
+            self.combobox.handler_unblock_by_func(self.on_combo_changed)
+
+        self.user_playlists[item_id] = name
+        return item_id
+
+    def on_combo_item_setup(self, factory, list_item):
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+
+        content = Gtk.Box(spacing=6)
+        label = Gtk.Label(xalign=0, hexpand=True)
+        label.set_margin_start(12)
+        label.set_margin_top(6)
+        label.set_margin_bottom(6)
+        content.append(label)
+
+        # Keep the space for the check mark even when it is hidden, so
+        # the playlist names stay aligned.
+        check = Gtk.Image(icon_name='object-select-symbolic')
+        check.set_margin_end(12)
+        check.set_opacity(0)
+        content.append(check)
+
+        box.append(content)
+
+        separator = Gtk.Separator()
+        separator.add_css_class('playlist-separator')
+        box.append(separator)
+
+        list_item.set_child(box)
+
+    def on_combo_item_bind(self, factory, list_item):
+        content, separator = list(list_item.get_child())
+        label, check = list(content)
+        text = list_item.get_item().get_string()
+
+        if hasattr(list_item, 'combo_selected_handler'):
+            list_item.disconnect(list_item.combo_selected_handler)
+            del list_item.combo_selected_handler
+
+        if text == PLAYLIST_SEPARATOR:
+            content.set_visible(False)
+            separator.set_visible(True)
+            list_item.set_selectable(False)
+            list_item.set_focusable(False)
+            list_item.set_activatable(False)
+        else:
+            content.set_visible(True)
+            separator.set_visible(False)
+            label.set_text(text)
+            check.set_opacity(1 if list_item.get_selected() else 0)
+            list_item.set_selectable(True)
+            list_item.set_focusable(True)
+            list_item.set_activatable(True)
+            list_item.combo_selected_handler = list_item.connect(
+                'notify::selected', self.on_combo_item_selected, check)
+
+    def on_combo_item_unbind(self, factory, list_item):
+        if hasattr(list_item, 'combo_selected_handler'):
+            list_item.disconnect(list_item.combo_selected_handler)
+            del list_item.combo_selected_handler
+
+    @staticmethod
+    def on_combo_item_selected(list_item, param, check):
+        check.set_opacity(1 if list_item.get_selected() else 0)
+
     def on_setup_row(self, factory, list_item):
         box = Gtk.Box(spacing=8)
-        icon = Gtk.Image()
+        box.add_css_class('playlist-row')
+        icon = Gtk.Image(valign=Gtk.Align.CENTER)
         box.append(icon)
 
-        label = Gtk.Label(xalign=0, hexpand=True, use_markup=True,
-                          ellipsize=Pango.EllipsizeMode.END, lines=2)
-        box.append(label)
+        # Two single-line labels: a long title or artist is ellipsized
+        # according to the width of the sidebar instead of wrapping and
+        # changing the height of the row.
+        text_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2,
+                           hexpand=True)
+        title = Gtk.Label(xalign=0, hexpand=True, use_markup=True,
+                          ellipsize=Pango.EllipsizeMode.END,
+                          single_line_mode=True)
+        text_box.append(title)
 
-        info = Gtk.Label(use_markup=True)
+        artist = Gtk.Label(xalign=0, hexpand=True, use_markup=True,
+                           ellipsize=Pango.EllipsizeMode.END,
+                           single_line_mode=True)
+        text_box.append(artist)
+        box.append(text_box)
+
+        info = Gtk.Label(use_markup=True, valign=Gtk.Align.CENTER)
         info.add_css_class('dim-label')
         info.add_css_class('caption')
         box.append(info)
@@ -262,14 +404,19 @@ class Playlist:
 
     def on_bind_row(self, factory, list_item):
         item = list_item.get_item()
-        icon, label, info = list(list_item.get_child())
+        icon, text_box, info = list(list_item.get_child())
+        title, artist = list(text_box)
+
         icon.set_from_icon_name(item.icon)
         info.set_markup(item.info)
-        list_item.binding = item.bind_property(
-            'markup', label, 'label', GObject.BindingFlags.SYNC_CREATE)
+        list_item.title_binding = item.bind_property(
+            'title_markup', title, 'label', GObject.BindingFlags.SYNC_CREATE)
+        list_item.artist_binding = item.bind_property(
+            'artist_markup', artist, 'label', GObject.BindingFlags.SYNC_CREATE)
 
     def on_unbind_row(self, factory, list_item):
-        list_item.binding.unbind()
+        list_item.title_binding.unbind()
+        list_item.artist_binding.unbind()
 
     def on_drag_prepare(self, source, x, y, list_item):
         return Gdk.ContentProvider.new_for_value(list_item.get_position())
@@ -335,7 +482,26 @@ class Playlist:
             self.clean_pop.popup()
 
     def on_combo_changed(self, widget, param):
-        item_id = self.combolist[widget.get_selected()]
+        position = widget.get_selected()
+
+        if position == Gtk.INVALID_LIST_POSITION or position < 0:
+            return
+
+        item_id = self.combolist[position]
+
+        # The separator is not a playlist: it must never replace the
+        # current queue, even if it is reached with the keyboard.
+        if item_id is None:
+            target = self.current_playlist_id
+            if target not in self.combolist:
+                target = 0
+
+            self.combobox.handler_block_by_func(self.on_combo_changed)
+            try:
+                self.combobox.set_selected(self.combolist.index(target))
+            finally:
+                self.combobox.handler_unblock_by_func(self.on_combo_changed)
+            return
 
         # First, clean the playlist
         self.clean(None)
@@ -482,12 +648,24 @@ class Playlist:
             # Delete the playlist from the list
             del self.user_playlists[self.current_playlist_id]
 
-            cblid = self.combolist.index(self.current_playlist_id)
-            del self.combolist[cblid]
-            self.combo_names.remove(cblid)
+            # Do not reload another playlist while the chooser changes
+            self.combobox.handler_block_by_func(self.on_combo_changed)
+            try:
+                cblid = self.combolist.index(self.current_playlist_id)
+                del self.combolist[cblid]
+                self.combo_names.remove(cblid)
+
+                if not self.user_playlists:
+                    self.remove_playlist_separator()
+            finally:
+                self.combobox.handler_unblock_by_func(self.on_combo_changed)
 
             # Move back to "Current" playlist
             self.combobox.set_selected(0)
+            if self.current_playlist_id != 0:
+                # The chooser may already show Current without emitting
+                # a change: reload it explicitly.
+                self.on_combo_changed(self.combobox, None)
 
     def save_playlist_button(self, widget):
         user_entry = self.save_entry.get_text().strip()
@@ -503,21 +681,15 @@ class Playlist:
                 self.save_pop.popdown()
 
                 # Add playlist to GUI
-                if self.last_user_playlist is None:
-                    self.last_user_playlist = 3
-
-                self.last_user_playlist += 1
-                self.combolist_append(self.last_user_playlist, user_entry)
-                self.user_playlists[self.last_user_playlist] = user_entry
+                item_id = self.add_user_playlist(user_entry)
 
                 # Write the playlist
                 self.write_playlist(user_entry)
 
                 # Select the new playlist, without reloading it
-                self.current_playlist_id = self.last_user_playlist
+                self.current_playlist_id = item_id
                 self.combobox.handler_block_by_func(self.on_combo_changed)
-                self.combobox.set_selected(
-                    self.combolist.index(self.last_user_playlist))
+                self.combobox.set_selected(self.combolist.index(item_id))
                 self.combobox.handler_unblock_by_func(self.on_combo_changed)
                 self.clean_btn.set_sensitive(True)
 
@@ -540,6 +712,140 @@ class Playlist:
 
         self.playlists_mgmnt.write_playlist(user_plist, plist_content)
 
+    def choose_playlist_to_import(self, widget):
+        """Ask the user for m3u/m3u8 files to import."""
+        playlist_filter = Gtk.FileFilter(name=_('M3U playlists'))
+        playlist_filter.add_suffix('m3u')
+        playlist_filter.add_suffix('m3u8')
+
+        dialog = Gtk.FileDialog(title=_('Import a playlist'),
+                                accept_label=_('Import'),
+                                default_filter=playlist_filter)
+        dialog.open_multiple(self.window, None, self.on_playlist_import)
+
+    def can_open_imported_playlist(self):
+        """Whether the current queue can be replaced by an import.
+
+        The "Current" queue is the only one that is not stored: keep it
+        when it has items. The other playlists can be loaded again."""
+        return (len(self.liststore) == 0 or
+                self.current_playlist_id != 0)
+
+    def on_playlist_import(self, dialog, result):
+        try:
+            files = dialog.open_multiple_finish(result)
+        except GLib.Error:
+            # Dialog cancelled
+            return
+
+        if files.get_n_items() == 0:
+            return
+
+        imported = []
+        duplicates = []
+        failed = 0
+        missing = 0
+        empty = 0
+        errors = 0
+
+        for index in range(files.get_n_items()):
+            path = files.get_item(index).get_path()
+
+            if path is None:
+                failed += 1
+                errors += 1
+                continue
+
+            try:
+                name, _songs, absent, already = (
+                    self.playlists_mgmnt.import_playlist(path))
+            except OSError as exc:
+                log.warning('Could not import the playlist %s: %s', path, exc)
+                failed += 1
+                errors += 1
+                continue
+
+            if name is not None:
+                if already:
+                    duplicates.append(name)
+                else:
+                    imported.append(name)
+            else:
+                failed += 1
+                if absent:
+                    missing += len(absent)
+                else:
+                    empty += 1
+
+        # Add the imported playlists to the chooser. Opening one replaces
+        # the current queue, so only do it when that queue can be
+        # recovered: it is empty, or it is not the unsaved "Current" one.
+        imported_ids = [self.add_user_playlist(name) for name in imported]
+        if imported_ids and self.can_open_imported_playlist():
+            self.combobox.set_selected(
+                self.combolist.index(imported_ids[0]))
+        elif (duplicates and not failed and
+              self.can_open_imported_playlist()):
+            # Already imported: show it rather than leaving the user
+            # without any feedback.
+            for item_id, name in self.user_playlists.items():
+                if name == duplicates[0] and item_id in self.combolist:
+                    self.combobox.set_selected(
+                        self.combolist.index(item_id))
+                    break
+
+        self.show_import_result(imported, duplicates, failed, missing, empty,
+                                errors)
+
+    def show_import_result(self, imported, duplicates, failed, missing, empty,
+                           errors):
+        """Report the result of the import in a toast at the bottom."""
+        if imported and not failed:
+            self.window.show_toast(
+                ngettext('%d playlist imported.',
+                         '%d playlists imported.',
+                         len(imported)) % len(imported))
+            return
+
+        if imported:
+            message = ngettext('{0} playlist imported, {1} failed.',
+                               '{0} playlists imported, {1} failed.',
+                               len(imported)).format(len(imported), failed)
+            if missing:
+                message += ' ' + ngettext(
+                    '%d file is missing.', '%d files are missing.',
+                    missing) % missing
+            self.window.show_toast(message, timeout=8)
+            return
+
+        if duplicates and not failed:
+            self.window.show_toast(
+                ngettext('%d playlist already imported.',
+                         '%d playlists already imported.',
+                         len(duplicates)) % len(duplicates))
+            return
+
+        reasons = []
+        if missing:
+            reasons.append(ngettext('%d file is missing',
+                                    '%d files are missing',
+                                    missing) % missing)
+        if empty:
+            reasons.append(ngettext('%d playlist is empty',
+                                    '%d playlists are empty',
+                                    empty) % empty)
+        if errors:
+            reasons.append(ngettext('%d playlist could not be imported',
+                                    '%d playlists could not be imported',
+                                    errors) % errors)
+
+        if reasons:
+            message = _('Import failed: {0}.').format(', '.join(reasons))
+        else:
+            message = _('Import failed.')
+
+        self.window.show_toast(message, timeout=8)
+
     def on_new_item_in_playlist(self):
         # Update GUI
         self.clean_btn.set_sensitive(True)
@@ -557,8 +863,8 @@ class Playlist:
         self.playlist_content[self.playlist_identifier] = song_info
         self.liststore.append(PlaylistItem(
             'audio-x-generic-symbolic',
-            '<b>' + self.functions.view_encode(title, 99) + '</b>\n' +
-            self.functions.view_encode(artist),
+            '<b>' + GLib.markup_escape_text(title) + '</b>',
+            GLib.markup_escape_text(artist),
             length, filename, self.playlist_identifier))
         self.playlist_identifier += 1
 
@@ -572,8 +878,8 @@ class Playlist:
         self.playlist_content[self.playlist_identifier] = album_info
         self.liststore.append(PlaylistItem(
             'media-optical-symbolic',
-            '<b>' + self.functions.view_encode(album, 99) + '</b>\n' +
-            self.functions.view_encode(artist),
+            '<b>' + GLib.markup_escape_text(album) + '</b>',
+            GLib.markup_escape_text(artist),
             songs_count, '[album]', self.playlist_identifier))
         self.playlist_identifier += 1
 
@@ -804,11 +1110,11 @@ class Playlist:
 
         # Then, highlight currently playing song/album if it's in playlist
         for item in self.liststore:
-            if item.markup.startswith(PLAYING_MARKER):
-                item.markup = item.markup[len(PLAYING_MARKER):]
+            if item.title_markup.startswith(PLAYING_MARKER):
+                item.title_markup = item.title_markup[len(PLAYING_MARKER):]
 
         if self.playlist_current is not None:
             # Currently playing item is in the playlist
             item = self.playlist_current[0]
-            if not item.markup.startswith(PLAYING_MARKER):
-                item.markup = PLAYING_MARKER + item.markup
+            if not item.title_markup.startswith(PLAYING_MARKER):
+                item.title_markup = PLAYING_MARKER + item.title_markup

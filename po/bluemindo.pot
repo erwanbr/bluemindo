@@ -588,6 +588,80 @@ msgstr[1] ""
 msgid "Playlist saved."
 msgstr ""
 
+#: src/modules/playlist/__init__.py:243 src/modules/playlist/__init__.py:721
+msgid "Import a playlist"
+msgstr ""
+
+#: src/modules/playlist/__init__.py:717
+msgid "M3U playlists"
+msgstr ""
+
+#: src/modules/playlist/__init__.py:722
+msgid "Import"
+msgstr ""
+
+#: src/modules/playlist/__init__.py:805
+#, python-format
+msgid "%d playlist imported."
+msgid_plural "%d playlists imported."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/modules/playlist/__init__.py:811
+#, python-brace-format
+msgid "{0} playlist imported, {1} failed."
+msgid_plural "{0} playlists imported, {1} failed."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/modules/playlist/__init__.py:823
+#, python-format
+msgid "%d playlist already imported."
+msgid_plural "%d playlists already imported."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/modules/playlist/__init__.py:816
+#, python-format
+msgid "%d file is missing."
+msgid_plural "%d files are missing."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/modules/playlist/__init__.py:830
+#, python-format
+msgid "%d file is missing"
+msgid_plural "%d files are missing"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/modules/playlist/__init__.py:834
+#, python-format
+msgid "%d playlist is empty"
+msgid_plural "%d playlists are empty"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/modules/playlist/__init__.py:838
+#, python-format
+msgid "%d playlist could not be imported"
+msgid_plural "%d playlists could not be imported"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/modules/playlist/__init__.py:843
+#, python-brace-format
+msgid "Import failed: {0}."
+msgstr ""
+
+#: src/modules/playlist/__init__.py:845
+msgid "Import failed."
+msgstr ""
+
+#: src/modules/playlist/playlists.py:219
+msgid "Imported playlist"
+msgstr ""
+
 #: src/modules/explorer/__init__.py:240
 msgid "Unable to read your music folder"
 msgstr ""

@@ -14,5 +14,6 @@ src/modules/explorer/musicdb.py
 src/modules/explorer/search.py
 src/modules/player/__init__.py
 src/modules/playlist/__init__.py
+src/modules/playlist/playlists.py
 src/common/activities.py
 src/widgets.py

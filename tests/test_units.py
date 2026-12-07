@@ -291,6 +291,110 @@ print('ok')
             self.assertIn('ok', result.stdout)
 
 
+class PlaylistImportTest(unittest.TestCase):
+    def test_import_checks_files_and_uses_user_data(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            env = base_env(tmp)
+            env['BLUEMINDO_GRESOURCE'] = GRESOURCE or ''
+            code = r'''
+import os
+from pathlib import Path
+import gi
+gi.require_version('Gtk', '4.0')
+from gi.repository import Gio
+
+resource = os.environ.get('BLUEMINDO_GRESOURCE')
+if resource:
+    Gio.Resource.load(resource)._register()
+
+from bluemindo.modules.playlist.playlists import Playlists
+
+root = os.environ['HOME']
+music = os.path.join(root, 'music')
+os.makedirs(music)
+songs = [os.path.join(music, 'a.flac'),
+         os.path.join(music, 'b file.flac'),
+         os.path.join(music, 'c song.flac')]
+for song in songs:
+    open(song, 'w').close()
+
+source = os.path.join(music, 'Soir\u00e9e.m3u8')
+with open(source, 'w', encoding='utf-8') as file_:
+    file_.write('\ufeff#EXTM3U\n#EXTINF:1,A\n')
+    file_.write(songs[0] + '\n')
+    file_.write('# a comment\n\n')
+    file_.write('b file.flac\n')  # relative to the playlist folder
+    file_.write(Path(songs[2]).as_uri() + '\n')
+
+playlists = Playlists()
+name, found, missing, already = playlists.import_playlist(source)
+assert name == 'Soir\u00e9e', name
+assert already is False
+assert found == songs, found
+assert missing == [], missing
+
+# The imported playlist lives in the user data directory
+stored = os.path.join(playlists.datadir, 'Soir\u00e9e.m3u8')
+assert os.path.isfile(stored), stored
+assert playlists.load_playlist('Soir\u00e9e') == songs
+assert os.path.join(os.environ['XDG_DATA_HOME'], 'bluemindo') in stored
+assert not [f for f in os.listdir(playlists.datadir) if f.endswith('.tmp')]
+
+# The same file is recognized as already imported: no duplicate is
+# created and the existing playlist is left untouched.
+name, found, missing, already = playlists.import_playlist(source)
+assert name == 'Soir\u00e9e', name
+assert already is True
+assert sorted(playlists.get_playlists()) == ['Soir\u00e9e']
+assert not os.path.exists(os.path.join(playlists.datadir,
+                                       'Soir\u00e9e (2).m3u8'))
+
+# A different playlist with the same file name gets a suffix.
+other = os.path.join(root, 'other')
+os.makedirs(other)
+other_source = os.path.join(other, 'Soir\u00e9e.m3u8')
+with open(other_source, 'w', encoding='utf-8') as file_:
+    file_.write(songs[1] + '\n')
+
+name, found, missing, already = playlists.import_playlist(other_source)
+assert name == 'Soir\u00e9e (2)', name
+assert already is False
+assert playlists.load_playlist('Soir\u00e9e (2)') == [songs[1]]
+
+# Importing this second playlist again is also prevented.
+name, found, missing, already = playlists.import_playlist(other_source)
+assert name == 'Soir\u00e9e (2)', name
+assert already is True
+assert sorted(playlists.get_playlists()) == ['Soir\u00e9e',
+                                              'Soir\u00e9e (2)']
+
+# A missing file prevents the import: nothing is written
+bad = os.path.join(music, 'Bad.m3u8')
+missing_song = os.path.join(music, 'missing.flac')
+with open(bad, 'w', encoding='utf-8') as file_:
+    file_.write(songs[0] + '\n' + missing_song + '\n')
+
+name, found, missing, already = playlists.import_playlist(bad)
+assert name is None and already is False
+assert missing == [missing_song], missing
+assert not os.path.exists(os.path.join(playlists.datadir, 'Bad.m3u8'))
+
+# An empty playlist is not imported either
+empty = os.path.join(music, 'Empty.m3u8')
+with open(empty, 'w', encoding='utf-8') as file_:
+    file_.write('#EXTM3U\n#EXTINF:1,A\n')
+
+name, found, missing, already = playlists.import_playlist(empty)
+assert name is None and already is False
+assert found == [] and missing == []
+assert not os.path.exists(os.path.join(playlists.datadir, 'Empty.m3u8'))
+print('ok')
+'''
+            result = run_python(code, env)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn('ok', result.stdout)
+
+
 class CoverArtTest(unittest.TestCase):
     def test_normalization(self):
         with tempfile.TemporaryDirectory() as tmp:

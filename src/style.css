@@ -1,3 +1,13 @@
+/* Song and album rows of the playlist: keep the two lines readable */
+.playlist-row {
+  padding: 6px 8px;
+}
+
+/* Separator between the automatic and the user playlists */
+.playlist-separator {
+  margin: 4px 12px;
+}
+
 .albums-view {
   padding: 12px;
 }

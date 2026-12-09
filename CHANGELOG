@@ -1,4 +1,4 @@
-Bluemindo 2.0.alpha (4 December 2026)
+Bluemindo 2.0.alpha (9 December 2026)
 
            * Ported the interface to GTK 4 and libadwaita
            * New album view with genre, year and artist filters
@@ -11,6 +11,15 @@ Bluemindo 2.0.alpha (4 December 2026)
            * Rounded window size saved, search, artist pages, lyrics
            * Robustness: atomic scans, isolated tag errors, cancellable
              analysis, safer playlists and cover downloads
+           * Covers, artist pictures and similar artists from Deezer, with
+             Cover Art Archive as a fallback for missing covers (no API key
+             needed, Last.fm is no longer used)
+           * ReplayGain measured in the background, without writing the
+             music files
+           * Background tasks shown in the header bar, with their progress
+             and a cancel button
+           * Import of m3u and m3u8 playlists
+           * Play a song directly from the search autocompletion
 
 Bluemindo 1.0RC1 (25 February 2016)
 

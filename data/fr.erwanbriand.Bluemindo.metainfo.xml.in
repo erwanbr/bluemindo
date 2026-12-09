@@ -48,9 +48,16 @@
   </categories>
 
   <releases>
-    <release version="2.0.alpha" type="development" date="2026-12-04">
+    <release version="2.0.alpha" type="development" date="2026-12-09">
       <description>
         <p>Port to GTK 4 and libadwaita.</p>
+        <ul>
+          <li>Covers, artist pictures and similar artists from Deezer, with Cover Art Archive as a fallback</li>
+          <li>ReplayGain measured in the background, without writing the music files</li>
+          <li>Background tasks shown in the header bar</li>
+          <li>Import of m3u and m3u8 playlists</li>
+          <li>Play a song directly from the search autocompletion</li>
+        </ul>
       </description>
     </release>
     <release version="1.0RC1" date="2016-02-25"/>

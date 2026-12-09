@@ -503,6 +503,10 @@ msgstr "Paroles"
 msgid "Looking for lyrics…"
 msgstr "Recherche des paroles…"
 
+#: src/modules/player/__init__.py
+msgid "Synced lyrics"
+msgstr "Paroles synchronisées"
+
 #: src/modules/player/__init__.py:165
 msgid "No lyrics found."
 msgstr "Aucune parole trouvée."

@@ -8,6 +8,8 @@ Bluemindo 2.0.alpha (9 December 2026)
              analysis of FLAC, Ogg Vorbis and MP3 files
            * MPRIS: writable volume, repeat status and accurate capabilities
            * Gapless playback with playbin3
+           * Synced lyrics (karaoke) from LRCLIB: the line sung is
+             highlighted and followed, a click on a line seeks to it
            * Rounded window size saved, search, artist pages, lyrics
            * Robustness: atomic scans, isolated tag errors, cancellable
              analysis, safer playlists and cover downloads

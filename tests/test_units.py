@@ -551,6 +551,89 @@ print(os.listdir(os.path.join(downloader.config.datadir, 'modules',
                              ['None', 'None', '[]'])
 
 
+class SyncedLyricsTest(unittest.TestCase):
+    def run_lyrics(self, code, tmp):
+        result = run_python(code, base_env(tmp))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        return result.stdout.splitlines()
+
+    def test_parse_and_line_at(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            code = r'''
+from bluemindo.modules.player.lyrics import (
+    parse_synced, synced_line_at, record_synced)
+lrc = """[ar:Band]
+[ti:Song]
+[00:12.50]Second
+[00:01.2]First [00:30.00]Chorus
+[00:20.00][00:40.000]Chorus
+[00:25.00]
+"""
+lines = parse_synced(lrc)
+print(lines)
+print([synced_line_at(lines, t) for t in (0, 1.2, 12.49, 12.5, 99)])
+print(parse_synced("[offset:+500]\n[00:01.00]A\n[00:00.20]B"))
+print(parse_synced("Not synced at all"))
+print(record_synced({"syncedLyrics": "[00:01.00]x"}))
+print(record_synced({"syncedLyrics": "plain text"}))
+print(record_synced({"instrumental": True, "syncedLyrics": "[00:01.00]x"}))
+'''
+            self.assertEqual(self.run_lyrics(code, tmp), [
+                "[(1.2, 'First [00:30.00]Chorus'), (12.5, 'Second'), "
+                "(20.0, 'Chorus'), (25.0, ''), (40.0, 'Chorus')]",
+                '[-1, 0, 0, 1, 4]',
+                "[(0.0, 'B'), (0.5, 'A')]",
+                '[]', '[00:01.00]x', 'None', 'None'])
+
+    def test_download_keeps_synced_lyrics(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            code = LyricsTest.FAKE_LRCLIB + r'''
+import os
+downloader = lyrics.LyricsDownloader()
+ANSWERS['get'] = {'trackName': 'Song', 'artistName': 'Band',
+                  'plainLyrics': 'One\nTwo',
+                  'syncedLyrics': '[00:01.00]One\n[00:02.50]Two'}
+print(downloader.get_synced_lyrics('Song', 'Band'))
+print(repr(downloader.get_lyrics('Song', 'Band')))
+print(downloader.get_synced_lyrics('Song', 'Band'))
+
+# Plain lyrics only: an empty .lrc file, no new request later
+ANSWERS['get'] = {'trackName': 'Other', 'artistName': 'Band',
+                  'plainLyrics': 'Plain', 'syncedLyrics': None}
+print(downloader.get_lyrics('Other', 'Band'))
+print(downloader.get_synced_lyrics('Other', 'Band'))
+print(downloader.get_lyrics('Other', 'Band'))
+
+# Lyrics saved by an older version (no .lrc): looked up again once
+lyrics_file, synced_file = downloader.lyrics_files('Old', 'Band')
+with open(lyrics_file, 'w', encoding='utf-8') as file_:
+    file_.write('Old plain')
+print(downloader.get_lyrics('Old', 'Band', no_download=True))
+ANSWERS['get'] = OSError('offline')
+ANSWERS['search'] = OSError('offline')
+print(downloader.get_lyrics('Old', 'Band'))
+print(os.path.exists(synced_file))
+ANSWERS['get'] = {'trackName': 'Old', 'artistName': 'Band',
+                  'plainLyrics': 'New plain',
+                  'syncedLyrics': '[00:03.00]New plain'}
+print(downloader.get_lyrics('Old', 'Band'))
+print(downloader.get_synced_lyrics('Old', 'Band'))
+'''
+            lines = self.run_lyrics(code, tmp)
+            out = [line for line in lines if not line.startswith('REQUEST')]
+            self.assertEqual(out, [
+                'None', "'One\\nTwo'", "[(1.0, 'One'), (2.5, 'Two')]",
+                'Plain', 'None', 'Plain',
+                'Old plain', 'Old plain', 'False',
+                'New plain', "[(3.0, 'New plain')]"])
+            # Other is in the cache: one request only
+            requests = [line for line in lines
+                        if line.startswith('REQUEST get')]
+            self.assertEqual(
+                sum('"track_name": "Other"' in line for line in requests),
+                1)
+
+
 class ReplayGainTest(unittest.TestCase):
     def test_values(self):
         with tempfile.TemporaryDirectory() as tmp:

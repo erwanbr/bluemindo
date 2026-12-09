@@ -20,14 +20,14 @@ from os.path import join, isfile, exists
 from os import remove as os_remove
 from threading import Thread
 
-from gi.repository import Adw, GLib, Gtk, Pango
+from gi.repository import Adw, GLib, Graphene, Gtk, Pango
 
 from bluemindo.common.activities import ActivityManager
 from bluemindo.common.functions import Functions, default_cover, load_texture
 from bluemindo.common.config import ConfigLoader
 from bluemindo.media.gstreamer import GStreamer
 from bluemindo.media.replaygain import ReplayGain
-from bluemindo.modules.player.lyrics import LyricsDownloader
+from bluemindo.modules.player.lyrics import LyricsDownloader, synced_line_at
 from bluemindo.modules.player.mpris import MPRIS
 from bluemindo.widgets import CoverPicture
 
@@ -173,6 +173,27 @@ class Player:
         self.lyrics_buffer = lyrics_tview.get_buffer()
         self.lyrics_stack.add_named(Gtk.ScrolledWindow(child=lyrics_tview),
                                     'lyrics')
+
+        # Synced lyrics (karaoke): one row per line, the line sung is
+        # highlighted and kept in the middle; a click on a line seeks there
+        self.synced_list = Gtk.ListBox(
+            selection_mode=Gtk.SelectionMode.NONE)
+        self.synced_list.add_css_class('synced-lyrics')
+        self.synced_list.update_property([Gtk.AccessibleProperty.LABEL],
+                                         [_('Synced lyrics')])
+        self.synced_list.connect('row-activated',
+                                 self.on_synced_line_activated)
+        self.synced_scroll = Gtk.ScrolledWindow(
+            child=self.synced_list,
+            hscrollbar_policy=Gtk.PolicyType.NEVER)
+        self.lyrics_stack.add_named(self.synced_scroll, 'synced')
+        self.synced_rows = []
+        self.synced_lines = []
+        self.synced_song = None
+        self.synced_current = -1
+        self.synced_needs_scroll = False
+        self.synced_animation = None
+        self.synced_timer_id = None
         self.lyrics_wait = Gtk.Box(orientation=Gtk.Orientation.VERTICAL,
                                    spacing=12, valign=Gtk.Align.CENTER)
         self.lyrics_wait.append(Adw.Spinner())
@@ -188,6 +209,7 @@ class Player:
 
         self.player_pop = Gtk.Popover(child=box)
         self.player_pop.connect('show', self.show_player)
+        self.player_pop.connect('closed', self.on_player_closed)
         self.player_event.set_popover(self.player_pop)
 
         # The now-playing bar is only shown when something is playing.
@@ -449,16 +471,35 @@ class Player:
 
         self.update_lyrics()
 
+        # Follow the song in the synced lyrics while the popover is open
+        self.synced_needs_scroll = True
+        if self.synced_timer_id is None:
+            self.synced_timer_id = GLib.timeout_add(100, self.synced_timer)
+
+    def on_player_closed(self, popover):
+        if self.synced_timer_id is not None:
+            GLib.source_remove(self.synced_timer_id)
+            self.synced_timer_id = None
+
     def update_lyrics(self):
         if not self.playing_song:
             return False
 
-        lyrics = self.lyrics_downloader.get_lyrics(self.playing_song.title,
-                                                   self.playing_song.artist,
-                                                   True)
+        title = self.playing_song.title
+        artist = self.playing_song.artist
+        lyrics = self.lyrics_downloader.get_lyrics(title, artist, True)
+        synced = None
+        if lyrics is not None:
+            synced = self.lyrics_downloader.get_synced_lyrics(title, artist)
 
         # Show only the widgets needed
-        if lyrics is not None:
+        if synced:
+            if self.synced_song != self.playing_song.filename:
+                self.set_synced_lyrics(synced)
+                self.synced_song = self.playing_song.filename
+            self.lyrics_stack.set_visible_child_name('synced')
+            self.lyrics_buffer.set_text(lyrics)
+        elif lyrics is not None:
             self.lyrics_stack.set_visible_child_name('lyrics')
             self.lyrics_buffer.set_text(lyrics)
         elif self.lyrics_searched == self.playing_song.filename:
@@ -469,6 +510,98 @@ class Player:
             self.lyrics_buffer.set_text('')
 
         return False
+
+    def set_synced_lyrics(self, lines):
+        """Fill the synced lyrics view with (seconds, text) lines."""
+        self.synced_list.remove_all()
+        self.synced_rows = []
+        self.synced_lines = lines
+        self.synced_current = -1
+        self.synced_needs_scroll = True
+
+        for time, text in lines:
+            # An empty line is an instrumental break
+            label = Gtk.Label(label=text or '♪', wrap=True,
+                              wrap_mode=Pango.WrapMode.WORD_CHAR,
+                              justify=Gtk.Justification.CENTER,
+                              xalign=0.5)
+            row = Gtk.ListBoxRow(
+                child=label,
+                tooltip_text=self.functions.human_length(int(time)))
+            row.lyrics_time = time
+            self.synced_list.append(row)
+            self.synced_rows.append(row)
+
+    def synced_timer(self):
+        if (self.playing_song and
+                self.lyrics_stack.get_visible_child_name() == 'synced'):
+            position = self.gst.getposition() / 1000000000
+            self.update_synced_line(position)
+        return True
+
+    def update_synced_line(self, position):
+        """Highlight the line sung at a position (seconds)."""
+        index = synced_line_at(self.synced_lines, position)
+
+        if index != self.synced_current:
+            if 0 <= self.synced_current < len(self.synced_rows):
+                self.synced_rows[self.synced_current].remove_css_class(
+                    'current')
+            self.synced_current = index
+            if index >= 0:
+                self.synced_rows[index].add_css_class('current')
+            self.scroll_to_synced_line(animate=True)
+        elif self.synced_needs_scroll:
+            # The popover was just opened: jump to the line sung
+            self.scroll_to_synced_line(animate=False)
+
+    def scroll_to_synced_line(self, animate):
+        """Keep the line sung in the middle of the lyrics."""
+        if not self.synced_rows:
+            return
+        row = self.synced_rows[max(self.synced_current, 0)]
+        success, point = row.compute_point(self.synced_list,
+                                           Graphene.Point())
+        height = row.get_height()
+        if not success or height <= 0:
+            # Not allocated yet: try again on the next tick
+            self.synced_needs_scroll = True
+            return
+        self.synced_needs_scroll = False
+
+        adjustment = self.synced_scroll.get_vadjustment()
+        page = adjustment.get_page_size()
+        target = point.y + height / 2 - page / 2
+        target = max(adjustment.get_lower(),
+                     min(target, adjustment.get_upper() - page))
+
+        if self.synced_animation is not None:
+            self.synced_animation.skip()
+            self.synced_animation = None
+
+        if not animate:
+            adjustment.set_value(target)
+            return
+
+        # Adwaita disables the animation when the user asked for less
+        # motion
+        self.synced_animation = Adw.TimedAnimation(
+            widget=self.synced_scroll,
+            value_from=adjustment.get_value(), value_to=target,
+            duration=300,
+            target=Adw.PropertyAnimationTarget.new(adjustment, 'value'))
+        self.synced_animation.play()
+
+    def on_synced_line_activated(self, listbox, row):
+        """Seek to the line clicked in the synced lyrics."""
+        if not self.playing_song:
+            return
+        seconds = row.lyrics_time
+        self.gst.seek(seconds)
+        self.player_sca.set_value(int(seconds))
+        self.player_scalab.set_text(self.functions.human_length(
+            int(seconds)))
+        self.update_synced_line(seconds)
 
     def scale_timer(self):
         position = int(self.gst.getposition() / 1000000000)

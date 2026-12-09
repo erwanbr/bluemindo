@@ -18,10 +18,14 @@
 LRCLIB is a free and open lyrics database with a public JSON API that
 needs no key. A song is looked up by its exact signature (title, artist,
 album and duration) first, then by a search when that fails.
+
+The synced lyrics (LRC) of LRCLIB are kept next to the plain ones, so that
+the player can follow the song line by line (karaoke).
 """
 
 import json
 import logging
+from bisect import bisect_right
 from os.path import isfile, join
 from re import compile as re_compile
 from unicodedata import combining, normalize
@@ -46,6 +50,9 @@ DURATION_TOLERANCE = 2
 
 # The timestamps of the synced lyrics: [mm:ss.xx]
 LRC_TIMESTAMP = re_compile(r'\[\d+:\d+(?:[.:]\d+)?\]')
+LRC_TIME = re_compile(r'\[(\d+):(\d+)(?:[.:](\d+))?\]')
+# The global offset of a LRC file, in milliseconds: [offset:+250]
+LRC_OFFSET = re_compile(r'^\[offset:\s*([+-]?\d+)\s*\]$')
 
 
 def lyrics_key(value):
@@ -63,6 +70,50 @@ def synced_to_plain(synced):
     return '\n'.join(lines).strip()
 
 
+def parse_synced(synced):
+    """Return the lines of synced (LRC) lyrics, as (seconds, text) pairs.
+
+    The lines are sorted by time. A line with several timestamps (a chorus
+    written once) is repeated at each of them. The metadata tags ([ar:],
+    [ti:]…) are ignored and the global [offset:] is applied. An empty list
+    means that the lyrics are not synced.
+    """
+    offset = 0.0
+    lines = []
+    for raw in (synced or '').splitlines():
+        raw = raw.strip()
+        match = LRC_OFFSET.match(raw)
+        if match:
+            # A positive offset shows the lyrics sooner
+            offset = int(match.group(1)) / 1000
+            continue
+
+        times = []
+        position = 0
+        while True:
+            match = LRC_TIME.match(raw, position)
+            if not match:
+                break
+            minutes, seconds, fraction = match.groups()
+            value = int(minutes) * 60 + int(seconds)
+            if fraction:
+                value += int(fraction) / 10 ** len(fraction)
+            times.append(value)
+            position = match.end()
+
+        text = raw[position:].strip()
+        lines.extend((time, text) for time in times)
+
+    lines = [(max(0.0, time - offset), text) for time, text in lines]
+    lines.sort(key=lambda line: line[0])
+    return lines
+
+
+def synced_line_at(lines, position):
+    """Return the index of the line sung at a position (seconds), or -1."""
+    return bisect_right([time for time, _text in lines], position) - 1
+
+
 def record_lyrics(record):
     """Return the plain lyrics of a LRCLIB record, or None."""
     if not isinstance(record, dict) or record.get('instrumental'):
@@ -74,17 +125,36 @@ def record_lyrics(record):
     return lyrics or None
 
 
+def record_synced(record):
+    """Return the synced lyrics (LRC) of a LRCLIB record, or None."""
+    if not isinstance(record, dict) or record.get('instrumental'):
+        return None
+
+    synced = (record.get('syncedLyrics') or '').strip()
+    if not synced or not parse_synced(synced):
+        return None
+    return synced
+
+
 class LRCLib:
     """Client for the LRCLIB API."""
+
+    def __init__(self):
+        # Whether LRCLIB answered the last request, even with a 404
+        self.reachable = False
 
     def request(self, endpoint, params):
         """Return the decoded JSON answer of an endpoint, or None."""
         url = '%s/%s?%s' % (API_ROOT, endpoint, urlencode(params))
         request = Request(url, headers={'User-Agent': USER_AGENT})
+        self.reachable = False
         try:
             with urlopen(request, timeout=TIMEOUT) as answer:
-                return json.loads(answer.read().decode('utf-8'))
+                data = json.loads(answer.read().decode('utf-8'))
+            self.reachable = True
+            return data
         except HTTPError as error:
+            self.reachable = error.code == 404
             # 404 is the answer of /get for an unknown song
             if error.code != 404:
                 log.warning('LRCLIB answered %s for %s', error.code, url)
@@ -95,16 +165,20 @@ class LRCLib:
             return None
 
     def get_lyrics(self, title, artist, album=None, duration=None):
-        """Return the lyrics of a song, or None."""
+        """Return the plain lyrics of a song, or None."""
+        return record_lyrics(self.get_record(title, artist, album, duration))
+
+    def get_record(self, title, artist, album=None, duration=None):
+        """Return the LRCLIB record of a song, or None."""
         params = {'track_name': title, 'artist_name': artist}
         if album:
             params['album_name'] = album
         if duration and 1 <= duration <= 3600:
             params['duration'] = int(round(duration))
 
-        lyrics = record_lyrics(self.request('get', params))
-        if lyrics is not None:
-            return lyrics
+        record = self.request('get', params)
+        if record_lyrics(record) is not None:
+            return record
 
         # The album or the duration of the file may differ from the ones
         # of LRCLIB: search the title and the artist only.
@@ -112,8 +186,8 @@ class LRCLib:
                                           'artist_name': artist})
         if not isinstance(results, list):
             return None
-        return record_lyrics(self.best_result(results, title, artist,
-                                              params.get('duration')))
+        return self.best_result(results, title, artist,
+                                params.get('duration'))
 
     @staticmethod
     def best_result(results, title, artist, duration=None):
@@ -128,12 +202,13 @@ class LRCLib:
                     lyrics_key(record.get('artistName')) != artist):
                 continue
 
-            # Prefer the closest duration, then the plain lyrics over the
-            # ones rebuilt from synced lyrics
+            # Prefer the closest duration, then the synced lyrics, then the
+            # plain lyrics over the ones rebuilt from synced lyrics
             gap = 0
             if duration and record.get('duration'):
                 gap = abs(record['duration'] - duration)
             score = (gap > DURATION_TOLERANCE, gap,
+                     record_synced(record) is None,
                      not record.get('plainLyrics'))
             if best_score is None or score < best_score:
                 best, best_score = record, score
@@ -142,14 +217,26 @@ class LRCLib:
 
 
 class LyricsDownloader:
-    """Download the lyrics of the songs and keep them on disk."""
+    """Download the lyrics of the songs and keep them on disk.
+
+    The plain lyrics are kept in <hash>.lyrics and the synced ones in
+    <hash>.lrc. An empty .lrc file means that LRCLIB has no synced lyrics
+    for the song; plain lyrics without a .lrc file were saved by an older
+    version of Bluemindo and are looked up again once.
+    """
 
     def __init__(self):
         self.config = ConfigLoader()
 
+    def lyrics_files(self, title, artist):
+        """Return the files of the plain and the synced lyrics of a song."""
+        song_hash = functions.get_hash(title, artist)
+        base = join(self.config.datadir, 'modules', 'lyrics', song_hash)
+        return base + '.lyrics', base + '.lrc'
+
     def get_lyrics(self, title, artist, no_download=False, album=None,
                    duration=None):
-        """Return lyrics for a song."""
+        """Return the plain lyrics of a song, or None."""
         title = (title or '').strip()
         artist = (artist or '').strip()
 
@@ -157,11 +244,9 @@ class LyricsDownloader:
         if not title or not artist:
             return None
 
-        song_hash = functions.get_hash(title, artist)
-        lyrics_file = join(self.config.datadir, 'modules', 'lyrics',
-                                                '%s.lyrics' % song_hash)
+        lyrics_file, synced_file = self.lyrics_files(title, artist)
 
-        if isfile(lyrics_file):
+        if isfile(lyrics_file) and (no_download or isfile(synced_file)):
             # The lyrics already exists, return them
             with open(lyrics_file, encoding='utf-8') as file_:
                 return file_.read()
@@ -170,11 +255,36 @@ class LyricsDownloader:
             return None
 
         # We need to download lyrics for this song
-        lyrics = LRCLib().get_lyrics(title, artist, album, duration)
+        client = LRCLib()
+        record = client.get_record(title, artist, album, duration)
+        lyrics = record_lyrics(record)
 
         # Save the lyrics
         if lyrics is not None:
             with open(lyrics_file, 'w', encoding='utf-8') as file_:
                 file_.write(lyrics)
+            with open(synced_file, 'w', encoding='utf-8') as file_:
+                file_.write(record_synced(record) or '')
+        elif isfile(lyrics_file):
+            # Removed from LRCLIB or offline: keep the lyrics saved before,
+            # and look for synced lyrics again only if LRCLIB was reachable
+            if client.reachable:
+                open(synced_file, 'w', encoding='utf-8').close()
+            with open(lyrics_file, encoding='utf-8') as file_:
+                return file_.read()
 
         return lyrics
+
+    def get_synced_lyrics(self, title, artist):
+        """Return the saved synced lyrics of a song, as (seconds, text)
+        pairs, or None. Call get_lyrics() first to download them."""
+        title = (title or '').strip()
+        artist = (artist or '').strip()
+        if not title or not artist:
+            return None
+
+        synced_file = self.lyrics_files(title, artist)[1]
+        if not isfile(synced_file):
+            return None
+        with open(synced_file, encoding='utf-8') as file_:
+            return parse_synced(file_.read()) or None

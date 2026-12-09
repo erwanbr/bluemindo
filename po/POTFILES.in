@@ -12,6 +12,7 @@ src/modules/explorer/configuration.py
 src/modules/explorer/filter.py
 src/modules/explorer/musicdb.py
 src/modules/explorer/search.py
+src/modules/history/__init__.py
 src/modules/player/__init__.py
 src/modules/playlist/__init__.py
 src/modules/playlist/playlists.py

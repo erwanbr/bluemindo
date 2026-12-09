@@ -16,6 +16,16 @@
   border-radius: 12px;
 }
 
+/* Year in review: the listening time of the year */
+.review-hours {
+  font-size: 32pt;
+  font-weight: 800;
+}
+
+.review-month {
+  min-width: 12px;
+}
+
 .filter-chip {
   padding: 2px 10px;
   min-height: 24px;

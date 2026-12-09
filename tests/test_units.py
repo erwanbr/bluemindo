@@ -409,6 +409,67 @@ class CoverArtTest(unittest.TestCase):
                              ['ac dc', 'jane birkin serge gainsbourg', 'зара'])
 
 
+class ListeningHistoryTest(unittest.TestCase):
+    def test_record_and_summary(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            code = r'''
+from calendar import timegm
+from types import SimpleNamespace
+from bluemindo.common.history import ListeningHistory
+
+def song(title, artist, album, genre, length):
+    return SimpleNamespace(filename='/music/%s.flac' % title, title=title,
+                           artist=artist, album=album, genre=genre,
+                           year='1999', length=length)
+
+def at(year, month, day=1):
+    return timegm((year, month, day, 12, 0, 0))
+
+history = ListeningHistory()
+print(history.years())
+
+a = song('A', 'Band', 'First', 'Rock', 200)
+b = song('B', 'Band', 'First', 'Rock', 180)
+c = song('C', 'Singer', 'Solo', '', 40)
+plays = [(a, at(2026, 1), 200), (a, at(2026, 3), 120), (b, at(2026, 3), 10),
+         (c, at(2026, 3), 20), (c, at(2026, 12, 31), 25),
+         (b, at(2025, 6), 180)]
+for item, played_at, listened in plays:
+    row = history.start(item, played_at)
+    history.update(row, listened)
+# A song skipped in 2024 only: not a year with plays
+history.update(history.start(a, at(2024, 5)), 5)
+
+print(history.years())
+summary = history.summary(2026)
+for key in ('plays', 'seconds', 'songs', 'artists', 'albums'):
+    print(key, summary[key])
+print(summary['top_artists'])
+print(summary['top_albums'])
+print(summary['top_songs'])
+print(summary['top_genres'])
+print(summary['months'])
+print(history.summary(2023)['plays'], history.summary(2023)['top_songs'])
+'''
+            env = base_env(tmp)
+            env['TZ'] = 'UTC'
+            result = run_python(code, env)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(result.stdout.splitlines(), [
+                '[]',
+                '[2026, 2025]',
+                # B heard 10 s only: listening time, but not a play
+                'plays 4', 'seconds 375.0', 'songs 2', 'artists 2',
+                'albums 2',
+                "[('Band', 2, 330.0), ('Singer', 2, 45.0)]",
+                "[('First', 'Band', 2, 330.0), ('Solo', 'Singer', 2, 45.0)]",
+                "[('A', 'Band', 2, 320.0), ('C', 'Singer', 2, 45.0)]",
+                "[('Rock', 2, 330.0)]",
+                '[200.0, 0.0, 150.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, '
+                '0.0, 25.0]',
+                '0 []'])
+
+
 class DeezerTest(unittest.TestCase):
     def test_artist_aliases(self):
         with tempfile.TemporaryDirectory() as tmp:

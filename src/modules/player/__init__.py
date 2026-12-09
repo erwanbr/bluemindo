@@ -19,11 +19,13 @@ from gettext import gettext as _
 from os.path import join, isfile, exists
 from os import remove as os_remove
 from threading import Thread
+from time import monotonic
 
 from gi.repository import Adw, GLib, Graphene, Gtk, Pango
 
 from bluemindo.common.activities import ActivityManager
 from bluemindo.common.functions import Functions, default_cover, load_texture
+from bluemindo.common.history import ListeningHistory
 from bluemindo.common.config import ConfigLoader
 from bluemindo.media.gstreamer import GStreamer
 from bluemindo.media.replaygain import ReplayGain
@@ -53,6 +55,14 @@ class Player:
         # The song heard: current_song is already the next one when the
         # next song is queued (gapless playback)
         self.playing_song = False
+
+        # Listening history: the row of the song heard and the time spent
+        # listening to it, pauses excluded
+        self.history = ListeningHistory()
+        self.history_row = None
+        self.history_listened = 0.0
+        self.history_saved = 0.0
+        self.history_tick = None
 
         def start_playback(window):
             # Create GStreamer instance
@@ -88,6 +98,7 @@ class Player:
         self.extensions.connect('OnPlayNewSong', self.on_play_new_song_asked)
         self.extensions.connect('OnPlayNewAlbum', self.on_play_new_album)
         self.extensions.connect('OnAbortPlayback', self.on_abort_playback)
+        self.extensions.connect('OnBluemindoQuitted', self.finish_history)
 
         self.extensions.connect('OnPlayPressed', self.play_pressed)
         self.extensions.connect('OnStopPressed', self.stop_pressed)
@@ -239,9 +250,13 @@ class Player:
             self.extensions.load_event('AskPreviousSong', self.current_song)
 
     def stop_pressed(self, wdg=None):
+        self.count_listening()
+
         # Aborting playback (at the end of the song if it is ending)
         if self.gst.stop() == 'DEFERRED':
             return
+
+        self.finish_history()
 
         # Update global vars
         self.current_song = False
@@ -380,7 +395,55 @@ class Player:
             if song.filename == filename:
                 self.song_started(song)
 
+    def start_history(self, song):
+        """Record a song that starts in the listening history."""
+        self.history_listened = 0.0
+        self.history_saved = 0.0
+        self.history_tick = monotonic()
+        try:
+            self.history_row = self.history.start(song)
+        except Exception:
+            # The history must never stop the music
+            log.exception('Could not record %s in the history',
+                          song.filename)
+            self.history_row = None
+
+    def count_listening(self):
+        """Add the time heard since the last call to the current song."""
+        now = monotonic()
+        if (self.history_row is not None and self.history_tick is not None
+                and self.gst.getstatus() == 'PLAYING'):
+            # A long gap is a suspended computer, not music heard
+            self.history_listened += min(now - self.history_tick, 2.0)
+        self.history_tick = now
+
+        # Save from time to time, in case Bluemindo does not quit cleanly
+        if self.history_listened - self.history_saved >= 15:
+            self.save_history()
+
+    def save_history(self):
+        if self.history_row is None:
+            return
+        try:
+            self.history.update(self.history_row, self.history_listened)
+            self.history_saved = self.history_listened
+        except Exception:
+            log.exception('Could not update the listening history')
+
+    def finish_history(self):
+        """Save the listening time of the song that ends."""
+        if self.history_row is None:
+            return
+        self.count_listening()
+        self.save_history()
+        self.history_row = None
+        self.history_tick = None
+
     def song_started(self, song):
+        # The previous song ends here (gapless playback included)
+        self.finish_history()
+        self.start_history(song)
+
         self.playing_song = song
 
         # Update user interface
@@ -604,6 +667,7 @@ class Player:
         self.update_synced_line(seconds)
 
     def scale_timer(self):
+        self.count_listening()
         position = int(self.gst.getposition() / 1000000000)
         self.player_scalab.set_text(self.functions.human_length(position))
         self.player_sca.set_value(position)

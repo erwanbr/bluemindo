@@ -19,7 +19,7 @@ import sqlite3 as sqlite
 from bluemindo.common.config import ConfigLoader
 config = ConfigLoader()
 
-# The ReplayGain tables are created once per process
+# The ReplayGain and history tables are created once per process
 _REPLAYGAIN_SCHEMA = False
 
 class SQLite(object):
@@ -73,6 +73,14 @@ class SQLite(object):
             self.execute('create table if not exists replaygain_album ( '
                          'artist text, album text, gain real, peak real, '
                          'primary key (artist, album) )')
+            # Listening history (see common/history.py)
+            self.execute('create table if not exists history ( '
+                         'played_at integer not null, filename text, '
+                         'title text, artist text, album text, genre text, '
+                         'year text, length integer, '
+                         'listened real not null default 0 )')
+            self.execute('create index if not exists history_played_at '
+                         'on history (played_at)')
             _REPLAYGAIN_SCHEMA = True
 
 

@@ -720,6 +720,136 @@ msgstr "Analyse du volume"
 msgid "Looking for similar songs"
 msgstr "Recherche de morceaux similaires"
 
+#: src/modules/history/__init__.py
+msgid "Year in Review"
+msgstr "Rétrospective de l'année"
+
+#: src/modules/history/__init__.py
+msgid "No Listening History Yet"
+msgstr "Pas encore d'historique d'écoute"
+
+#: src/modules/history/__init__.py
+msgid "The songs you listen to are counted here, year by year."
+msgstr "Les chansons que vous écoutez sont comptées ici, année par année."
+
+#: src/modules/history/__init__.py
+msgid "of music in {0}"
+msgstr "de musique en {0}"
+
+#: src/modules/history/__init__.py
+msgid "{0} by {1}"
+msgstr "{0} par {1}"
+
+#: src/modules/history/__init__.py
+msgid "Month by Month"
+msgstr "Mois par mois"
+
+#: src/modules/history/__init__.py
+msgid "Top Artists"
+msgstr "Artistes les plus écoutés"
+
+#: src/modules/history/__init__.py
+msgid "Top Albums"
+msgstr "Albums les plus écoutés"
+
+#: src/modules/history/__init__.py
+msgid "Top Songs"
+msgstr "Chansons les plus écoutées"
+
+#: src/modules/history/__init__.py
+msgid "Top Genres"
+msgstr "Genres les plus écoutés"
+
+#: src/modules/history/__init__.py
+msgid "Unknown"
+msgstr "Inconnu"
+
+#: src/modules/history/__init__.py
+msgid "{0} h {1:02d} min"
+msgstr "{0} h {1:02d} min"
+
+#: src/modules/history/__init__.py
+msgid "{0} min"
+msgstr "{0} min"
+
+#: src/modules/history/__init__.py
+msgid "Jan"
+msgstr "janv."
+
+#: src/modules/history/__init__.py
+msgid "Feb"
+msgstr "févr."
+
+#: src/modules/history/__init__.py
+msgid "Mar"
+msgstr "mars"
+
+#: src/modules/history/__init__.py
+msgid "Apr"
+msgstr "avr."
+
+#: src/modules/history/__init__.py
+msgid "May"
+msgstr "mai"
+
+#: src/modules/history/__init__.py
+msgid "Jun"
+msgstr "juin"
+
+#: src/modules/history/__init__.py
+msgid "Jul"
+msgstr "juil."
+
+#: src/modules/history/__init__.py
+msgid "Aug"
+msgstr "août"
+
+#: src/modules/history/__init__.py
+msgid "Sep"
+msgstr "sept."
+
+#: src/modules/history/__init__.py
+msgid "Oct"
+msgstr "oct."
+
+#: src/modules/history/__init__.py
+msgid "Nov"
+msgstr "nov."
+
+#: src/modules/history/__init__.py
+msgid "Dec"
+msgstr "déc."
+
+#: src/modules/history/__init__.py
+msgid "play"
+msgid_plural "plays"
+msgstr[0] "écoute"
+msgstr[1] "écoutes"
+
+#: src/modules/history/__init__.py
+msgid "song"
+msgid_plural "songs"
+msgstr[0] "chanson"
+msgstr[1] "chansons"
+
+#: src/modules/history/__init__.py
+msgid "artist"
+msgid_plural "artists"
+msgstr[0] "artiste"
+msgstr[1] "artistes"
+
+#: src/modules/history/__init__.py
+msgid "album"
+msgid_plural "albums"
+msgstr[0] "album"
+msgstr[1] "albums"
+
+#: src/modules/history/__init__.py
+msgid "{0} play"
+msgid_plural "{0} plays"
+msgstr[0] "{0} écoute"
+msgstr[1] "{0} écoutes"
+
 #~ msgid "Exit and go back to albums view"
 #~ msgstr "Quitter et revenir à la vue des albums"
 

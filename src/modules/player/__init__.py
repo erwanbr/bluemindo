@@ -405,7 +405,8 @@ class Player:
 
         def download_lyrics():
             try:
-                self.lyrics_downloader.get_lyrics(title, artist)
+                self.lyrics_downloader.get_lyrics(
+                    title, artist, album=album, duration=song.length)
                 self.lyrics_searched = song.filename
                 GLib.idle_add(self.update_lyrics)
             except Exception:

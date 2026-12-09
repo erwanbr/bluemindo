@@ -432,21 +432,123 @@ class DeezerTest(unittest.TestCase):
 
 
 class LyricsTest(unittest.TestCase):
+    def run_lyrics(self, code, tmp):
+        result = run_python(code, base_env(tmp))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        return result.stdout.splitlines()
+
     def test_missing_artist_does_not_crash(self):
         with tempfile.TemporaryDirectory() as tmp:
             code = (
-                'from bluemindo.modules.player.lyrics import (\n'
-                '    LyricsDownloader, LyricsMode, AZLyrics)\n'
+                'from bluemindo.modules.player.lyrics import LyricsDownloader\n'
                 'print(LyricsDownloader().get_lyrics("Title", "", '
                 'no_download=True))\n'
                 'print(LyricsDownloader().get_lyrics("", "Artist", '
-                'no_download=True))\n'
-                'print(LyricsMode().get_url("Title", ""))\n'
-                'print(AZLyrics().get_url("Title", ""))\n')
-            result = run_python(code, base_env(tmp))
-            self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertEqual(result.stdout.splitlines(),
-                             ['None', 'None', 'None', 'None'])
+                'no_download=True))\n')
+            self.assertEqual(self.run_lyrics(code, tmp), ['None', 'None'])
+
+    def test_helpers(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            code = r'''
+from bluemindo.modules.player.lyrics import (
+    lyrics_key, synced_to_plain, record_lyrics)
+print(lyrics_key("Mélodie d'Amour!"))
+print(repr(synced_to_plain("[00:01.20] Hello\n[00:03.50]\n[01:02.003]World")))
+print(record_lyrics({"instrumental": True, "plainLyrics": None}))
+print(record_lyrics({"plainLyrics": " Plain ", "syncedLyrics": "[00:01.00]x"}))
+print(record_lyrics({"plainLyrics": None, "syncedLyrics": "[00:01.00] Synced"}))
+print(record_lyrics(None))
+'''
+            self.assertEqual(self.run_lyrics(code, tmp),
+                             ['melodie d amour', "'Hello\\n\\nWorld'",
+                              'None', 'Plain', 'Synced', 'None'])
+
+    # A fake LRCLIB: urlopen is replaced, the requests are printed
+    FAKE_LRCLIB = r'''
+import io, json
+from urllib.error import HTTPError
+from urllib.parse import urlsplit, parse_qs
+import bluemindo.modules.player.lyrics as lyrics
+
+ANSWERS = {}
+
+def fake_urlopen(request, timeout=None):
+    url = urlsplit(request.full_url)
+    endpoint = url.path.rsplit('/', 1)[-1]
+    query = {key: value[0] for key, value in parse_qs(url.query).items()}
+    print('REQUEST', endpoint, json.dumps(query, sort_keys=True),
+          request.get_header('User-agent').startswith('Bluemindo/'))
+    answer = ANSWERS.get(endpoint)
+    if answer is None:
+        raise HTTPError(request.full_url, 404, 'Not Found', {}, None)
+    if isinstance(answer, Exception):
+        raise answer
+    return io.BytesIO(json.dumps(answer).encode('utf-8'))
+
+lyrics.urlopen = fake_urlopen
+'''
+
+    def test_get_with_full_signature(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            code = self.FAKE_LRCLIB + r'''
+ANSWERS['get'] = {'trackName': 'Song', 'artistName': 'Band',
+                  'plainLyrics': 'La la la', 'syncedLyrics': None}
+downloader = lyrics.LyricsDownloader()
+print(downloader.get_lyrics('Song', 'Band', album='Album', duration=201.6))
+# The lyrics are kept on disk: no new request
+ANSWERS.clear()
+print(downloader.get_lyrics('Song', 'Band', no_download=True))
+print(downloader.get_lyrics('Song', 'Band'))
+'''
+            self.assertEqual(self.run_lyrics(code, tmp), [
+                'REQUEST get {"album_name": "Album", "artist_name": "Band", '
+                '"duration": "202", "track_name": "Song"} True',
+                'La la la', 'La la la', 'La la la'])
+
+    def test_search_fallback(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            code = self.FAKE_LRCLIB + r'''
+ANSWERS['search'] = [
+    {'trackName': 'Other song', 'artistName': 'Band', 'duration': 200,
+     'plainLyrics': 'Wrong title'},
+    {'trackName': 'Song', 'artistName': 'Band', 'duration': 320,
+     'plainLyrics': 'Live version'},
+    {'trackName': 'Song', 'artistName': 'Band', 'duration': 200,
+     'instrumental': True, 'plainLyrics': None},
+    {'trackName': 'SONG', 'artistName': 'Bänd', 'duration': 201,
+     'plainLyrics': None, 'syncedLyrics': '[00:01.00]Studio version'},
+]
+print(lyrics.LyricsDownloader().get_lyrics('Song', 'Band', duration=200))
+'''
+            self.assertEqual(self.run_lyrics(code, tmp), [
+                'REQUEST get {"artist_name": "Band", "duration": "200", '
+                '"track_name": "Song"} True',
+                'REQUEST search {"artist_name": "Band", "track_name": "Song"}'
+                ' True',
+                'Studio version'])
+
+    def test_not_found_and_offline(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            code = self.FAKE_LRCLIB + r'''
+import os
+downloader = lyrics.LyricsDownloader()
+ANSWERS['search'] = []
+print(downloader.get_lyrics('Song', 'Band', duration=7200))
+ANSWERS['get'] = OSError('offline')
+ANSWERS['search'] = OSError('offline')
+print(downloader.get_lyrics('Song', 'Band'))
+# Nothing was saved: the song is looked up again next time
+print(os.listdir(os.path.join(downloader.config.datadir, 'modules',
+                              'lyrics')))
+'''
+            out = self.run_lyrics(code, tmp)
+            requests = [line for line in out if line.startswith('REQUEST')]
+            self.assertEqual(len(requests), 4)
+            # A duration out of the range of LRCLIB is not sent
+            self.assertNotIn('duration', requests[0])
+            self.assertEqual([line for line in out
+                              if not line.startswith('REQUEST')],
+                             ['None', 'None', '[]'])
 
 
 class ReplayGainTest(unittest.TestCase):

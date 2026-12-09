@@ -381,7 +381,7 @@ class MusicDatabase:
             return songs
 
     def resolve_artist(self, artist_name):
-        """Return the local artist matching a Deezer/Last.fm alias."""
+        """Return the local artist matching a Deezer alias."""
         target = music_key(artist_name)
         if not target:
             return None
@@ -407,7 +407,7 @@ class MusicDatabase:
     def resolve_song(self, artist_name, song_title):
         """Return (filename, local artist, local title) for a track.
 
-        Deezer/Last.fm often use a shorter artist name than the local tags,
+        Deezer often uses a shorter artist name than the local tags,
         and sometimes a slightly different case or accent.
         """
         title_key = music_key(song_title)

@@ -133,10 +133,6 @@ class ConfigLoader(object):
         # Save configuration file
         self.save()
 
-        # Store the Bluemindo key for the Last.fm API
-        # Don't use it, create your own here: http://www.lastfm.fr/api/account
-        self.lastfm_key = 'MjZjOTgyYzk4NTVkZjcxMTIwMTgzY2UzZmJiNmI5ODA='
-
     def update_key(self, module, key, value):
         self.config.set(module, key, value)
         self.save()

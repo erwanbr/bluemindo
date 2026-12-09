@@ -52,12 +52,12 @@ class ExtensionsLoader(object):
             'AskPreviousSong': list(),
             # Sended to know what is the previous song.
             # REQUIRES 'OnPlayNewSong' or 'OnAbortPlayback' signal back!
-            # current_song(title, artist, album, file) #TODO: Song()
+            # Args: the current Song() object, or False when no song is played
 
             'AskNextSong': list(),
             # Sended to know what is the next song.
             # REQUIRES 'OnPlayNewSong' or 'OnAbortPlayback' signal back!
-            # current_song(title, artist, album, file) #TODO: Song()
+            # Args: the current Song() object, or False when no song is played
 
             'AskShuffleSong': list(),
             # Sended to know a random song.

@@ -209,7 +209,7 @@ class Explorer:
                 self.populate(True)
 
             self.rescan_action = self.window.add_window_action(
-                'rescan', repopulate, ['F5', '<primary>r'])
+                'rescan', repopulate, ['<primary>F5'])
             self.choose_folder_action = self.window.add_window_action(
                 'choose-folder', self.choose_folder)
             self.window.choose_folder_button.connect('clicked',

@@ -1,4 +1,4 @@
-![Bluemindo logo](src/images/bluemindo.png)
+![Bluemindo logo](data/icons/hicolor/128x128/apps/fr.erwanbriand.Bluemindo.png)
 
 # Bluemindo
 
@@ -6,7 +6,8 @@
 
 Your music library as a wall of albums, played gapless and at the right loudness.
 
-The library is the interface
+
+The library is the interface.
 Just as in your living room, in front of your turntable and discs.
 
 [![License: GPL v3+](https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg)](COPYING)

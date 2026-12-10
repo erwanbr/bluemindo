@@ -17,8 +17,6 @@ Just as in your living room, in front of your turntable and discs.
 [Features](#-features) ·
 [Installation](#-installation) ·
 [Usage](#-usage) ·
-[ReplayGain](#-replaygain) ·
-[Translation](#-translation) ·
 [Credits](#-credits)
 
 ---

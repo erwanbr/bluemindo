@@ -13,7 +13,7 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
-from os.path import join, exists
+from os.path import join, exists, getmtime
 import sqlite3 as sqlite
 
 from bluemindo.common.config import ConfigLoader
@@ -21,6 +21,9 @@ config = ConfigLoader()
 
 # The ReplayGain and history tables are created once per process
 _REPLAYGAIN_SCHEMA = False
+
+# The "added" column is created (and filled) once per process
+_ADDED_SCHEMA = False
 
 class SQLite(object):
     def __init__(self):
@@ -52,7 +55,8 @@ class SQLite(object):
                          'track integer, '
                          'length integer, '
                          'filename text unique, '
-                         'discnumber integer'
+                         'discnumber integer, '
+                         'added integer'
                          ')')
 
             self.execute('create table stats_songs ( '
@@ -64,6 +68,30 @@ class SQLite(object):
 
             self.execute('create table stats_artists ( '
                          'artist text unique, tracks integer )')
+
+        # Databases created before Bluemindo kept the date a song was
+        # added: add the column and approximate the date with the file
+        # modification time, so that sorting by recently added is useful
+        # right away.
+        global _ADDED_SCHEMA
+        if not _ADDED_SCHEMA:
+            columns = [row[1] for row in self.cx.execute(
+                'PRAGMA table_info(songs)').fetchall()]
+            if columns and 'added' not in columns:
+                self.execute('ALTER TABLE songs ADD COLUMN added integer')
+                rows = self.cx.execute('select filename from songs').fetchall()
+                backfill = []
+                for (filename,) in rows:
+                    try:
+                        added = int(getmtime(filename))
+                    except OSError:
+                        added = 0
+                    backfill.append((added, filename))
+                if backfill:
+                    self.executemany(
+                        'update songs set added=? where filename=?',
+                        backfill)
+            _ADDED_SCHEMA = True
 
         global _REPLAYGAIN_SCHEMA
         if not _REPLAYGAIN_SCHEMA:

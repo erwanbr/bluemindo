@@ -243,6 +243,10 @@ msgstr ""
 msgid "Please wait just a few seconds while we create the user interface…"
 msgstr ""
 
+#: src/modules/explorer/search.py:156
+msgid "Recently added"
+msgstr ""
+
 #: src/modules/explorer/albumpopover.blp:26
 #: src/modules/explorer/albumpopover.py:160
 msgid "Change the cover picture of this album"
@@ -378,7 +382,7 @@ msgstr ""
 msgid "Automatic"
 msgstr ""
 
-#: src/modules/explorer/configuration.py:93 src/modules/explorer/search.py:133
+#: src/modules/explorer/configuration.py:93 src/modules/explorer/search.py:154
 msgid "Album"
 msgstr ""
 
@@ -421,12 +425,12 @@ msgstr ""
 msgid "Genre"
 msgstr ""
 
-#: src/modules/explorer/filter.py:65 src/modules/explorer/search.py:134
+#: src/modules/explorer/filter.py:65 src/modules/explorer/search.py:155
 msgid "Year"
 msgstr ""
 
-#: src/modules/explorer/filter.py:66 src/modules/explorer/search.py:133
-#: src/modules/explorer/search.py:420
+#: src/modules/explorer/filter.py:66 src/modules/explorer/search.py:154
+#: src/modules/explorer/search.py:373
 msgid "Artist"
 msgstr ""
 

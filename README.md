@@ -25,6 +25,7 @@ Just as in your living room, in front of your turntable and discs.
 
 ### 💿 Your library, album by album
 - A wall of album covers, searchable and filterable by **genre, year and artist**
+- Sort the wall by **recently added** to show the newest albums first
 - **Type anywhere** to search, and play a song straight from the autocompletion
 - Artist pages with their picture and **similar artists**
 

@@ -20,6 +20,7 @@ from re import compile as re_compile
 import re
 from os.path import join
 from os import walk
+from time import time
 from unicodedata import combining, normalize
 
 from gi.repository.GLib import markup_escape_text
@@ -130,11 +131,13 @@ class MusicDatabase:
         if songs_data[1][4] > 0:
             end_user['added_songs'] = songs_data[1][4]
             log.info('[UPDATE] Added %d new songs.', songs_data[1][4])
+            added = int(time())
             sqlite.executemany('insert into songs (title, artist, album, '
                                'comment, genre, year, track, length, filename, '
-                               'discnumber) '
-                               'values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-                                songs_data[0])
+                               'discnumber, added) '
+                               'values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                                [song + (added,)
+                                 for song in songs_data[0]])
 
         if len(songs_to_del) > 0:
             deleted = [{'val': sng} for sng in songs_to_del]
@@ -211,12 +214,21 @@ class MusicDatabase:
         # interruption must not leave an empty database behind.
         sqlite = SQLite()
         try:
+            # A complete scan must not reset the date the songs were added.
+            old_added = {row[0]: row[1] for row in sqlite.execute(
+                'select filename, added from songs').fetchall()}
+            now = int(time())
+            rows = []
+            for song in songs:
+                added = old_added.get(song[8]) or now
+                rows.append(song + (int(added),))
+
             sqlite.execute('delete from songs', commit=False)
             sqlite.executemany('insert into songs (title, artist, album, '
                                'comment, genre, year, track, length, filename, '
-                               'discnumber) '
-                               'values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', songs,
-                               commit=False)
+                               'discnumber, added) '
+                               'values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                               rows, commit=False)
             sqlite.commit()
         except Exception:
             sqlite.rollback()

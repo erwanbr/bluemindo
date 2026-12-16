@@ -151,24 +151,34 @@ class Search:
         searchentry.connect('stop-search', self.on_stop_search)
 
         # Sorting
+        sort_options = (('artist', _('Artist')), ('album', _('Album')),
+                        ('year', _('Year')),
+                        ('added', _('Recently added')))
+        sort_labels = dict(sort_options)
+
+        sort_content = Adw.ButtonContent(
+            icon_name='view-sort-ascending-symbolic',
+            label=sort_labels['artist'], can_shrink=True)
+
         sort_action = Gio.SimpleAction.new_stateful(
             'sort-by', GLib.VariantType.new('s'), GLib.Variant('s', 'artist'))
 
         def on_sort_changed(action, value):
             action.set_state(value)
-            self.aview.set_sort_key(value.get_string())
+            sort_key = value.get_string()
+            self.aview.set_sort_key(sort_key)
+            sort_content.set_label(sort_labels.get(sort_key, sort_key))
 
         sort_action.connect('change-state', on_sort_changed)
         self.window.add_action(sort_action)
 
         sort_menu = Gio.Menu()
-        for label, key in ((_('Artist'), 'artist'), (_('Album'), 'album'),
-                           (_('Year'), 'year')):
-            sort_menu.append(label, "win.sort-by::" + key)
+        for sort_key, label in sort_options:
+            sort_menu.append(label, "win.sort-by::" + sort_key)
         sort_section = Gio.Menu()
         sort_section.append_section(_('Order by'), sort_menu)
 
-        sort_button = Gtk.MenuButton(icon_name='view-sort-ascending-symbolic',
+        sort_button = Gtk.MenuButton(child=sort_content,
                                      tooltip_text=_('Order by'),
                                      menu_model=sort_section)
         self.window.filters_row.append(sort_button)

@@ -79,6 +79,191 @@ class PlaylistVisibilityConfigTest(unittest.TestCase):
             self.assertEqual(result.stdout.strip(), '0')
 
 
+class LibraryAddedTest(unittest.TestCase):
+    def test_old_database_is_migrated_from_file_dates(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            music = os.path.join(tmp, 'music')
+            os.makedirs(music)
+            song = os.path.join(music, 'a.flac')
+            with open(song, 'wb'):
+                pass
+            os.utime(song, (1700000000, 1700000000))
+
+            code = r'''
+import os
+import sqlite3
+
+datadir = os.path.join(os.environ['XDG_DATA_HOME'], 'bluemindo')
+os.makedirs(datadir, exist_ok=True)
+song = os.environ['TEST_SONG']
+cx = sqlite3.connect(os.path.join(datadir, 'dolphin.db'))
+cx.execute('create table songs (title text, artist text, album text, '
+           'comment text, genre text, year text, track integer, '
+           'length integer, filename text unique, discnumber integer)')
+cx.execute('insert into songs (title, artist, album, comment, genre, year, '
+           'track, length, filename, discnumber) values '
+           '(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+           ('A', 'Band', 'Album', '', '', '', 1, 10, song, 1))
+cx.commit()
+cx.close()
+
+from bluemindo.common.sqlite import SQLite
+sql = SQLite()
+row = sql.execute('select filename, added from songs').fetchone()
+print(row[0] == song, row[1])
+sql.close()
+
+# A second connection must not try to migrate again
+SQLite().close()
+print('ok')
+'''
+            env = base_env(tmp)
+            env['TEST_SONG'] = song
+            result = run_python(code, env)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(result.stdout.split(), ['True', '1700000000',
+                                                     'ok'])
+
+    @unittest.skipUnless(GRESOURCE, 'needs the built GResource')
+    def test_scans_keep_addition_dates(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            music = os.path.join(tmp, 'music')
+            os.makedirs(music)
+            for name in ('a.flac', 'b.flac'):
+                with open(os.path.join(music, name), 'wb'):
+                    pass
+
+            code = r'''
+import os
+import gi
+gi.require_version('Gtk', '4.0')
+gi.require_version('Gdk', '4.0')
+gi.require_version('Adw', '1')
+from gi.repository import Gio
+
+Gio.Resource.load(os.environ['BLUEMINDO_GRESOURCE'])._register()
+
+from bluemindo.common.sqlite import SQLite
+from bluemindo.modules.explorer.musicdb import MusicDatabase
+
+# Only the file paths matter in this test: skip the tag reader.
+def fake_tags(db, song_files, progress=None, total=None):
+    rows = []
+    for filename in song_files:
+        rows.append((os.path.basename(filename), 'Band', 'Album', '', 'Rock',
+                     '2020', 1, 10, filename, 1))
+    filenames = [row[8] for row in rows]
+    return [rows, [filenames, ['Band'] * len(rows),
+                   ['Album'] * len(rows), len(rows), len(rows)]]
+
+MusicDatabase.process_songs_tags = fake_tags
+
+music = os.environ['TEST_MUSIC']
+db = MusicDatabase(music)
+db.update_db()
+
+sql = SQLite()
+print(sql.execute('select count(*) from songs').fetchone()[0])
+old = {row[0]: row[1] for row in sql.execute(
+    'select filename, added from songs').fetchall()}
+print(old[os.path.join(music, 'a.flac')] > 0)
+sql.execute('update songs set added=100')
+
+# A new file gets a recent date and the old ones keep theirs.
+added = os.path.join(music, 'c.flac')
+open(added, 'wb').close()
+db.update_db()
+rows = {row[0]: row[1] for row in sql.execute(
+    'select filename, added from songs').fetchall()}
+print(rows[os.path.join(music, 'a.flac')],
+      rows[os.path.join(music, 'b.flac')], rows[added] > 100)
+sql.close()
+
+# A complete rescan must keep every date as well.
+db.scan()
+sql = SQLite()
+rows = {row[0]: row[1] for row in sql.execute(
+    'select filename, added from songs').fetchall()}
+print(rows[os.path.join(music, 'a.flac')],
+      rows[os.path.join(music, 'b.flac')], rows[added] > 100)
+sql.close()
+'''
+            env = base_env(tmp)
+            env['TEST_MUSIC'] = music
+            env['BLUEMINDO_GRESOURCE'] = GRESOURCE
+            result = run_python(code, env)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(result.stdout.splitlines(), [
+                '2', 'True', '100 100 True', '100 100 True'])
+
+
+class RecentSortTest(unittest.TestCase):
+    @unittest.skipUnless(GRESOURCE, 'needs the built GResource')
+    def test_sorting_by_recent_scrolls_to_top(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            code = r'''
+import os
+import gi
+gi.require_version('Gtk', '4.0')
+gi.require_version('Gdk', '4.0')
+gi.require_version('Adw', '1')
+from gi.repository import Gio, GLib
+
+Gio.Resource.load(os.environ['BLUEMINDO_GRESOURCE'])._register()
+
+from types import SimpleNamespace
+
+from bluemindo.modules.explorer.albumsview import AlbumsView
+
+class Sorter:
+    def changed(self, change):
+        pass
+
+class SortedModel:
+    def get_n_items(self):
+        return 2
+
+class AlbumView:
+    def __init__(self):
+        self.position = None
+
+    def scroll_to(self, position, flags, scroll):
+        self.position = position
+
+def run_idle():
+    loop = GLib.MainLoop()
+    GLib.timeout_add(50, loop.quit)
+    loop.run()
+
+view = AlbumsView.__new__(AlbumsView)
+view.sort_key = 'artist'
+view.albumsorter = Sorter()
+view.sorted_model = SortedModel()
+view.albumview = AlbumView()
+
+view.set_sort_key('added')
+run_idle()
+print(view.sort_key, view.albumview.position)
+
+view.albumview.position = 99
+view.set_sort_key('artist')
+run_idle()
+print(view.sort_key, view.albumview.position)
+
+view.sort_key = 'added'
+newer = SimpleNamespace(name='New', artist='Band', added=300)
+older = SimpleNamespace(name='Old', artist='Band', added=100)
+print(AlbumsView.compare_albums(view, newer, older) < 0)
+print(AlbumsView.compare_albums(view, older, newer) > 0)
+'''
+            env = base_env(tmp)
+            env['BLUEMINDO_GRESOURCE'] = GRESOURCE
+            result = run_python(code, env)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(result.stdout.splitlines(),
+                             ['added 0', 'artist 99', 'True', 'True'])
+
+
 class CompletionOrderTest(unittest.TestCase):
     @unittest.skipUnless(GRESOURCE, 'needs the built GResource')
     def test_best_match_is_last(self):

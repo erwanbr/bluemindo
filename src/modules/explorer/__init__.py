@@ -608,9 +608,13 @@ class Explorer:
         self.songs_tree = songs_tree
 
         for album_artist, album, cover_artist in albums:
+            # An album is as recent as the newest of its songs.
+            added = max((row[10] or 0)
+                        for row in grouped[(album_artist, album)])
             self.albums_tree.append({'album': album,
                                      'artist': album_artist,
-                                     'cover_artist': cover_artist})
+                                     'cover_artist': cover_artist,
+                                     'added': added})
 
         # Sort everything
         self.albums_tree.sort(key=lambda item: item['album'].lower())

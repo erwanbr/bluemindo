@@ -44,6 +44,7 @@ class AlbumItem(GObject.Object):
     album_id = GObject.Property(type=int, default=0)
     genre = GObject.Property(type=str, default='')
     year = GObject.Property(type=str, default='')
+    added = GObject.Property(type=int, default=0)
     paintable = GObject.Property(type=Gdk.Paintable)
     cover_file = GObject.Property(type=str, default='')
     cover_loaded = GObject.Property(type=bool, default=False)
@@ -149,6 +150,11 @@ class AlbumsView:
         elif self.sort_key == 'year':
             key_a = (item_a.year, item_a.artist.lower(), item_a.name.lower())
             key_b = (item_b.year, item_b.artist.lower(), item_b.name.lower())
+        elif self.sort_key == 'added':
+            key_a = (-item_a.added, item_a.artist.lower(),
+                     item_a.name.lower())
+            key_b = (-item_b.added, item_b.artist.lower(),
+                     item_b.name.lower())
         else:
             key_a = (item_a.artist.lower(), item_a.name.lower())
             key_b = (item_b.artist.lower(), item_b.name.lower())
@@ -156,9 +162,19 @@ class AlbumsView:
         return (key_a > key_b) - (key_a < key_b)
 
     def set_sort_key(self, sort_key):
-        """Order albums by `artist`, `album` or `year`."""
+        """Order albums by `artist`, `album`, `year` or `added`."""
         self.sort_key = sort_key
         self.albumsorter.changed(Gtk.SorterChange.DIFFERENT)
+        if sort_key == 'added':
+            # Sorting keeps the anchor album visible. Wait for the reorder,
+            # then scroll to the first album, i.e. the newest one.
+            GLib.idle_add(self.scroll_albums_to_top)
+
+    def scroll_albums_to_top(self):
+        """Move the album wall to its first (newest) album."""
+        if self.sort_key == 'added' and self.sorted_model.get_n_items():
+            self.albumview.scroll_to(0, Gtk.ListScrollFlags.NONE, None)
+        return False
 
     def refilter(self):
         self.albumfilter.changed(Gtk.FilterChange.DIFFERENT)
@@ -283,7 +299,8 @@ class AlbumsView:
 
             item = AlbumItem(name=album, artist=artist, album_id=album_id,
                              year=self.albums[album_id].year,
-                             genre=self.albums[album_id].genre)
+                             genre=self.albums[album_id].genre,
+                             added=alb.get('added', 0))
             items.append(item)
 
             cover = join(bdir, self.functions.get_hash(

@@ -374,7 +374,7 @@ msgstr "Mode"
 msgid "Automatic"
 msgstr "Automatique"
 
-#: src/modules/explorer/configuration.py:93 src/modules/explorer/search.py:133
+#: src/modules/explorer/configuration.py:93 src/modules/explorer/search.py:154
 msgid "Album"
 msgstr "Album"
 
@@ -415,12 +415,12 @@ msgstr "✔ Les fichiers sont prêts. Bonne écoute !"
 msgid "Genre"
 msgstr "Genre"
 
-#: src/modules/explorer/filter.py:65 src/modules/explorer/search.py:134
+#: src/modules/explorer/filter.py:65 src/modules/explorer/search.py:155
 msgid "Year"
 msgstr "Année"
 
-#: src/modules/explorer/filter.py:66 src/modules/explorer/search.py:133
-#: src/modules/explorer/search.py:420
+#: src/modules/explorer/filter.py:66 src/modules/explorer/search.py:154
+#: src/modules/explorer/search.py:373
 msgid "Artist"
 msgstr "Artiste"
 
@@ -460,6 +460,10 @@ msgstr "Bluemindo n'a pas pu importer {0} de vos chansons… Vérifiez leurs ét
 #: src/modules/explorer/search.py:137 src/modules/explorer/search.py:140
 msgid "Order by"
 msgstr "Trier par"
+
+#: src/modules/explorer/search.py:156
+msgid "Recently added"
+msgstr "Derniers ajouts"
 
 #: src/modules/explorer/search.py:155
 msgid "Delete all filters"
